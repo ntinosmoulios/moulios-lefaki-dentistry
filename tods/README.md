@@ -51,4 +51,4 @@ npm run build:tods   # ξαναφτιάχνει την έτοιμη σελίδα
 ```
 
 ## Γραμματοσειρές
-Noto Serif Display (τίτλοι) και Commissioner (κείμενα), με ελληνικά, μέσα στο site (`site/src/fonts/`), άδεια SIL Open Font License.
+EB Garamond italic (τίτλοι, όπως στη Στίλβη) και Commissioner (κείμενα), με ελληνικά, μέσα στο site (`site/src/fonts/`), άδεια SIL Open Font License.

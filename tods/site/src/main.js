@@ -9,6 +9,7 @@ import { initReveals } from './ui/reveal.js';
 import { initNav } from './ui/nav.js';
 import { initClock } from './ui/clock.js';
 import { initI18n } from './ui/i18n.js';
+import { initFx } from './ui/fx.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const root = document.documentElement;
@@ -40,6 +41,7 @@ const builder = initBuilder(i18n);
 initMenu({ gsap, reduce, i18n });
 initDay({ gsap, ScrollTrigger, reduce });
 initReveals({ gsap, ScrollTrigger, reduce });
+initFx({ gsap, ScrollTrigger, reduce });
 initNav();
 initClock(i18n);
 i18n.onChange(() => ScrollTrigger.refresh());
