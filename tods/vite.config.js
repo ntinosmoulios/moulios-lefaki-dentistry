@@ -17,14 +17,14 @@ function menuPlugin() {
     async transformIndexHtml(html) {
       const { CATEGORIES } = await import(pathToFileURL(menuFile).href + '?t=' + Date.now());
       const tabs = CATEGORIES.map((c, i) =>
-        `<button type="button" role="tab" id="tab-${c.id}" aria-controls="cat-${c.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(c.name)}</button>`
+        `<button type="button" role="tab" id="tab-${c.id}" aria-controls="cat-${c.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-en="${esc(c.nameEn || c.name)}">${esc(c.name)}</button>`
       ).join('\n          ');
       const cats = CATEGORIES.map((c) => {
-        const rows = c.items.map(([name, note, price]) =>
-          `<tr><th scope="row"><span class="menu__name">${esc(name)}</span>${note ? `<span class="menu__note">${esc(note)}</span>` : ''}</th><td>${esc(price)}${/^[+]?[\d,\s/]+$/.test(price) ? ' €' : ''}</td></tr>`
+        const rows = c.items.map(([name, note, price, nameEn, noteEn]) =>
+          `<tr><th scope="row"><span class="menu__name" data-en="${esc(nameEn || name)}">${esc(name)}</span>${note ? `<span class="menu__note" data-en="${esc(noteEn || note)}">${esc(note)}</span>` : ''}</th><td data-en="${esc(price.split('/').map((x) => x.trim().replace(/^(\+?)/, '$1€').replace(',', '.')).join(' / '))}">${esc(price)} €</td></tr>`
         ).join('\n              ');
-        return `<div class="menu__cat" id="cat-${c.id}" role="tabpanel" aria-labelledby="tab-${c.id}" data-photo="${esc(c.photo.src)}" data-alt="${esc(c.photo.alt)}" data-w="${c.photo.w}" data-h="${c.photo.h}" data-pos="${esc(c.photo.pos)}">
-          <h3 class="menu__cat-title">${esc(c.name)}</h3>
+        return `<div class="menu__cat" id="cat-${c.id}" role="tabpanel" aria-labelledby="tab-${c.id}" data-photo="${esc(c.photo.src)}" data-alt="${esc(c.photo.alt)}" data-alt-en="${esc(c.photo.altEn || c.photo.alt)}" data-w="${c.photo.w}" data-h="${c.photo.h}" data-pos="${esc(c.photo.pos)}">
+          <h3 class="menu__cat-title" data-en="${esc(c.nameEn || c.name)}">${esc(c.name)}</h3>
           <table class="menu__table">
             <tbody>
               ${rows}
@@ -32,7 +32,7 @@ function menuPlugin() {
           </table>
         </div>`;
       }).join('\n        ');
-      const block = `<div class="menu__tabs" role="tablist" aria-label="Κατηγορίες του καταλόγου">
+      const block = `<div class="menu__tabs" role="tablist" aria-label="Κατηγορίες του καταλόγου" data-en-aria="Menu categories">
           ${tabs}
         </div>
         <div class="menu__cats">

@@ -14,7 +14,8 @@ host: Netlify (σύρσιμο του φακέλου στο app.netlify.com/drop)
 | --- | --- |
 | Κατάλογος και τιμές | `site/src/data/menu.js` (πάνω μέρος: `CATEGORIES`) |
 | Τιμές στο «Φτιάξε τον freddo σου» | `site/src/data/menu.js` (κάτω μέρος: `DRINKS`, `MILK`, `COOKIE`) |
-| Κείμενα, ωράριο, διεύθυνση, links | `site/index.html` |
+| Κείμενα, ωράριο, διεύθυνση, links | `site/index.html` (τα αγγλικά είναι στο `data-en` κάθε στοιχείου) |
+| Αγγλικά του καταλόγου | `site/src/data/menu.js` (4η και 5η θέση κάθε γραμμής) |
 | Φωτογραφίες | `site/public/images/` (ίδιο όνομα αρχείου = αλλάζει παντού) |
 | Χρώματα και γράμματα | `site/src/styles.css` (πάνω πάνω, στο `:root`) |
 | Το 3D (ποτήρια, cookies, αυτοκόλλητο) | `site/src/gl/` |
@@ -50,4 +51,4 @@ npm run build:tods   # ξαναφτιάχνει την έτοιμη σελίδα
 ```
 
 ## Γραμματοσειρές
-Literata και Source Serif 4 (με ελληνικά), μέσα στο site (`site/src/fonts/`), άδεια SIL Open Font License.
+Noto Serif Display (τίτλοι) και Commissioner (κείμενα), με ελληνικά, μέσα στο site (`site/src/fonts/`), άδεια SIL Open Font License.

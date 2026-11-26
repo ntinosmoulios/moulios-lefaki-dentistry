@@ -1,6 +1,6 @@
 // The menu arrives as plain tables (readable without script). Here it becomes tabs,
 // and the photograph on the left changes with the category.
-export function initMenu({ gsap, reduce }) {
+export function initMenu({ gsap, reduce, i18n }) {
   const tabs = [...document.querySelectorAll('.menu__tabs [role="tab"]')];
   const cats = [...document.querySelectorAll('.menu__cat')];
   const figure = document.querySelector('[data-menu-photo]');
@@ -20,7 +20,8 @@ export function initMenu({ gsap, reduce }) {
     swapPhoto(cat.dataset);
   };
 
-  const swapPhoto = ({ photo, alt, w, h, pos }) => {
+  const swapPhoto = ({ photo, alt, altEn, w, h, pos }) => {
+    if (i18n && i18n.lang === 'en') alt = altEn || alt;
     if (!figure) return;
     const current = figure.querySelector('img:last-child');
     if (current && current.getAttribute('src') === photo) { current.style.objectPosition = pos; return; }

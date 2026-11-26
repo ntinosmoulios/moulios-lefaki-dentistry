@@ -8,6 +8,7 @@ import { initDay } from './ui/day.js';
 import { initReveals } from './ui/reveal.js';
 import { initNav } from './ui/nav.js';
 import { initClock } from './ui/clock.js';
+import { initI18n } from './ui/i18n.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const root = document.documentElement;
@@ -34,12 +35,14 @@ document.addEventListener('click', (e) => {
   history.replaceState(null, '', id);
 });
 
-const builder = initBuilder();
-initMenu({ gsap, reduce });
+const i18n = initI18n();
+const builder = initBuilder(i18n);
+initMenu({ gsap, reduce, i18n });
 initDay({ gsap, ScrollTrigger, reduce });
 initReveals({ gsap, ScrollTrigger, reduce });
 initNav();
-initClock();
+initClock(i18n);
+i18n.onChange(() => ScrollTrigger.refresh());
 window.__todsReady = true;
 
 // fonts change line lengths: measure again once they are in

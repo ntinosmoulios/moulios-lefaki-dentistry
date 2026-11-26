@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { buildVessels } from './vessels.js';
 import { cookieGeometry, cookieMaterial } from './cookie.js';
 import { makeSteam } from './steam.js';
+import { beanGeometry, beanMaterial } from './bean.js';
 import { stickerTexture, latteTexture, cremaTexture, chocolateTexture, foamTexture, shadeTexture } from './textures.js';
 
 // One canvas, fixed behind the page. The frames in the page ([data-gl]) are transparent windows:
@@ -24,7 +25,7 @@ function liquidSpec(s) {
     return { fill: 2.45, foamStart: milky ? 0.74 : 0.9, coffee: milky ? new THREE.Color('#5a3520') : COFFEE, foam: new THREE.Color(milky ? '#cfa57a' : FOAM.none), marble: milky ? 1.6 : 0.6 };
   }
   // freddo cappuccino
-  return { fill: 2.55, foamStart: 0.56, coffee: COFFEE, foam: new THREE.Color(FOAM[s.milk] || FOAM.fresh), marble: 0.75 };
+  return { fill: 2.55, foamStart: 0.56, coffee: COFFEE, foam: new THREE.Color(FOAM[s.milk] || FOAM.fresh), marble: 0.45 };
 }
 function vesselFor(s) {
   const cold = s.drink.startsWith('freddo');
@@ -103,14 +104,29 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const key = new THREE.DirectionalLight(0xfff0e6, 1.6); key.position.set(-8, 12, 14); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffd3e2, 1.1); rim.position.set(10, 3, -8); scene.add(rim);
 
+  // the colour of a frame, painted in the 3D so glass refracts it; corners rounded like the page
   const backdropGeo = new THREE.PlaneGeometry(1, 1);
-  const backdrop = (hex) => {
-    const m = new THREE.Mesh(backdropGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(hex), toneMapped: false }));
+  const backdrop = (hex, radius, target = scene) => {
+    const mat = new THREE.ShaderMaterial({
+      toneMapped: false,
+      uniforms: { uColor: { value: new THREE.Color(hex) }, uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: radius } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uColor; uniform vec2 uSize; uniform float uRadius; varying vec2 vUv;
+        void main(){
+          vec2 p = (vUv - 0.5) * uSize;
+          vec2 q = abs(p) - (uSize * 0.5 - uRadius);
+          float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRadius;
+          if (d > 0.0) discard;
+          gl_FragColor = vec4(uColor, 1.0);
+          #include <colorspace_fragment>
+        }`
+    });
+    const m = new THREE.Mesh(backdropGeo, mat);
     m.position.z = -10;
-    scene.add(m);
+    target.add(m);
     return m;
   };
-  const backdrops = { hero: backdrop(colour('--pink', '#f6c9d7')), builder: backdrop(colour('--blush', '#fce6ec')) };
+  const backdrops = { hero: backdrop(colour('--ground', '#f3ede4'), 0), builder: backdrop(colour('--blush', '#f6dde4'), 28) };
 
   const wallShade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex.shade, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
   wallShade.position.z = -9.9;
@@ -132,6 +148,22 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const sugarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
   const sugar = [0, 1].map(() => { const m = new THREE.Mesh(sugarGeo, sugarMat); m.visible = false; turn.add(m); return m; });
 
+  // ── coffee beans: two big ones over the cup in the hero, and a stream of small ones falling in ──
+  const beanGeo = beanGeometry();
+  const beanMat = beanMaterial();
+  const beans = new THREE.Group();
+  rig.add(beans);
+  const bigBeans = [
+    { x: -0.95, y: 3.55, z: 0.25, rz: 0.62, ry: -0.35, s: 0.95, ph: 0 },
+    { x: 0.95, y: 3.6, z: -0.05, rz: -0.6, ry: 0.4, s: 0.95, ph: 1.7 }
+  ].map((d) => { const m = new THREE.Mesh(beanGeo, beanMat); m.userData = d; beans.add(m); return m; });
+  const STREAM = lowPower ? 12 : 18;
+  const stream = new THREE.InstancedMesh(beanGeo, beanMat, STREAM);
+  stream.frustumCulled = false;
+  beans.add(stream);
+  const streamState = Array.from({ length: STREAM }, (_, i) => ({ y: 2.9 - (i / STREAM) * 1.6, x: (Math.random() - 0.5) * 0.36, z: (Math.random() - 0.5) * 0.3, s: 0.17 + Math.random() * 0.1, r: Math.random() * 6, v: 0.7 + Math.random() * 0.5 }));
+  const beanDummy = new THREE.Object3D();
+
   // ── cookies: orbiting the cup in the hero, one by the cup if ordered, a shower in the Cookie Club ──
   const cookieGroup = new THREE.Group();
   rig.add(cookieGroup);
@@ -145,6 +177,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const key2 = key.clone(); key2.intensity = 1.9; cookieScene.add(key2);
   const fill2 = new THREE.DirectionalLight(0xffc7d8, 0.8); fill2.position.set(9, -4, 6); cookieScene.add(fill2);
   let shower = null;
+  let cookieBackdrop = null;
   const SHOWER = lowPower ? 9 : 14;
   const showerState = [];
 
@@ -367,6 +400,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     const u = unitsPerPx(z);
     mesh.position.set((r.left + r.width / 2 - vp.w / 2) * u, -(r.top + r.height / 2 - vp.h / 2) * u, z);
     mesh.scale.set(r.width * u, r.height * u, 1);
+    if (mesh.material.uniforms) mesh.material.uniforms.uSize.value.set(r.width, r.height);
   };
   const visible = (r) => r.bottom > 0 && r.top < vp.h && r.width > 0;
 
@@ -424,9 +458,10 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     backdrops.builder.visible = builderVis && mode === 'overlay';
 
     // where the cup is, and how big
+    const hcCup = rh.top + rh.height * 0.67;
     const cx = lerp(rh.left + rh.width / 2, rb.left + rb.width / 2, e);
-    const cy = lerp(hc, bc, p);
-    const heroSize = Math.min(rh.height * 0.58, rh.width * 0.78);
+    const cy = lerp(hcCup, bc, p);
+    const heroSize = Math.min(rh.height * 0.4, rh.width * 0.62);
     const builderSize = Math.min(rb.height * 0.6, rb.width * 0.62);
     const size = lerp(heroSize, builderSize, e) * (1 - 0.14 * Math.sin(Math.PI * p));
     const u0 = unitsPerPx(0);
@@ -461,8 +496,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       const R = 1.32 + i * 0.1;
       m.position.set(Math.cos(a) * R, d.h + Math.sin(t * 1.1 + i) * 0.06, Math.sin(a) * R * 0.8);
       m.rotation.set(0.9 + Math.sin(t * d.spin + i) * 0.4, t * d.spin, 0.3 * i);
-      m.scale.setScalar(Math.max(0.001, d.s * orbitK));
-      m.visible = orbitK > 0.01;
+      m.visible = false;
     });
     const sc = sideCookie.children[0];
     if (sc) {
@@ -470,6 +504,34 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       sc.rotation.set(0.55, t * 0.35, -0.2);
       sc.visible = p > 0.6 && sc.scale.x > 0.01;
     }
+
+    // the beans hang over the open cup in the hero and leave on the way down
+    const beanK = 1 - smooth(0.0, 0.28, p);
+    beans.visible = beanK > 0.01;
+    if (beans.visible) {
+      beans.scale.setScalar(Math.max(0.001, beanK));
+      bigBeans.forEach((m) => {
+        const d = m.userData;
+        m.position.set(d.x, d.y + (reduce ? 0 : Math.sin(t * 0.9 + d.ph) * 0.08), d.z);
+        m.rotation.set(0.25 + (reduce ? 0 : Math.sin(t * 0.6 + d.ph) * 0.06), d.ry + (reduce ? 0 : Math.sin(t * 0.4 + d.ph) * 0.12), d.rz);
+        m.scale.setScalar(d.s);
+      });
+      const dt = reduce ? 0 : Math.min(0.05, t - (lastT || t));
+      streamState.forEach((b, i) => {
+        b.y -= b.v * dt; b.r += dt * 2.2;
+        if (b.y < 1.05) { b.y = 2.95; b.x = (Math.random() - 0.5) * 0.36; }
+        const k = smooth(1.05, 1.35, b.y) * smooth(2.95, 2.75, b.y); // in at the top, gone into the cup
+        beanDummy.position.set(b.x + Math.sin(b.y * 3 + i) * 0.04, b.y, b.z);
+        beanDummy.rotation.set(b.r, b.r * 0.7, i);
+        beanDummy.scale.setScalar(Math.max(0.001, b.s * k));
+        beanDummy.updateMatrix();
+        stream.setMatrixAt(i, beanDummy.matrix);
+      });
+      stream.instanceMatrix.needsUpdate = true;
+    }
+    const cc = vessels['cold-cup'];
+    cc.lidMesh.visible = p > 0.5;
+    cc.strawMesh.visible = p > 0.5;
 
     steam.mat.uniforms.uTime.value = t;
     steam.mat.uniforms.uAlpha.value = steamState.a * (reduce ? 0.6 : 1);
@@ -489,8 +551,10 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       if (w > 0 && h > 0) {
         renderer.setScissorTest(true);
         renderer.setScissor(x, y, w, h);
-        if (mode === 'overlay') { renderer.setClearColor(brown, 1); renderer.clear(true, true, false); }
-        else renderer.clearDepth();
+        renderer.clearDepth();
+        if (!cookieBackdrop) cookieBackdrop = backdrop('#' + brown.getHexString(), 28, cookieScene);
+        place(cookieBackdrop, rc, -10);
+        cookieBackdrop.visible = mode === 'overlay';
         const u = unitsPerPx(0);
         const W = rc.width * u, Hh = rc.height * u;
         const ccx = (rc.left + rc.width / 2 - vp.w / 2) * u, ccy = -(rc.top + rc.height / 2 - vp.h / 2) * u;

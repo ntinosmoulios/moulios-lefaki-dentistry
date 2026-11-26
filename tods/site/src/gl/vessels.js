@@ -115,7 +115,7 @@ export function buildVessels(mats, tex) {
     s.position.y = 0.5 + 2.2;
     const liquid = new Liquid((y) => rAt(y), 0.06, mats);
     g.add(liquid.group, body, rim, lid, sticker, s);
-    vessels['cold-cup'] = { group: g, height: H + 0.1, width: 2 * rt, tilt: 0.1, liquid, lid: true, steamY: null };
+    vessels['cold-cup'] = { group: g, height: H + 0.1, width: 2 * rt, tilt: 0.1, liquid, lid: true, steamY: null, lidMesh: lid, strawMesh: s };
   }
 
   // ── hot takeaway cup ──

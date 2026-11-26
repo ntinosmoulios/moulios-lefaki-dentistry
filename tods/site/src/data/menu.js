@@ -1,115 +1,109 @@
 // ─────────────────────────────────────────────────────────────────────────────
-//  Ο ΚΑΤΑΛΟΓΟΣ ΤΟΥ TOD'S
-//  Εδώ αλλάζετε προϊόντα και τιμές. Κάθε γραμμή: [όνομα, σημείωση, τιμή].
-//  ΠΡΟΣΟΧΗ: οι τιμές και τα περισσότερα προϊόντα είναι ΕΝΔΕΙΚΤΙΚΑ (παράδειγμα).
-//  Βάλτε τις πραγματικές τιμές του καταστήματος πριν ανεβεί η σελίδα.
+//  Ο ΚΑΤΑΛΟΓΟΣ ΤΟΥ TOD'S / THE TOD'S MENU
+//  Κάθε γραμμή: [όνομα, σημείωση, τιμή, όνομα στα αγγλικά, σημείωση στα αγγλικά].
+//  (Αν το αγγλικό όνομα είναι ίδιο, αφήστε το κενό: '')
+//  ΠΡΟΣΟΧΗ: οι τιμές είναι ΕΝΔΕΙΚΤΙΚΕΣ. Βάλτε τις πραγματικές πριν ανεβεί η σελίδα.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const CATEGORIES = [
   {
-    id: 'kafes',
-    name: 'Καφές',
-    photo: { src: './images/terrace.webp', alt: 'Ο πάγκος του Tod’s στο βάθος της αυλής', w: 1179, h: 1200, pos: '62% 42%' },
+    id: 'kafes', name: 'Καφές', nameEn: 'Coffee',
+    photo: { src: './images/terrace.webp', alt: 'Ο πάγκος του Tod’s στο βάθος της αυλής', altEn: 'The Tod’s counter at the back of the yard', w: 1179, h: 1200, pos: '62% 42%' },
     items: [
-      ['Espresso', 'μονός ή διπλός', '2,00 / 2,50'],
-      ['Espresso macchiato', 'με λίγο αφρόγαλα', '2,50'],
-      ['Cappuccino', 'διπλό espresso, αφρόγαλα', '3,00'],
-      ['Latte', 'διπλό espresso, ζεστό γάλα', '3,20'],
-      ['Flat white', 'διπλό ristretto, βελούδινο γάλα', '3,30'],
-      ['Americano', '', '2,50'],
-      ['Ελληνικός', 'μονός ή διπλός', '2,00 / 2,50'],
-      ['Nescafé ζεστό', '', '2,50']
+      ['Espresso', 'μονός ή διπλός', '2,00 / 2,50', '', 'single or double'],
+      ['Espresso macchiato', 'με λίγο αφρόγαλα', '2,50', '', 'with a little milk foam'],
+      ['Cappuccino', 'διπλό espresso, αφρόγαλα', '3,00', '', 'double espresso, milk foam'],
+      ['Latte', 'διπλό espresso, ζεστό γάλα', '3,20', '', 'double espresso, hot milk'],
+      ['Flat white', 'διπλό ristretto, βελούδινο γάλα', '3,30', '', 'double ristretto, silky milk'],
+      ['Americano', '', '2,50', '', ''],
+      ['Ελληνικός', 'μονός ή διπλός', '2,00 / 2,50', 'Greek coffee', 'single or double'],
+      ['Nescafé ζεστό', '', '2,50', 'Hot Nescafé', '']
     ]
   },
   {
-    id: 'kryos',
-    name: 'Κρύος καφές',
-    photo: { src: './images/freddo-sticker.webp', alt: 'Freddo cappuccino για πακέτο με το αυτοκόλλητο Tod’s Coffee Spot', w: 800, h: 1077, pos: '40% 50%' },
+    id: 'kryos', name: 'Κρύος καφές', nameEn: 'Iced coffee',
+    photo: { src: './images/freddo-sticker.webp', alt: 'Freddo cappuccino για πακέτο με το αυτοκόλλητο Tod’s Coffee Spot', altEn: 'Freddo cappuccino to go with the Tod’s Coffee Spot sticker', w: 800, h: 1077, pos: '40% 50%' },
     items: [
-      ['Freddo espresso', 'διπλό espresso χτυπημένο με πάγο', '2,80'],
-      ['Freddo cappuccino', 'με κρύο αφρόγαλα από πάνω', '3,20'],
-      ['Frappé', 'με ή χωρίς γάλα', '2,70'],
-      ['Iced latte', '', '3,50'],
-      ['Iced latte με σιρόπι', 'βανίλια, καραμέλα ή φουντούκι', '3,90'],
-      ['Γάλα βρώμης ή αμυγδάλου', 'σε όποιον καφέ θέλεις', '+0,40']
+      ['Freddo espresso', 'διπλό espresso χτυπημένο με πάγο', '2,80', '', 'double espresso shaken with ice'],
+      ['Freddo cappuccino', 'με κρύο αφρόγαλα από πάνω', '3,20', '', 'topped with cold milk foam'],
+      ['Frappé', 'με ή χωρίς γάλα', '2,70', '', 'with or without milk'],
+      ['Iced latte', '', '3,50', '', ''],
+      ['Iced latte με σιρόπι', 'βανίλια, καραμέλα ή φουντούκι', '3,90', 'Iced latte with syrup', 'vanilla, caramel or hazelnut'],
+      ['Γάλα βρώμης ή αμυγδάλου', 'σε όποιον καφέ θέλεις', '+0,40', 'Oat or almond milk', 'in any coffee']
     ]
   },
   {
-    id: 'bubble',
-    name: 'Bubble tea',
-    photo: { src: './images/bubble-tea.webp', alt: 'Τέσσερα bubble tea στο τραπέζι της αυλής', w: 1150, h: 1179, pos: '50% 70%' },
+    id: 'bubble', name: 'Bubble tea', nameEn: 'Bubble tea',
+    photo: { src: './images/bubble-tea.webp', alt: 'Τέσσερα bubble tea στο τραπέζι της αυλής', altEn: 'Four bubble teas on a table in the yard', w: 1150, h: 1179, pos: '50% 70%' },
     items: [
-      ['Peach red tea', 'με popping pearls, 275 ml', '3,50'],
-      ['Papaya red tea', 'με popping pearls, 275 ml', '3,50'],
-      ['Lemon black tea', 'με popping pearls, 275 ml', '3,50'],
-      ['Passion fruit green tea', 'με popping pearls, 275 ml', '3,50']
+      ['Peach red tea', 'με popping pearls, 275 ml', '3,50', '', 'with popping pearls, 275 ml'],
+      ['Papaya red tea', 'με popping pearls, 275 ml', '3,50', '', 'with popping pearls, 275 ml'],
+      ['Lemon black tea', 'με popping pearls, 275 ml', '3,50', '', 'with popping pearls, 275 ml'],
+      ['Passion fruit green tea', 'με popping pearls, 275 ml', '3,50', '', 'with popping pearls, 275 ml']
     ]
   },
   {
-    id: 'rofimata',
-    name: 'Σοκολάτες & χυμοί',
-    photo: { src: './images/freddo-cups.webp', alt: 'Ποτήρια στον πάγκο του Tod’s', w: 1100, h: 1095, pos: '78% 45%' },
+    id: 'rofimata', name: 'Σοκολάτες & χυμοί', nameEn: 'Chocolate & juices',
+    photo: { src: './images/freddo-cups.webp', alt: 'Ποτήρια στον πάγκο του Tod’s', altEn: 'Cups on the Tod’s counter', w: 1100, h: 1095, pos: '78% 45%' },
     items: [
-      ['Σοκολάτα', 'ζεστή ή κρύα, γάλακτος ή λευκή', '3,50'],
-      ['Σοκολάτα με γεύση', 'φουντούκι, καραμέλα ή φράουλα', '3,90'],
-      ['Τσάι', 'ζεστό, διάφορες ποικιλίες', '2,50'],
-      ['Φρέσκος χυμός πορτοκάλι', '', '3,50'],
-      ['Ανάμεικτος χυμός', 'φρούτα εποχής', '4,00'],
-      ['Milkshake', 'βανίλια, σοκολάτα ή φράουλα', '4,50']
+      ['Σοκολάτα', 'ζεστή ή κρύα, γάλακτος ή λευκή', '3,50', 'Chocolate', 'hot or iced, milk or white'],
+      ['Σοκολάτα με γεύση', 'φουντούκι, καραμέλα ή φράουλα', '3,90', 'Flavoured chocolate', 'hazelnut, caramel or strawberry'],
+      ['Τσάι', 'ζεστό, διάφορες ποικιλίες', '2,50', 'Tea', 'hot, several kinds'],
+      ['Φρέσκος χυμός πορτοκάλι', '', '3,50', 'Fresh orange juice', ''],
+      ['Ανάμεικτος χυμός', 'φρούτα εποχής', '4,00', 'Mixed juice', 'seasonal fruit'],
+      ['Milkshake', 'βανίλια, σοκολάτα ή φράουλα', '4,50', '', 'vanilla, chocolate or strawberry']
     ]
   },
   {
-    id: 'cookies',
-    name: 'Cookie Club',
-    photo: { src: './images/cookies.webp', alt: 'Η βιτρίνα με cookies, brookies, cake bombs και cinnamon rolls', w: 1179, h: 600, pos: '45% 70%' },
+    id: 'cookies', name: 'Cookie Club', nameEn: 'Cookie Club',
+    photo: { src: './images/cookies.webp', alt: 'Η βιτρίνα με cookies, brookies, cake bombs και cinnamon rolls', altEn: 'The counter with cookies, brookies, cake bombs and cinnamon rolls', w: 1179, h: 600, pos: '45% 70%' },
     items: [
-      ['Cookie', 'σοκολάτα & φουντούκι, κρέμα & μαρμελάδα, σοκολατένιο αυγό', '3,00'],
-      ['Brookie', 'μισό brownie, μισό cookie', '3,20'],
-      ['Cake bomb', '', '3,50'],
-      ['Cinnamon roll', 'με γλάσο', '3,50'],
-      ['Cupcake', '', '3,00'],
-      ['Cookie box', 'έξι cookies σε κουτί δώρου', '16,00']
+      ['Cookie', 'σοκολάτα & φουντούκι, κρέμα & μαρμελάδα, σοκολατένιο αυγό', '3,00', '', 'chocolate & hazelnut, cream & jam, chocolate egg'],
+      ['Brookie', 'μισό brownie, μισό cookie', '3,20', '', 'half brownie, half cookie'],
+      ['Cake bomb', '', '3,50', '', ''],
+      ['Cinnamon roll', 'με γλάσο', '3,50', '', 'with icing'],
+      ['Cupcake', '', '3,00', '', ''],
+      ['Cookie box', 'έξι cookies σε κουτί δώρου', '16,00', '', 'six cookies in a gift box']
     ]
   },
   {
-    id: 'almyra',
-    name: 'Τοστ & αλμυρά',
-    photo: { src: './images/terrace.webp', alt: 'Τραπέζια στην αυλή του Tod’s', w: 1179, h: 1200, pos: '20% 75%' },
+    id: 'almyra', name: 'Τοστ & αλμυρά', nameEn: 'Toasties & savoury',
+    photo: { src: './images/terrace.webp', alt: 'Τραπέζια στην αυλή του Tod’s', altEn: 'Tables in the Tod’s yard', w: 1179, h: 1200, pos: '20% 75%' },
     items: [
-      ['Τοστ', 'ζαμπόν και τυρί', '2,50'],
-      ['Τοστ γαλοπούλα', 'γαλοπούλα, τυρί, ντομάτα', '3,00'],
-      ['Τοστ μπέικον', 'μπέικον, τυρί', '3,50'],
-      ['Κρουασάν βουτύρου', '', '2,20'],
-      ['Κρουασάν γεμιστό', 'πραλίνα ή κρέμα', '2,80']
+      ['Τοστ', 'ζαμπόν και τυρί', '2,50', 'Toastie', 'ham and cheese'],
+      ['Τοστ γαλοπούλα', 'γαλοπούλα, τυρί, ντομάτα', '3,00', 'Turkey toastie', 'turkey, cheese, tomato'],
+      ['Τοστ μπέικον', 'μπέικον, τυρί', '3,50', 'Bacon toastie', 'bacon, cheese'],
+      ['Κρουασάν βουτύρου', '', '2,20', 'Butter croissant', ''],
+      ['Κρουασάν γεμιστό', 'πραλίνα ή κρέμα', '2,80', 'Filled croissant', 'praline or custard']
     ]
   }
 ];
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  «ΦΤΙΑΞΕ ΤΟΝ FREDDO ΣΟΥ»: τα ροφήματα του 3D ποτηριού και οι τιμές τους
+//  «ΦΤΙΑΞΕ ΤΟΝ FREDDO ΣΟΥ»: ροφήματα και τιμές
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const DRINKS = {
-  'freddo-espresso': { name: 'Freddo espresso', price: 2.8, cold: true, gender: 'm', milkDefault: 'none' },
-  'freddo-cappuccino': { name: 'Freddo cappuccino', price: 3.2, cold: true, gender: 'm', milkDefault: 'fresh' },
-  espresso: { name: 'Espresso', price: 2.5, cold: false, gender: 'm', milkDefault: 'none' },
-  cappuccino: { name: 'Cappuccino', price: 3.0, cold: false, gender: 'm', milkDefault: 'fresh' },
-  sokolata: { name: 'Σοκολάτα', price: 3.5, cold: false, gender: 'f', milkDefault: 'fresh' }
+  'freddo-espresso': { name: 'Freddo espresso', nameEn: 'Freddo espresso', price: 2.8, cold: true, gender: 'm', milkDefault: 'none' },
+  'freddo-cappuccino': { name: 'Freddo cappuccino', nameEn: 'Freddo cappuccino', price: 3.2, cold: true, gender: 'm', milkDefault: 'fresh' },
+  espresso: { name: 'Espresso', nameEn: 'Espresso', price: 2.5, cold: false, gender: 'm', milkDefault: 'none' },
+  cappuccino: { name: 'Cappuccino', nameEn: 'Cappuccino', price: 3.0, cold: false, gender: 'm', milkDefault: 'fresh' },
+  sokolata: { name: 'Σοκολάτα', nameEn: 'Chocolate', price: 3.5, cold: false, gender: 'f', milkDefault: 'fresh' }
 };
 
 export const SUGAR = {
-  sketo: { m: 'σκέτος', f: 'σκέτη', label: { m: 'Σκέτος', f: 'Σκέτη' }, cubes: 0 },
-  metrio: { m: 'μέτριος', f: 'μέτρια', label: { m: 'Μέτριος', f: 'Μέτρια' }, cubes: 1 },
-  glyko: { m: 'γλυκός', f: 'γλυκιά', label: { m: 'Γλυκός', f: 'Γλυκιά' }, cubes: 2 }
+  sketo: { m: 'σκέτος', f: 'σκέτη', en: 'no sugar', label: { m: 'Σκέτος', f: 'Σκέτη', en: 'No sugar' }, cubes: 0 },
+  metrio: { m: 'μέτριος', f: 'μέτρια', en: 'medium sweet', label: { m: 'Μέτριος', f: 'Μέτρια', en: 'Medium' }, cubes: 1 },
+  glyko: { m: 'γλυκός', f: 'γλυκιά', en: 'sweet', label: { m: 'Γλυκός', f: 'Γλυκιά', en: 'Sweet' }, cubes: 2 }
 };
 
 export const MILK = {
-  none: { name: 'Χωρίς γάλα', phrase: '', extra: 0 },
-  fresh: { name: 'Φρέσκο', phrase: 'με φρέσκο γάλα', extra: 0 },
-  oat: { name: 'Βρώμης', phrase: 'με γάλα βρώμης', extra: 0.4 },
-  almond: { name: 'Αμυγδάλου', phrase: 'με γάλα αμυγδάλου', extra: 0.4 }
+  none: { phrase: '', phraseEn: '', extra: 0 },
+  fresh: { phrase: 'με φρέσκο γάλα', phraseEn: 'with fresh milk', extra: 0 },
+  oat: { phrase: 'με γάλα βρώμης', phraseEn: 'with oat milk', extra: 0.4 },
+  almond: { phrase: 'με γάλα αμυγδάλου', phraseEn: 'with almond milk', extra: 0.4 }
 };
 
-export const COOKIE = { name: 'Cookie σοκολάτα & φουντούκι', price: 3.0 };
+export const COOKIE = { name: 'Cookie σοκολάτα & φουντούκι', nameEn: 'Chocolate & hazelnut cookie', price: 3.0 };
 
-export const euro = (n) => n.toFixed(2).replace('.', ',') + ' €';
+export const euro = (n, lang = 'el') => (lang === 'en' ? '€' + n.toFixed(2) : n.toFixed(2).replace('.', ',') + ' €');
