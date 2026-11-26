@@ -10,6 +10,7 @@ import { initNav } from './ui/nav.js';
 import { initClock } from './ui/clock.js';
 import { initI18n } from './ui/i18n.js';
 import { initFx } from './ui/fx.js';
+import { initTicker } from './ui/ticker.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const root = document.documentElement;
@@ -40,8 +41,9 @@ const i18n = initI18n();
 const builder = initBuilder(i18n);
 initMenu({ gsap, reduce, i18n });
 initDay({ gsap, ScrollTrigger, reduce });
+initFx({ gsap, reduce });
 initReveals({ gsap, ScrollTrigger, reduce });
-initFx({ gsap, ScrollTrigger, reduce });
+initTicker({ gsap, reduce });
 initNav();
 initClock(i18n);
 i18n.onChange(() => ScrollTrigger.refresh());
@@ -52,10 +54,11 @@ document.fonts?.ready.then(() => ScrollTrigger.refresh());
 
 // the 3D layer loads after the page is usable
 const canvas = document.getElementById('gl');
-const start3D = () => {
-  import('./gl/world.js')
-    .then(({ createWorld }) => createWorld({ canvas, builder, reduce, gsap }))
-    .catch((err) => { console.warn('[Tod’s] 3D is off:', err); });
-};
-if ('requestIdleCallback' in window) requestIdleCallback(start3D, { timeout: 900 });
-else setTimeout(start3D, 250);
+// (the frames show a photograph instead only if the 3D cannot run)
+const glOff = () => { if (!root.classList.contains('gl-ready')) root.classList.add('gl-off'); };
+const start3D = () => import('./gl/world.js')
+  .then(({ createWorld }) => { if (!createWorld({ canvas, builder, reduce, gsap })) glOff(); })
+  .catch((err) => { glOff(); console.warn('[Tod’s] 3D is off:', err); });
+if ('requestIdleCallback' in window) requestIdleCallback(start3D, { timeout: 700 });
+else setTimeout(start3D, 200);
+setTimeout(glOff, 9000);

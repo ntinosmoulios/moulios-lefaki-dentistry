@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Tod's Coffee Spot | Freddo, cookies και bubble tea στα Καμένα Βούρλα</title>
-  <meta name="description" content="Το Tod's Coffee Spot είναι στην παραλιακή των Καμένων Βούρλων, Γερασίμου Βασιλειάδη 5. Freddo, cookies του Cookie Club, bubble tea και τοστ, για εδώ ή για πακέτο.">
-  <meta name="theme-color" content="#f2ece3">
+  <meta name="description" content="Το Tod's Coffee Spot είναι ο καφές της παρέας στην παραλιακή των Καμένων Βούρλων, Γερασίμου Βασιλειάδη 5. Freddo, cookies του Cookie Club, bubble tea, για εδώ ή για πακέτο.">
+  <meta name="theme-color" content="#fffafb">
   <meta property="og:title" content="Tod's Coffee Spot, Καμένα Βούρλα">
-  <meta property="og:description" content="Freddo, cookies και bubble tea στην παραλιακή των Καμένων Βούρλων.">
+  <meta property="og:description" content="Ο καφές της παρέας: freddo, cookies και bubble tea στην παραλιακή των Καμένων Βούρλων.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="el_GR">
   <meta property="og:locale:alternate" content="en_GB">
@@ -19,8 +19,6 @@
       d.classList.add('js');
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduce) d.classList.add('reduce');
-      var seen = false; try { seen = sessionStorage.getItem('tods-intro') === '1'; } catch (e) {}
-      if (!reduce && !seen) d.classList.add('has-loader');
       try {
         var q = new URLSearchParams(location.search).get('lang');
         var l = q || localStorage.getItem('tods-lang');
@@ -42,25 +40,23 @@
   </script>
 </head>
 <body>
-  <div class="loader" aria-hidden="true"><div class="loader__inner"><p class="loader__name">Tod's</p><span class="loader__line"></span><p class="loader__sub">coffee spot · Καμένα Βούρλα</p></div></div>
-  <div class="grain" aria-hidden="true"></div>
   <a class="skip" href="#main" data-en="Skip to content">Μετάβαση στο περιεχόμενο</a>
   <canvas id="gl" aria-hidden="true"></canvas>
 
   <header class="bar">
-    <a class="wordmark" href="#top" aria-label="Tod's Coffee Spot" >Tod's<span>coffee spot</span></a>
+    <a class="logo" href="#top" aria-label="Tod's Coffee Spot">TOD'S<small>coffee spot</small></a>
     <nav class="bar__nav" id="bar-nav" aria-label="Κύριο μενού" data-en-aria="Main menu">
       <ul>
         <li><a href="#freddo">Freddo</a></li>
         <li><a href="#katalogos" data-en="Menu">Κατάλογος</a></li>
         <li><a href="#cookies">Cookie Club</a></li>
-        <li><a href="#episkepsi" data-en="Visit">Επίσκεψη</a></li>
+        <li><a href="#episkepsi" data-en="Find us">Βρες μας</a></li>
       </ul>
     </nav>
     <div class="bar__end">
-      <button type="button" class="lang" data-lang-toggle aria-label="Switch to English" data-en-aria="Αλλαγή σε ελληνικά"><span data-en="ΕΛ">EN</span></button>
-      <button type="button" class="bar__toggle" aria-expanded="false" aria-controls="bar-nav" data-en="Menu">Μενού</button>
-      <a class="btn btn--bar" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener" data-en="Directions">Οδηγίες</a>
+      <button type="button" class="pill pill--soft lang" data-lang-toggle aria-label="Switch to English" data-en-aria="Αλλαγή σε ελληνικά"><span data-en="ΕΛ">EN</span></button>
+      <button type="button" class="pill pill--soft bar__toggle" aria-expanded="false" aria-controls="bar-nav" data-en="Menu">Μενού</button>
+      <a class="pill pill--pink bar__cta" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener" data-en="Directions">Οδηγίες</a>
     </div>
   </header>
 
@@ -68,36 +64,52 @@
 
     <!-- ───────── ΠΡΩΤΗ ΟΘΟΝΗ ───────── -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <div class="hero__left">
-        <h1 id="hero-title" class="hero__title" data-split>
-          <span class="line"><span data-en="Wake up">Ξύπνα</span></span>
-          <span class="line"><span data-en="at">στο</span></span>
-          <span class="line"><span>Tod's</span></span>
-        </h1>
-        <p class="hero__more" data-reveal><a class="arrow-link" href="#katalogos"><span data-en="See the menu">Δες τον κατάλογο</span> <span aria-hidden="true">→</span></a></p>
-      </div>
+      <p class="hero__word" aria-hidden="true"><span>T</span><span>O</span><span>D</span><span>'</span><span>S</span></p>
 
       <div class="hero__stage stage stage--clear" data-gl="hero" role="img" aria-label="Κόκκοι καφέ πέφτουν σε ποτήρι freddo του Tod's, σε 3D" data-en-aria="Coffee beans falling into a Tod's freddo cup, in 3D">
         <img class="stage__fallback" src="./images/freddo-fallback.webp" width="600" height="797" alt="">
       </div>
 
-      <div class="hero__side">
-        <p class="kicker" data-reveal data-en="Kamena Vourla · Seafront">Καμένα Βούρλα · Παραλιακή</p>
-        <p class="hero__sub" data-reveal>Freddo &amp; Cookies</p>
-        <p class="hero__lead" data-reveal data-en="Your freddo just the way you like it, cookies from our counter and bubble tea, at 5 Gerasimou Vasiliadi. To stay or to go.">Ο freddo σου όπως τον θες, cookies από τη βιτρίνα μας και bubble tea, στη Γερασίμου Βασιλειάδη 5. Για εδώ ή για πακέτο.</p>
-        <p class="hero__actions" data-reveal><a class="btn" href="#freddo" data-en="Build your freddo">Φτιάξε τον freddo σου</a> <a class="btn btn--ghost" href="#katalogos" data-en="Menu">Κατάλογος</a></p>
+      <div class="hero__copy">
+        <h1 id="hero-title" class="hero__title" data-split>
+          <span class="line"><span data-en="Coffee for">Ο καφές</span></span>
+          <span class="line"><span data-en="the whole crew.">της παρέας.</span></span>
+        </h1>
+        <p class="hero__lead" data-reveal data-en="Freddo just the way you like it, cookies from our counter and bubble tea, on the seafront of Kamena Vourla.">Freddo όπως τον θες, cookies από τη βιτρίνα και bubble tea, στην παραλιακή των Καμένων Βούρλων.</p>
+        <p class="hero__actions" data-reveal>
+          <a class="pill pill--choc pill--big" href="#freddo" data-en="Build your freddo">Φτιάξε τον freddo σου</a>
+          <a class="pill pill--line pill--big" href="#katalogos" data-en="See the menu">Δες τον κατάλογο</a>
+        </p>
+      </div>
+
+      <div class="hero__badge" aria-hidden="true">
+        <svg viewBox="0 0 200 200" class="badge">
+          <defs><path id="badge-circle" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+          <circle cx="100" cy="100" r="98" class="badge__bg"/>
+          <g class="badge__ring"><text class="badge__text"><textPath href="#badge-circle">FREDDO • COOKIES • BUBBLE TEA • TAKE AWAY •</textPath></text></g>
+          <circle cx="100" cy="100" r="44" class="badge__core"/>
+          <text x="100" y="109" text-anchor="middle" class="badge__mid">TOD'S</text>
+        </svg>
+        <p class="hero__hint" data-en="Drag the cup">Σύρε το ποτήρι</p>
       </div>
     </section>
 
+    <!-- ───────── ΚΥΛΙΟΜΕΝΗ ΜΠΑΝΤΑ ───────── -->
+    <div class="ticker" aria-hidden="true">
+      <div class="ticker__track" data-ticker>
+        <span>Freddo espresso</span><i></i><span>Freddo cappuccino</span><i></i><span>Cookie Club</span><i></i><span>Bubble tea</span><i></i><span>Take away</span><i></i><span>Be kind</span><i></i>
+      </div>
+    </div>
+
     <!-- ───────── ΦΤΙΑΞΕ ΤΟΝ FREDDO ΣΟΥ ───────── -->
-    <section class="builder" id="freddo" aria-labelledby="freddo-title">
+    <section class="builder panel panel--pink" id="freddo" aria-labelledby="freddo-title" data-gl-panel="builder">
       <div class="builder__intro">
         <h2 id="freddo-title" data-float data-en="Build your freddo">Φτιάξε τον freddo σου</h2>
-        <p class="lead" data-reveal data-en="Tell us how you take it. The cup fills up in front of you and your order writes itself.">Πες μας πώς τον πίνεις. Το ποτήρι γεμίζει μπροστά σου και η παραγγελία γράφεται μόνη της.</p>
+        <p class="lead" data-reveal data-en="Pick and watch your cup fill up live, in 3D. Then send us your order.">Διάλεξε και δες το ποτήρι σου να γεμίζει ζωντανά, σε 3D. Μετά στείλε μας την παραγγελία.</p>
       </div>
 
-      <div class="builder__stage stage stage--blush" data-gl="builder" role="img" aria-label="Το ποτήρι που φτιάχνεις, σε 3D" data-en-aria="The drink you are building, in 3D">
-        <img class="stage__fallback" src="./images/freddo-sticker.webp" width="800" height="1077" alt="">
+      <div class="builder__stage stage stage--white" data-gl="builder" role="img" aria-label="Το ποτήρι που φτιάχνεις, σε 3D" data-en-aria="The drink you are building, in 3D">
+        <img class="stage__fallback" src="./images/freddo-fallback.webp" width="600" height="797" alt="">
       </div>
 
       <form class="builder__form" data-builder>
@@ -135,7 +147,7 @@
             <label><input type="radio" name="where" value="togo" checked><span data-en="To go">Για πακέτο</span></label>
           </div>
         </fieldset>
-        <label class="check" data-reveal><input type="checkbox" name="cookie"><span data-en="And a chocolate &amp; hazelnut cookie, +€3.00">Και ένα cookie σοκολάτα &amp; φουντούκι, +3,00 €</span></label>
+        <label class="check" data-reveal><input type="checkbox" name="cookie"><span data-en="Add a chocolate &amp; hazelnut cookie, +€3.00">Και ένα cookie σοκολάτα &amp; φουντούκι, +3,00 €</span></label>
       </form>
 
       <div class="ticket" data-reveal>
@@ -145,8 +157,8 @@
         </ul>
         <p class="ticket__total"><span data-en="Total">Σύνολο</span><strong data-ticket-total>3,20 €</strong></p>
         <p class="ticket__actions">
-          <button type="button" class="btn" data-copy data-en="Copy order">Αντιγραφή παραγγελίας</button>
-          <a class="btn btn--ghost" href="https://ig.me/m/todscoffee.spot" target="_blank" rel="noopener" data-en="Send it on Instagram">Στείλ' την στο Instagram</a>
+          <button type="button" class="pill pill--choc" data-copy data-en="Copy order">Αντιγραφή παραγγελίας</button>
+          <a class="pill pill--line" href="https://ig.me/m/todscoffee.spot" target="_blank" rel="noopener" data-en="Send on Instagram">Στείλ' την στο Instagram</a>
         </p>
         <p class="ticket__note" data-copy-note aria-live="polite"></p>
       </div>
@@ -155,7 +167,10 @@
     <!-- ───────── ΣΤΙΓΜΕΣ ───────── -->
     <section class="day" id="stigmes" aria-labelledby="day-title">
       <div class="day__pin">
-        <h2 id="day-title" class="day__title" data-float data-en="Always something going on">Εδώ πάντα κάτι συμβαίνει</h2>
+        <div class="day__head">
+          <h2 id="day-title" class="day__title" data-float data-en="Always something going on">Εδώ πάντα κάτι συμβαίνει</h2>
+          <a class="pill pill--line" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">@todscoffee.spot</a>
+        </div>
         <div class="day__band">
           <figure class="day__panel" data-grow="5">
             <img src="./images/freddo-cups.webp" width="1100" height="1095" alt="Freddo για πακέτο με το αυτοκόλλητο του Tod's" data-en-alt="Freddo to go with the Tod's sticker" loading="lazy">
@@ -174,122 +189,129 @@
             <figcaption class="day__label" data-en="The yard fills up">Η αυλή γεμίζει</figcaption>
           </figure>
         </div>
-        <p class="day__caption"><span data-en="Moments from our Instagram,">Στιγμές από το Instagram μας,</span> <a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">@todscoffee.spot</a></p>
       </div>
     </section>
 
     <!-- ───────── ΚΑΤΑΛΟΓΟΣ (γράφεται από το src/data/menu.js) ───────── -->
-    <section class="menu" id="katalogos" aria-labelledby="menu-title">
-      <h2 id="menu-title" class="menu__title" data-float data-en="The menu">Ο κατάλογος</h2>
+    <section class="menu panel panel--choc" id="katalogos" aria-labelledby="menu-title">
+      <div class="menu__head">
+        <h2 id="menu-title" class="menu__title" data-float data-en="The menu">Κατάλογος</h2>
+        <p class="menu__note" data-reveal data-en="Prices in euro, everything also to go.">Τιμές σε ευρώ, όλα και για πακέτο.</p>
+      </div>
       <div class="menu__body">
         <!--MENU-->
       </div>
     </section>
 
     <!-- ───────── COOKIE CLUB ───────── -->
-    <section class="cookies" id="cookies" aria-labelledby="cookies-title">
-      <div class="cookies__stage stage stage--brown" data-gl="cookies" role="img" aria-label="Τρισδιάστατα cookies σοκολάτα και φουντούκι που πέφτουν" data-en-aria="3D chocolate and hazelnut cookies falling">
-        <img class="stage__fallback" src="./images/cookies.webp" width="1179" height="600" alt="">
+    <section class="cookies panel panel--rose" id="cookies" aria-labelledby="cookies-title" data-gl-panel="cookies">
+      <div class="cookies__stage stage stage--choc" data-gl="cookies" role="img" aria-label="Τρισδιάστατα cookies σοκολάτα και φουντούκι και cookies με κρέμα και μαρμελάδα" data-en-aria="3D chocolate and hazelnut cookies and cream and jam cookies">
+        <img class="stage__fallback" src="./images/freddo-fallback.webp" width="600" height="797" alt="">
       </div>
       <div class="cookies__text">
         <h2 id="cookies-title" data-float>Cookie Club</h2>
-        <p class="lead" data-reveal data-en="Every day our counter fills with cookies made for sharing. Or not.">Κάθε μέρα η βιτρίνα γεμίζει με cookies που φτιάχνουμε για να τα μοιραστείς. Ή και όχι.</p>
+        <p class="lead" data-reveal data-en="Baked every day: our counter fills up with cookies made for sharing. Or not.">Φρέσκα κάθε μέρα: η βιτρίνα γεμίζει με cookies για να τα μοιραστείς. Ή και όχι.</p>
         <ul class="cookies__kinds" data-reveal>
-          <li><strong>Cookies</strong> <span data-en="with chocolate and hazelnut, cream and jam, or a chocolate egg">με σοκολάτα και φουντούκι, με κρέμα και μαρμελάδα, με σοκολατένιο αυγό</span></li>
-          <li><strong>Brookies</strong> <span data-en="half brownie, half cookie">μισό brownie, μισό cookie</span></li>
-          <li><strong>Cake bombs</strong> <span data-en="for when you want a little more">για όσους θέλουν κάτι παραπάνω</span></li>
-          <li><strong>Cinnamon rolls</strong> <span data-en="with icing">με γλάσο</span></li>
-          <li><strong>Cupcakes</strong> <span data-en="for birthdays and every other day">για τα γενέθλια και για κάθε άλλη μέρα</span></li>
+          <li data-en="Chocolate &amp; hazelnut">Σοκολάτα &amp; φουντούκι</li>
+          <li data-en="Cream &amp; jam">Κρέμα &amp; μαρμελάδα</li>
+          <li>Brookies</li>
+          <li>Cake bombs</li>
+          <li>Cinnamon rolls</li>
+          <li>Cupcakes</li>
         </ul>
-        <p data-reveal data-en="Take them home in a box, for you or as a gift.">Τα παίρνεις και σε κουτί, για το σπίτι ή για δώρο.</p>
+        <p class="cookies__box" data-reveal data-en="Take them home in a box, for you or as a gift.">Τα παίρνεις και σε κουτί, για σένα ή για δώρο.</p>
       </div>
     </section>
 
     <!-- ───────── HOUSE RULES ───────── -->
     <section class="rules" id="house-rules" aria-labelledby="rules-title">
-      <h2 id="rules-title" class="rules__title" data-float data-en="House rules">Οι κανόνες του σπιτιού</h2>
+      <div class="rules__head">
+        <h2 id="rules-title" data-float>House rules</h2>
+        <p class="lead" data-reveal data-en="Straight from the board above our counter.">Όπως τα γράφει ο πίνακας πάνω από τη βιτρίνα μας.</p>
+      </div>
       <ol class="rules__list" lang="en">
-        <li data-reveal>Be kind</li>
-        <li data-reveal>Be you</li>
-        <li data-reveal>Say thanks</li>
-        <li data-reveal>Smile a lot</li>
-        <li data-reveal>Eat good food</li>
-        <li data-reveal>OK to make mistakes</li>
-        <li data-reveal>Emotions OK</li>
+        <li class="sticker s1" data-reveal>Be kind</li>
+        <li class="sticker s2" data-reveal>Be you</li>
+        <li class="sticker s3" data-reveal>Say thanks</li>
+        <li class="sticker s4" data-reveal>Smile a lot</li>
+        <li class="sticker s5" data-reveal>Eat good food</li>
+        <li class="sticker s6" data-reveal>OK to make mistakes</li>
+        <li class="sticker s7" data-reveal>Emotions OK</li>
       </ol>
-      <figure class="rules__photo" data-reveal><div data-tilt>
-        <img src="./images/rules-board.webp" width="560" height="720" alt="Ο μαυροπίνακας House rules πάνω από τη βιτρίνα με τα cookies" data-en-alt="The House rules chalkboard above the cookie counter" loading="lazy"></div>
-        <figcaption data-en="The board above our counter">Ο πίνακας πάνω από τη βιτρίνα</figcaption>
+      <figure class="rules__photo" data-reveal>
+        <div class="polaroid" data-tilt>
+          <img src="./images/rules-board.webp" width="560" height="720" alt="Ο μαυροπίνακας House rules πάνω από τη βιτρίνα με τα cookies" data-en-alt="The House rules chalkboard above the cookie counter" loading="lazy">
+          <figcaption data-en="The board at Tod's">Ο πίνακας στο Tod's</figcaption>
+        </div>
       </figure>
     </section>
 
-    <!-- ───────── ΕΠΙΣΚΕΨΗ ───────── -->
+    <!-- ───────── INSTAGRAM ───────── -->
+    <section class="insta panel panel--choc" aria-labelledby="insta-title">
+      <figure class="insta__photo" data-reveal>
+        <div class="polaroid polaroid--tilt" data-tilt>
+          <img src="./images/freddo-sticker.webp" width="800" height="1077" alt="Freddo cappuccino με το αυτοκόλλητο Tod's Coffee Spot" data-en-alt="Freddo cappuccino with the Tod's Coffee Spot sticker" loading="lazy">
+        </div>
+      </figure>
+      <div class="insta__text">
+        <h2 id="insta-title" data-float data-en="See you on Instagram">Τα λέμε στο Instagram</h2>
+        <p class="lead" data-reveal data-en="New cookies, mornings with the crew and the yard in the afternoon. For cookie boxes and orders, send us a message.">Νέα cookies, πρωινά με την παρέα και η αυλή το απόγευμα. Για κουτιά με cookies και παραγγελίες, στείλε μας μήνυμα.</p>
+        <p class="insta__actions" data-reveal>
+          <a class="pill pill--pink pill--big" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">@todscoffee.spot</a>
+          <a class="pill pill--ghost-light pill--big" href="https://www.facebook.com/TODScafe.bistro/" target="_blank" rel="noopener">Facebook</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ───────── ΒΡΕΣ ΜΑΣ ───────── -->
     <section class="visit" id="episkepsi" aria-labelledby="visit-title">
       <div class="visit__head">
-        <h2 id="visit-title" data-float data-en="Visit us">Έλα στην αυλή μας</h2>
-        <p class="lead" data-reveal data-en="We are on the seafront of Kamena Vourla. Sit in the shade of our yard or take your coffee for a walk by the sea.">Είμαστε στην παραλιακή των Καμένων Βούρλων. Κάτσε στη σκιά της αυλής ή πάρε τον καφέ σου για βόλτα δίπλα στη θάλασσα.</p>
+        <h2 id="visit-title" data-float data-en="Find us">Βρες μας</h2>
+        <p class="lead" data-reveal data-en="On the seafront of Kamena Vourla, two steps from the sea. Sit in the shade of our yard or take your coffee for a walk.">Στην παραλιακή των Καμένων Βούρλων, δύο βήματα από τη θάλασσα. Κάτσε στη σκιά της αυλής ή πάρε τον καφέ σου για βόλτα.</p>
       </div>
-      <div class="visit__tiles">
+      <div class="visit__grid">
         <div class="visit__map" data-reveal>
           <iframe title="Χάρτης: Tod's Coffee Spot, Γερασίμου Βασιλειάδη 5, Καμένα Βούρλα" src="https://maps.google.com/maps?q=TODS%20Cafe%20Bistro%2C%20%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1&amp;z=17&amp;output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
         </div>
-        <div class="visit__side">
-          <p class="visit__note" data-reveal data-en="Shade from the pergola, fans for August and the cookie counter at the back. Two steps from the sea.">Σκιά από την πέργκολα, ανεμιστήρες για τον Αύγουστο και ο πάγκος με τα cookies στο βάθος. Δύο βήματα από τη θάλασσα.</p>
-          <dl class="visit__facts" data-reveal>
-            <div><dt data-en="Address">Διεύθυνση</dt><dd data-en="5 Gerasimou Vasiliadi, 350 08 Kamena Vourla">Γερασίμου Βασιλειάδη 5, 350 08 Καμένα Βούρλα</dd></div>
-            <div><dt data-en="Hours">Ωράριο</dt><dd data-hours data-en="Every day 07:30 – 24:00">Κάθε μέρα 07:30 – 24:00</dd></div>
-            <div><dt>Instagram</dt><dd><a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">@todscoffee.spot</a></dd></div>
-            <div><dt data-en="Local time">Ώρα τώρα στα Βούρλα</dt><dd data-clock>&nbsp;</dd></div>
-          </dl>
-          <p class="visit__actions" data-reveal>
-            <a class="btn" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener" data-en="Get directions">Οδηγίες για να έρθεις</a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ───────── ΕΠΙΚΟΙΝΩΝΙΑ ───────── -->
-    <section class="contact" aria-labelledby="contact-title">
-      <p class="contact__sentence" data-reveal data-en="For cookie boxes, orders or just to say good morning, send us a message.">Για κουτιά με cookies, παραγγελίες ή απλώς μια καλημέρα, στείλε μας μήνυμα.</p>
-      <figure class="contact__photo" data-reveal data-tilt>
-        <img src="./images/freddo-sticker.webp" width="800" height="1077" alt="Freddo cappuccino με το αυτοκόλλητο Tod's Coffee Spot" data-en-alt="Freddo cappuccino with the Tod's Coffee Spot sticker" loading="lazy">
-      </figure>
-      <div class="contact__links" data-reveal>
-        <h2 id="contact-title" class="contact__q" data-en="Where to find us">Πού θα μας βρεις;</h2>
-        <a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">Instagram: @todscoffee.spot</a>
-        <a class="link" href="https://www.facebook.com/TODScafe.bistro/" target="_blank" rel="noopener">Facebook: TODS Cafe – Bistro</a>
-        <p class="small" data-en="5 Gerasimou Vasiliadi, Kamena Vourla">Γερασίμου Βασιλειάδη 5, Καμένα Βούρλα</p>
+        <ul class="visit__cards">
+          <li class="card card--pink" data-reveal>
+            <p class="card__k" data-en="Address">Διεύθυνση</p>
+            <p class="card__v" data-en="5 Gerasimou Vasiliadi, Kamena Vourla">Γερασίμου Βασιλειάδη 5, Καμένα Βούρλα</p>
+          </li>
+          <li class="card" data-reveal>
+            <p class="card__k" data-en="Hours">Ωράριο</p>
+            <p class="card__v" data-hours data-en="Every day 07:30 – 24:00">Κάθε μέρα 07:30 – 24:00</p>
+          </li>
+          <li class="card" data-reveal>
+            <p class="card__k" data-en="Local time">Ώρα τώρα στα Βούρλα</p>
+            <p class="card__v" data-clock>&nbsp;</p>
+          </li>
+          <li class="card card--choc" data-reveal>
+            <a class="card__link" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener"><span data-en="Get directions">Οδηγίες για να έρθεις</span> <span aria-hidden="true">→</span></a>
+          </li>
+        </ul>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    <div class="foot__field" aria-hidden="true"><span>Tod's</span></div>
-    <div class="foot__panel">
-      <a class="wordmark wordmark--foot" href="#top">Tod's<span>coffee spot</span></a>
+    <div class="foot__inner">
       <nav aria-label="Μενού υποσέλιδου" data-en-aria="Footer menu">
         <ul class="foot__menu">
-          <li><a href="#freddo" data-en="Freddo in 3D">Freddo σε 3D</a></li>
-          <li><a href="#katalogos" data-en="Menu">Κατάλογος</a></li>
-          <li><a href="#cookies">Cookie Club</a></li>
-          <li><a href="#house-rules">House rules</a></li>
-          <li><a href="#episkepsi" data-en="Visit">Επίσκεψη</a></li>
+          <li><a class="pill pill--ghost-light" href="#freddo">Freddo</a></li>
+          <li><a class="pill pill--ghost-light" href="#katalogos" data-en="Menu">Κατάλογος</a></li>
+          <li><a class="pill pill--ghost-light" href="#cookies">Cookie Club</a></li>
+          <li><a class="pill pill--ghost-light" href="#house-rules">House rules</a></li>
+          <li><a class="pill pill--ghost-light" href="#episkepsi" data-en="Find us">Βρες μας</a></li>
         </ul>
       </nav>
-      <div class="foot__blocks">
-        <div>
-          <p class="foot__h" data-en="Find us">Βρες μας</p>
-          <p data-en="5 Gerasimou Vasiliadi, 350 08 Kamena Vourla">Γερασίμου Βασιλειάδη 5, 350 08 Καμένα Βούρλα</p>
-          <p><a class="link" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener" data-en="Directions on Google Maps">Οδηγίες στο Google Maps</a></p>
-        </div>
-        <div>
-          <p class="foot__h" data-en="Follow us">Ακολούθησέ μας</p>
-          <p><a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">Instagram</a></p>
-          <p><a class="link" href="https://www.facebook.com/TODScafe.bistro/" target="_blank" rel="noopener">Facebook</a></p>
-        </div>
+      <div class="foot__info">
+        <p data-en="5 Gerasimou Vasiliadi, 350 08 Kamena Vourla">Γερασίμου Βασιλειάδη 5, 350 08 Καμένα Βούρλα</p>
+        <p><a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">Instagram</a> · <a class="link" href="https://www.facebook.com/TODScafe.bistro/" target="_blank" rel="noopener">Facebook</a></p>
       </div>
-      <p class="foot__legal">© <span data-year>2026</span> Tod's Coffee Spot, <span data-en="Kamena Vourla">Καμένα Βούρλα</span></p>
     </div>
+    <p class="foot__word" aria-hidden="true">TOD'S</p>
+    <p class="foot__legal">© <span data-year>2026</span> Tod's Coffee Spot · <span data-en="Kamena Vourla">Καμένα Βούρλα</span></p>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

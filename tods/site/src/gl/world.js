@@ -56,7 +56,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const startsInset = matchMedia('(max-width: 900px), (pointer: coarse)').matches || reduce;
   // see-through plastic and glass refract the frame behind them only on the desktop overlay
   const lowPower = small || startsInset || (navigator.hardwareConcurrency || 8) <= 4;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.5 : 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.6 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -78,18 +78,17 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     foam: foamTexture(renderer),
     shade: shadeTexture(renderer)
   };
-  const clear = lowPower
-    ? { transparent: true, opacity: 0.24, transmission: 0, depthWrite: false }
-    : { transmission: 1, thickness: 0.06, ior: 1.46 };
+  // see-through plastic: the page behind (the big TOD'S) shows through the cup
+  const clear = { transparent: true, opacity: 0.2, depthWrite: false };
   const mats = {
     plastic: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.6, ...clear }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, envMapIntensity: 1.4, ...(lowPower ? { transparent: true, opacity: 0.28, depthWrite: false } : { transmission: 1, thickness: 0.35, ior: 1.5 }) }),
-    ice: new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, roughness: 0.14, metalness: 0, envMapIntensity: 1.2, ...(lowPower ? { transparent: true, opacity: 0.7 } : { transmission: 0.9, thickness: 0.4, ior: 1.31 }) }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8, transparent: true, opacity: 0.26, depthWrite: false }),
+    ice: new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, roughness: 0.12, metalness: 0, clearcoat: 1, envMapIntensity: 1.5, transparent: true, opacity: 0.72 }),
     ceramic: new THREE.MeshPhysicalMaterial({ color: 0xfffbf8, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.0 }),
     saucer: new THREE.MeshPhysicalMaterial({ color: colour('--pink', '#f6c9d7'), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }),
     paper: new THREE.MeshStandardMaterial({ color: 0xfbf7f3, roughness: 0.6, side: THREE.DoubleSide }),
     sleeve: new THREE.MeshStandardMaterial({ color: 0xc89a6a, roughness: 0.9, side: THREE.DoubleSide, bumpMap: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 8; const g2 = c.getContext('2d'); for (let x = 0; x < 256; x++) { const v = 128 + 110 * Math.sin(x / 256 * Math.PI * 2 * 48); g2.fillStyle = `rgb(${v},${v},${v})`; g2.fillRect(x, 0, 1, 8); } const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t; })(), bumpScale: 1.5 }),
-    bead: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.0, metalness: 0, clearcoat: 1, envMapIntensity: 2.4, ...(lowPower ? { transparent: true, opacity: 0.22, depthWrite: false } : { transmission: 1, thickness: 0.04, ior: 1.33 }) }),
+    bead: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.0, metalness: 0, clearcoat: 1, envMapIntensity: 2.6, transparent: true, opacity: 0.28, depthWrite: false }),
     lid: new THREE.MeshStandardMaterial({ color: 0x3a2218, roughness: 0.36 }),
     straw: new THREE.MeshStandardMaterial({ color: colour('--rose', '#e98fb1'), roughness: 0.32 }),
     sticker: new THREE.MeshPhysicalMaterial({ map: tex.sticker, alphaTest: 0.5, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.2, side: THREE.DoubleSide }),
@@ -127,7 +126,18 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     target.add(m);
     return m;
   };
-  const backdrops = { hero: backdrop(colour('--ground', '#f3ede4'), 0), builder: backdrop(colour('--blush', '#f6dde4'), 28) };
+  const backdrops = { hero: backdrop(colour('--ground', '#fffafb'), 0), builder: backdrop(colour('--stage-builder', '#ffffff'), 36) };
+  // the big rounded colour panels around the builder and the Cookie Club, painted here so the
+  // cup can travel over them (the page's own panel colour is switched off in this mode)
+  const panelEls = [...document.querySelectorAll('[data-gl-panel]')];
+  const radiusOf = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 40;
+  const panels = panelEls.map((el) => {
+    const hex = el.classList.contains('panel--rose') ? colour('--pink', '#ffb3cd') : colour('--pink-pale', '#ffe6ef');
+    const m = backdrop(hex, radiusOf(el));
+    m.position.z = -11;
+    m.renderOrder = -2;
+    return { el, m };
+  });
 
   const wallShade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex.shade, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
   wallShade.position.z = -9.9;
@@ -155,8 +165,8 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const beans = new THREE.Group();
   rig.add(beans);
   const bigBeans = [
-    { x: -0.95, y: 3.55, z: 0.25, rz: 0.62, ry: -0.35, s: 0.95, ph: 0 },
-    { x: 0.95, y: 3.6, z: -0.05, rz: -0.6, ry: 0.4, s: 0.95, ph: 1.7 }
+    { x: -0.8, y: 3.2, z: 0.25, rz: 0.62, ry: -0.35, s: 0.64, ph: 0 },
+    { x: 0.82, y: 3.28, z: -0.05, rz: -0.6, ry: 0.4, s: 0.6, ph: 1.7 }
   ].map((d) => { const m = new THREE.Mesh(beanGeo, beanMat); m.userData = d; beans.add(m); return m; });
   const STREAM = lowPower ? 12 : 18;
   const stream = new THREE.InstancedMesh(beanGeo, beanMat, STREAM);
@@ -175,7 +185,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const cookieScene = new THREE.Scene();
   cookieScene.environment = env;
   cookieScene.environmentIntensity = 0.55;
-  const key2 = new THREE.DirectionalLight(0xffe6cc, 2.8); key2.position.set(-6, 9, 8); cookieScene.add(key2);
+  const key2 = new THREE.DirectionalLight(0xfff0e2, 2.5); key2.position.set(-6, 9, 8); cookieScene.add(key2);
   const rim2 = new THREE.DirectionalLight(0xffb7cd, 1.2); rim2.position.set(7, 2, -6); cookieScene.add(rim2);
   const fill2 = new THREE.DirectionalLight(0xffc7d8, 0.8); fill2.position.set(9, -4, 6); cookieScene.add(fill2);
   let shower = null;
@@ -440,30 +450,38 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     const heroVis = visible(rh), builderVis = visible(rb), cookieVis = rc && visible(rc) && !!shower;
     const cupVis = mode === 'inset' ? (heroVis || builderVis) : (p <= 0 && heroVis) || (p >= 1 && builderVis) || (p > 0 && p < 1);
 
-    if (!heroVis && !builderVis && !cupVis && !cookieVis) {
+    const anyPanelVis = mode === 'overlay' && panels.some((pn) => visible(pn.el.getBoundingClientRect()));
+    if (!heroVis && !builderVis && !cupVis && !cookieVis && !anyPanelVis) {
       if (!idleCleared) { renderer.setScissorTest(false); renderer.setClearColor(none, 0); renderer.clear(); idleCleared = true; }
       return;
     }
     idleCleared = false;
 
-    place(backdrops.hero, rh, -10);
     place(backdrops.builder, rb, -10);
-    backdrops.hero.visible = heroVis && mode === 'overlay';
+    backdrops.hero.visible = false; // the hero has no frame: the cup floats over the page
     backdrops.builder.visible = builderVis && mode === 'overlay';
+    let panelVis = false;
+    for (const pn of panels) {
+      if (mode !== 'overlay') { pn.m.visible = false; continue; }
+      const r = pn.el.getBoundingClientRect();
+      pn.m.visible = visible(r);
+      if (pn.m.visible) { place(pn.m, r, -11); pn.m.material.uniforms.uRadius.value = radiusOf(pn.el); panelVis = true; }
+    }
 
     // where the cup is, and how big
     const hcCup = rh.top + rh.height * 0.67;
     const cx = lerp(rh.left + rh.width / 2, rb.left + rb.width / 2, e);
-    const cy = lerp(hcCup, bc, p);
-    const heroSize = Math.min(rh.height * 0.4, rh.width * 0.62);
-    const builderSize = Math.min(rb.height * 0.6, rb.width * 0.62);
+    const bcCup = rb.top + rb.height * 0.55;
+    const cy = lerp(hcCup, bcCup, p);
+    const heroSize = Math.min(rh.height * (mode === 'inset' ? 0.47 : 0.44), rh.width * 0.62);
+    const builderSize = Math.min(rb.height * 0.5, rb.width * 0.56);
     const size = lerp(heroSize, builderSize, e) * (1 - 0.14 * Math.sin(Math.PI * p));
     const u0 = unitsPerPx(0);
     const t = time;
     const bob = reduce ? 0 : Math.sin(t * 1.3) * 0.05;
     rig.position.set((cx - vp.w / 2) * u0, -(cy - vp.h / 2) * u0 + bob * size * u0 * 0.06, 0);
     const scale = (size * u0) / 3.05;
-    rig.scale.setScalar(scale);
+    rig.scale.setScalar(scale * Math.max(0.001, arrive.k));
 
     pointer.sx += (pointer.x - pointer.sx) * 0.05;
     pointer.sy += (pointer.y - pointer.sy) * 0.05;
@@ -536,7 +554,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     renderer.setScissorTest(false);
     renderer.setClearColor(none, 0);
     renderer.clear(true, true, true);
-    if ((heroVis || builderVis || cupVis) && !(mode === 'inset' && cookieVis)) renderer.render(scene, camera);
+    if ((heroVis || builderVis || cupVis || panelVis) && !(mode === 'inset' && cookieVis)) renderer.render(scene, camera);
 
     // the Cookie Club frame: a brown field with cookies falling through it
     if (cookieVis) {
@@ -546,7 +564,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
         renderer.setScissorTest(true);
         renderer.setScissor(x, y, w, h);
         renderer.clearDepth();
-        if (!cookieBackdrop) cookieBackdrop = backdrop('#' + brown.getHexString(), 28, cookieScene);
+        if (!cookieBackdrop) cookieBackdrop = backdrop('#' + brown.getHexString(), 40, cookieScene);
         place(cookieBackdrop, rc, -10);
         cookieBackdrop.visible = mode === 'overlay';
         const u = unitsPerPx(0);
@@ -572,7 +590,9 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
 
     if (!ready) {
       ready = true;
+      root.classList.remove('gl-off');
       root.classList.add('gl-ready');
+      if (!reduce) gsap.to(arrive, { k: 1, duration: 1.4, ease: 'elastic.out(1, 0.75)' });
     }
     if (moveTo) {
       keepStill(host);
@@ -582,8 +602,10 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     }
   };
   let lastT = 0;
-  const tickDummy = new THREE.Object3D();
-  gsap.ticker.add(tick);
+  const arrive = { k: reduce ? 1 : 0.001 };
+  // compile the shaders first (in parallel where the browser can), so the first frames don't stall the page
+  const compile = (sc) => (renderer.compileAsync ? renderer.compileAsync(sc, camera) : Promise.resolve(renderer.compile(sc, camera)));
+  Promise.all([compile(scene), compile(cookieScene)]).catch(() => {}).finally(() => gsap.ticker.add(tick));
 
   return { renderer, scene };
 }

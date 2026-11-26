@@ -22,7 +22,7 @@ function surface(x, z, seed = 0) {
 function crack(x, z, seed) {
   const a = Math.abs(Math.sin(6.3 * x + 2.1 * z + seed) * Math.sin(4.7 * z - 3.2 * x + seed * 0.7));
   const b = Math.abs(Math.sin(9.1 * x - 5.3 * z + seed * 1.3));
-  return Math.max(1 - smooth(0, 0.07, a), 0.6 * (1 - smooth(0, 0.04, b)));
+  return Math.max(1 - smooth(0, 0.1, a), 0.55 * (1 - smooth(0, 0.05, b)));
 }
 
 function doughGeometry(seed) {
@@ -35,7 +35,7 @@ function doughGeometry(seed) {
   const geo = new THREE.LatheGeometry(pts, 160);
   const pos = geo.attributes.position;
   const col = new Float32Array(pos.count * 3);
-  const gold = new THREE.Color('#c98f4c'), deep = new THREE.Color('#7f4a1f'), inner = new THREE.Color('#ecc994'), c = new THREE.Color();
+  const gold = new THREE.Color('#c99a63'), deep = new THREE.Color('#83532c'), inner = new THREE.Color('#efd8ad'), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const th = Math.atan2(z, x);
@@ -46,7 +46,7 @@ function doughGeometry(seed) {
     if (y >= 0.419) {
       y = surface(x, z, seed);
       k = crack(x, z, seed) * smooth(0.05, 0.3, r) * (1 - smooth(0.8, 0.95, r));
-      y -= 0.05 * k;
+      y -= 0.06 * k;
     } else if (y > 0.001) {
       y += 0.01 * Math.sin(th * 11 + seed);
     }
@@ -62,57 +62,78 @@ function doughGeometry(seed) {
   return geo;
 }
 
-// melted chocolate: crooked lines poured over the top, running down the edge as drips
+// melted chocolate: crooked lines poured across the top at different angles, uneven like a
+// spoon drizzle, settling flat on the dough and running down the edge into a drop
 function drizzleGeometry(seed) {
   const R = rng(seed + 3);
   const parts = [];
   const lines = 5;
+  const P = new THREE.Vector3(), V = new THREE.Vector3();
   for (let l = 0; l < lines; l++) {
-    const ang = 0.35 + (R() - 0.5) * 0.35;
-    const off = (l / (lines - 1) - 0.5) * 1.35 + (R() - 0.5) * 0.08;
+    const ang = 0.3 + (R() - 0.5) * 0.85;
+    const off = (l / (lines - 1) - 0.5) * 1.3 + (R() - 0.5) * 0.12;
     const dir = new THREE.Vector2(Math.cos(ang), Math.sin(ang));
     const nrm = new THREE.Vector2(-dir.y, dir.x);
+    const freq = 0.28 + R() * 0.2, amp = 0.05 + R() * 0.05;
     const p = [];
     for (let i = 0; i <= 26; i++) {
       const s = (i / 26 - 0.5) * 2.4;
-      const wig = Math.sin(i * 0.38 + l * 1.9) * 0.07 + (R() - 0.5) * 0.012;
+      const wig = Math.sin(i * freq * 1.4 + l * 1.9) * amp + (R() - 0.5) * 0.014;
       let x = dir.x * s + nrm.x * (off + wig), z = dir.y * s + nrm.y * (off + wig);
       const r = Math.hypot(x, z);
       let y;
-      if (r < 0.93) y = surface(x, z, seed) + 0.018;
+      if (r < 0.93) y = surface(x, z, seed) + 0.016;
       else {
         // over the rim: hug the side and drip
         const k = Math.min(1, (r - 0.93) / 0.25);
-        x *= 0.97 / r * (1 + 0.04 * k); z *= 0.97 / r * (1 + 0.04 * k);
-        y = 0.42 - 0.32 * k + 0.02;
+        x *= 0.97 / r * (1 + 0.045 * k); z *= 0.97 / r * (1 + 0.045 * k);
+        y = 0.42 - (0.2 + R() * 0.1) * k + 0.02;
       }
       p.push(new THREE.Vector3(x, y, z));
     }
-    // only keep the part that is on the cookie
-    const on = p.filter((v, i) => Math.hypot(v.x, v.z) < 1.05 || (i > 0 && i < p.length - 1 && Math.random() < 0.3));
-    if (on.length < 4) continue;
-    const curve = new THREE.CatmullRomCurve3(on);
-    parts.push(new THREE.TubeGeometry(curve, 160, 0.048 + R() * 0.018, 14, false));
-  }
-  // a few heavier drops at the rim
-  for (let d = 0; d < 5; d++) {
-    const a = R() * Math.PI * 2;
-    const drop = new THREE.SphereGeometry(0.06 + R() * 0.025, 16, 12);
-    drop.scale(1, 1.5, 1);
-    drop.translate(Math.cos(a) * 1.0, 0.12 + R() * 0.1, Math.sin(a) * 1.0);
-    parts.push(drop);
+    if (p.length < 4) continue;
+    const curve = new THREE.CatmullRomCurve3(p);
+    const SEG = 180, RAD = 12;
+    const base = 0.046 + R() * 0.016;
+    const tube = new THREE.TubeGeometry(curve, SEG, base, RAD, false);
+    // uneven thickness along the line, and flattened where it lies on the top
+    const pos = tube.attributes.position;
+    const ph = R() * 6;
+    for (let i = 0; i <= SEG; i++) {
+      const t = i / SEG;
+      curve.getPointAt(t, P);
+      const f = 0.7 + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(t * Math.PI * (3 + l % 2) + ph), 2) + 0.15 * Math.sin(t * 41 + ph);
+      const onTop = Math.hypot(P.x, P.z) < 0.92 ? 1 : 0;
+      for (let j = 0; j <= RAD; j++) {
+        const k = i * (RAD + 1) + j;
+        V.fromBufferAttribute(pos, k).sub(P).multiplyScalar(f);
+        if (onTop) { V.y *= 0.62; V.x *= 1.12; V.z *= 1.12; }
+        V.add(P);
+        pos.setXYZ(k, V.x, V.y, V.z);
+      }
+    }
+    tube.computeVertexNormals();
+    parts.push(tube);
+    // a drop hanging from each end that ran over the rim
+    [p[0], p[p.length - 1]].forEach((e) => {
+      if (Math.hypot(e.x, e.z) < 0.95) return;
+      const drop = new THREE.SphereGeometry(base * 1.45, 18, 14);
+      drop.scale(1, 1.35, 1);
+      drop.translate(e.x * 1.01, e.y - base * 0.5, e.z * 1.01);
+      parts.push(drop);
+    });
   }
   return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
 }
 
 // broken chocolate chunks and crushed hazelnuts, sitting in the top
-function bitsGeometry(seed, count, size, spread, jitter) {
+function bitsGeometry(seed, count, size, spread, jitter, detail = 0, flat = 0.7) {
   const R = rng(seed + 11);
   const parts = [];
   for (let i = 0; i < count; i++) {
-    const g = new THREE.IcosahedronGeometry(size * (0.6 + R() * 0.8), 0);
+    const g = new THREE.IcosahedronGeometry(size * (0.6 + R() * 0.8), detail);
     const pos = g.attributes.position;
-    for (let k = 0; k < pos.count; k++) pos.setXYZ(k, pos.getX(k) * (1 + (R() - 0.5) * jitter), pos.getY(k) * (0.7 + (R() - 0.5) * jitter), pos.getZ(k) * (1 + (R() - 0.5) * jitter));
+    for (let k = 0; k < pos.count; k++) pos.setXYZ(k, pos.getX(k) * (1 + (R() - 0.5) * jitter), pos.getY(k) * (flat + (R() - 0.5) * jitter), pos.getZ(k) * (1 + (R() - 0.5) * jitter));
     g.rotateX(R() * 6); g.rotateY(R() * 6);
     const a = R() * Math.PI * 2, r = Math.sqrt(R()) * spread;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -170,7 +191,7 @@ export function cookieMaterials() {
   return {
     dough: new THREE.MeshPhysicalMaterial({ vertexColors: true, bumpMap: bump, bumpScale: 2.5, roughness: 0.85, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffd7a0'), envMapIntensity: 0.9 }),
     chocolate: new THREE.MeshPhysicalMaterial({ color: '#2e140a', roughness: 0.22, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 1.1 }),
-    nut: new THREE.MeshStandardMaterial({ color: '#c58d50', roughness: 0.7 }),
+    nut: new THREE.MeshStandardMaterial({ color: '#b98049', roughness: 0.62 }),
     chunk: new THREE.MeshStandardMaterial({ color: '#3b1b0c', roughness: 0.45 }),
     cream: new THREE.MeshPhysicalMaterial({ color: '#f6ead9', roughness: 0.55, sheen: 0.6, sheenColor: new THREE.Color('#ffffff') }),
     jam: new THREE.MeshPhysicalMaterial({ color: '#c71f52', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, transmission: 0, envMapIntensity: 1.3 }),
@@ -185,7 +206,7 @@ function geometriesFor(variant) {
   const g = { dough: doughGeometry(seed) };
   if (variant === 0) {
     g.chocolate = drizzleGeometry(seed);
-    g.nut = bitsGeometry(seed, 34, 0.065, 0.62, 0.5);
+    g.nut = bitsGeometry(seed, 30, 0.07, 0.62, 0.35, 1, 0.55);
     g.chunk = bitsGeometry(seed + 5, 10, 0.1, 0.75, 0.3);
   } else {
     g.cream = creamGeometry(seed);
