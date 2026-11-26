@@ -12,7 +12,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 const V = (x, y) => new THREE.Vector2(x, y);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-function lathe(points, mat, segments = 72) {
+function lathe(points, mat, segments = 128) {
   const geo = new THREE.LatheGeometry(points.map(([x, y]) => V(x, y)), segments);
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, mat);
@@ -34,6 +34,28 @@ function straw(mat, length, x, z, tilt) {
   m.position.set(x, 0, z);
   m.rotation.z = tilt;
   return m;
+}
+
+// Condensation on a cold drink: small clear beads scattered over the outside where the
+// drink is, a few running drops among them.
+function droplets(rAt, y0, y1, mat, count = 170) {
+  const geo = new THREE.SphereGeometry(1, 10, 8);
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const d = new THREE.Object3D();
+  let s = 7;
+  const R = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  for (let i = 0; i < count; i++) {
+    const y = y0 + (y1 - y0) * Math.pow(R(), 0.8);
+    const a = R() * Math.PI * 2;
+    const r = rAt(y) + 0.012;
+    const size = 0.012 + Math.pow(R(), 3) * 0.04;
+    d.position.set(Math.sin(a) * r, y, Math.cos(a) * r);
+    d.lookAt(0, y, 0);
+    d.scale.set(size, size * (1 + R() * 0.6), size * 0.45);
+    d.updateMatrix();
+    mesh.setMatrixAt(i, d.matrix);
+  }
+  return mesh;
 }
 
 // The coffee inside a clear vessel: a turned column coloured from coffee (bottom) to foam (top),
@@ -62,7 +84,11 @@ export class Liquid {
           float wob = uMarble * (0.045 * sin(th * 5.0 + vLocal.y * 7.0) + 0.028 * sin(th * 11.0 - vLocal.y * 13.0) + 0.016 * sin(th * 23.0 + vLocal.y * 3.0));
           float k = smoothstep(uStart - 0.05, uStart + 0.025, hh + wob);
           float streak = 0.06 * sin(th * 37.0 + vLocal.y * 21.0) * (1.0 - k) * smoothstep(uStart - 0.3, uStart, hh);
-          diffuseColor.rgb = mix(uCoffee * (1.0 + streak), uFoam, k);`);
+          vec3 cell = floor(vLocal * 55.0);
+          float bub = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          vec3 coffee = uCoffee * (1.0 + streak) * mix(0.72, 1.12, smoothstep(0.0, uStart, hh));
+          vec3 foam = uFoam * (0.93 + 0.1 * bub) - vec3(0.05, 0.04, 0.03) * step(0.93, bub);
+          diffuseColor.rgb = mix(coffee, foam, k);`);
     };
     mat.customProgramCacheKey = () => 'tods-liquid';
     this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
@@ -114,7 +140,11 @@ export function buildVessels(mats, tex) {
     const s = straw(mats.straw, 4.4, 0.22, 0.12, -0.11);
     s.position.y = 0.5 + 2.2;
     const liquid = new Liquid((y) => rAt(y), 0.06, mats);
-    g.add(liquid.group, body, rim, lid, sticker, s);
+    const lidRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.028, 10, 96), mats.plastic);
+    lidRing.rotation.x = Math.PI / 2; lidRing.position.y = H + 0.12;
+    lid.add(lidRing);
+    const beads = droplets(rAt, 0.25, 2.55, mats.bead);
+    g.add(liquid.group, body, rim, lid, sticker, s, beads);
     vessels['cold-cup'] = { group: g, height: H + 0.1, width: 2 * rt, tilt: 0.1, liquid, lid: true, steamY: null, lidMesh: lid, strawMesh: s };
   }
 
@@ -129,8 +159,12 @@ export function buildVessels(mats, tex) {
     const sleeve = band(rAt(0.6) + 0.018, rAt(1.85) + 0.018, 0.6, 1.85, mats.sleeve);
     const sticker = band(rAt(0.66) + 0.026, rAt(1.79) + 0.026, 0.66, 1.79, mats.sticker, 1.5);
     const lid = lathe([[0, H + 0.13], [0.34, H + 0.13], [0.42, H + 0.2], [0.74, H + 0.2], [0.82, H + 0.15], [0.9, H + 0.1], [0.92, H + 0.05], [0.9, H - 0.02]], mats.lid);
-    g.add(body, rim, sleeve, sticker, lid);
-    vessels.paper = { group: g, height: H + 0.2, width: 2 * rt, tilt: 0.14, liquid: null, lid: true, steamY: H + 0.22, steamX: 0.55 };
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.07, 24), new THREE.MeshBasicMaterial({ color: 0x0d0604 }));
+    hole.scale.set(1.8, 1, 1); hole.rotation.x = -Math.PI / 2; hole.position.set(0, H + 0.205, 0.6);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.03, 10, 96), mats.lid);
+    lip.rotation.x = Math.PI / 2; lip.position.y = H + 0.2;
+    g.add(body, rim, sleeve, sticker, lid, hole, lip);
+    vessels.paper = { group: g, height: H + 0.2, width: 2 * rt, tilt: 0.14, liquid: null, lid: true, steamY: H + 0.22, steamX: 0 };
   }
 
   // ── tall glass ──
@@ -152,7 +186,7 @@ export function buildVessels(mats, tex) {
       m.userData.phase = i * 1.7;
       ice.add(m);
     }
-    g.add(liquid.group, ice, body, s);
+    g.add(liquid.group, ice, body, s, droplets(rIn, 0.4, 2.7, mats.bead, 140));
     vessels.glass = { group: g, height: H, width: 2 * rt, tilt: 0.16, liquid, ice, lid: false, steamY: null };
   }
 

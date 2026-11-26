@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildVessels } from './vessels.js';
-import { cookieGeometry, cookieMaterial } from './cookie.js';
+import { makeCookie, cookieMaterials } from './cookie.js';
 import { makeSteam } from './steam.js';
 import { beanGeometry, beanMaterial } from './bean.js';
 import { stickerTexture, latteTexture, cremaTexture, chocolateTexture, foamTexture, shadeTexture } from './textures.js';
@@ -82,16 +82,17 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     ? { transparent: true, opacity: 0.24, transmission: 0, depthWrite: false }
     : { transmission: 1, thickness: 0.06, ior: 1.46 };
   const mats = {
-    plastic: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, side: THREE.DoubleSide, specularIntensity: 1, envMapIntensity: 1.3, ...clear }),
+    plastic: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.6, ...clear }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, envMapIntensity: 1.4, ...(lowPower ? { transparent: true, opacity: 0.28, depthWrite: false } : { transmission: 1, thickness: 0.35, ior: 1.5 }) }),
     ice: new THREE.MeshPhysicalMaterial({ color: 0xf4fbff, roughness: 0.14, metalness: 0, envMapIntensity: 1.2, ...(lowPower ? { transparent: true, opacity: 0.7 } : { transmission: 0.9, thickness: 0.4, ior: 1.31 }) }),
     ceramic: new THREE.MeshPhysicalMaterial({ color: 0xfffbf8, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.0 }),
     saucer: new THREE.MeshPhysicalMaterial({ color: colour('--pink', '#f6c9d7'), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 }),
     paper: new THREE.MeshStandardMaterial({ color: 0xfbf7f3, roughness: 0.6, side: THREE.DoubleSide }),
-    sleeve: new THREE.MeshStandardMaterial({ color: colour('--rose', '#e98fb1'), roughness: 0.75, side: THREE.DoubleSide }),
+    sleeve: new THREE.MeshStandardMaterial({ color: 0xc89a6a, roughness: 0.9, side: THREE.DoubleSide, bumpMap: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 8; const g2 = c.getContext('2d'); for (let x = 0; x < 256; x++) { const v = 128 + 110 * Math.sin(x / 256 * Math.PI * 2 * 48); g2.fillStyle = `rgb(${v},${v},${v})`; g2.fillRect(x, 0, 1, 8); } const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t; })(), bumpScale: 1.5 }),
+    bead: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.0, metalness: 0, clearcoat: 1, envMapIntensity: 2.4, ...(lowPower ? { transparent: true, opacity: 0.22, depthWrite: false } : { transmission: 1, thickness: 0.04, ior: 1.33 }) }),
     lid: new THREE.MeshStandardMaterial({ color: 0x3a2218, roughness: 0.36 }),
     straw: new THREE.MeshStandardMaterial({ color: colour('--rose', '#e98fb1'), roughness: 0.32 }),
-    sticker: new THREE.MeshStandardMaterial({ map: tex.sticker, alphaTest: 0.5, roughness: 0.42, side: THREE.DoubleSide }),
+    sticker: new THREE.MeshPhysicalMaterial({ map: tex.sticker, alphaTest: 0.5, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.2, side: THREE.DoubleSide }),
     liquid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, envMapIntensity: 0.8 }),
     foamTop: new THREE.MeshStandardMaterial({ map: tex.foam, roughness: 0.92 }),
     surface: new THREE.MeshStandardMaterial({ map: tex.latte, roughness: 0.55 })
@@ -173,37 +174,30 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   rig.add(sideCookie);
   const cookieScene = new THREE.Scene();
   cookieScene.environment = env;
-  cookieScene.environmentIntensity = 0.9;
-  const key2 = key.clone(); key2.intensity = 1.9; cookieScene.add(key2);
+  cookieScene.environmentIntensity = 0.55;
+  const key2 = new THREE.DirectionalLight(0xffe6cc, 2.8); key2.position.set(-6, 9, 8); cookieScene.add(key2);
+  const rim2 = new THREE.DirectionalLight(0xffb7cd, 1.2); rim2.position.set(7, 2, -6); cookieScene.add(rim2);
   const fill2 = new THREE.DirectionalLight(0xffc7d8, 0.8); fill2.position.set(9, -4, 6); cookieScene.add(fill2);
   let shower = null;
   let cookieBackdrop = null;
-  const SHOWER = lowPower ? 9 : 14;
+  const SHOWER = lowPower ? 7 : 9;
   const showerState = [];
 
-  new THREE.TextureLoader().load('./models/cookie-top.jpg', (map) => {
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    cookieMat = cookieMaterial(map);
-    cookieGeo = cookieGeometry();
-    for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(cookieGeo, cookieMat);
-      m.userData = { a: (i / 3) * Math.PI * 2, h: [0.55, -0.25, 0.15][i], s: [0.42, 0.36, 0.3][i], spin: 0.4 + i * 0.25 };
-      cookieGroup.add(m);
-      orbit.push(m);
-    }
-    const sc = new THREE.Mesh(cookieGeo, cookieMat);
+  // the cookies are modelled in 3D (cookie.js): two kinds from the shop window
+  const cookieMats = cookieMaterials();
+  {
+    const sc = makeCookie(0, cookieMats);
     sc.scale.setScalar(0.001);
     sideCookie.add(sc);
-    shower = new THREE.InstancedMesh(cookieGeo, cookieMat, SHOWER);
-    shower.frustumCulled = false;
-    for (let i = 0; i < SHOWER; i++) {
-      // most cookies fall face up, tipped towards you, turning slowly
-      showerState.push({ x: (i / SHOWER) * 2 - 1 + (Math.random() - 0.5) * 0.25, y: (i % 5) / 5 * 1.24 - 0.62 + Math.random() * 0.1, z: Math.random() * 2 - 1, speed: 0.1 + Math.random() * 0.1, rx: 0.5 + Math.random() * 0.7, ry: Math.random() * 6, vr: (Math.random() - 0.5) * 0.9, s: 0.62 + Math.random() * 0.4 });
-    }
+    shower = new THREE.Group();
+    // a still life that breathes: one big cookie in the middle, the others floating round it
+    const layout = [[0, 0.0, 1.05, 0], [-0.78, 0.78, 0.5, 1], [0.8, 0.74, 0.46, 0], [-0.82, -0.74, 0.48, 0], [0.8, -0.78, 0.52, 1], [0.02, 1.02, 0.36, 1], [0.0, -1.04, 0.38, 0], [1.02, 0.0, 0.34, 1], [-1.02, 0.02, 0.34, 0]];
+    layout.slice(0, SHOWER).forEach(([x, y, sc, v], i) => {
+      shower.add(makeCookie(v, cookieMats));
+      showerState.push({ x, y, s: sc, rx: 0.95 + (i % 3) * 0.12, ry: i * 1.3, vr: (i % 2 ? 1 : -1) * (0.12 + i * 0.02), ph: i * 1.1 });
+    });
     cookieScene.add(shower);
-    applyState(builder.state || { drink: 'freddo-cappuccino', sugar: 'metrio', milk: 'fresh', where: 'togo', cookie: false }, 'cookie');
-  });
+  }
 
   // ── the drink the visitor builds ──
   let current = null; // vessel key
@@ -558,20 +552,17 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
         const u = unitsPerPx(0);
         const W = rc.width * u, Hh = rc.height * u;
         const ccx = (rc.left + rc.width / 2 - vp.w / 2) * u, ccy = -(rc.top + rc.height / 2 - vp.h / 2) * u;
-        const cs = Math.min(W, Hh) * 0.16;
-        const dummy = tickDummy;
+        const cs = Math.min(W, Hh) * 0.2;
         const dt = reduce ? 0 : Math.min(0.05, t - (lastT || t));
+        const cs2 = Math.min(W, Hh) * 0.2;
         showerState.forEach((c, i) => {
-          c.y -= c.speed * dt * 1.6;
-          if (c.y < -0.62) { c.y = 0.62; c.x = Math.random() * 2 - 1; }
           c.ry += c.vr * dt;
-          dummy.position.set(ccx + c.x * (W / 2 - cs), ccy + c.y * (Hh + cs * 2) , c.z * cs);
-          dummy.rotation.set(c.rx + Math.sin(t * 0.7 + i) * 0.35, c.ry, 0.25 * Math.sin(t * 0.5 + i * 2));
-          dummy.scale.setScalar(cs * c.s);
-          dummy.updateMatrix();
-          shower.setMatrixAt(i, dummy.matrix);
+          const m = shower.children[i];
+          const drift = reduce ? 0 : Math.sin(t * 0.8 + c.ph) * 0.03;
+          m.position.set(ccx + c.x * W * 0.36, ccy + (c.y * 0.36 + drift) * Hh, (i === 0 ? 1 : 0) * cs2);
+          m.rotation.set(c.rx + (reduce ? 0 : Math.sin(t * 0.6 + c.ph) * 0.12), c.ry, reduce ? 0 : 0.15 * Math.sin(t * 0.5 + c.ph));
+          m.scale.setScalar(cs2 * c.s);
         });
-        shower.instanceMatrix.needsUpdate = true;
         renderer.render(cookieScene, camera);
         renderer.setScissorTest(false);
         renderer.setClearColor(none, 0);
