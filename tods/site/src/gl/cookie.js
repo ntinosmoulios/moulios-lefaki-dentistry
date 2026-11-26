@@ -83,13 +83,13 @@ function cutOutline() {
 }
 
 // the soft inside where the cookie breaks: crumb, a darker crust at the edge, and chocolate
-const CRUMB = new THREE.Color('#dcaa69'), CRUMB_LIGHT = new THREE.Color('#efcf95'), CRUST = new THREE.Color('#9c5f2c'), CHOC = new THREE.Color('#341709');
-export const BLOBS = [[0.42, 0.3, 0.085], [-0.18, 0.4, 0.095], [-0.55, 0.22, 0.075], [0.08, 0.19, 0.07], [0.7, 0.17, 0.06], [-0.36, 0.13, 0.055], [0.24, 0.47, 0.06]];
+const CRUMB = new THREE.Color('#e3aa5c'), CRUMB_LIGHT = new THREE.Color('#f6d28e'), CRUST = new THREE.Color('#9c5f2c'), CHOC = new THREE.Color('#341709');
+export const BLOBS = [[0.42, 0.28, 0.25], [-0.22, 0.36, 0.26], [-0.66, 0.2, 0.17], [0.05, 0.14, 0.15], [0.76, 0.17, 0.12], [0.2, 0.48, 0.11]];
 function cutFace(side) {
   const outline = cutOutline();
   let zmin = Infinity, zmax = -Infinity;
   for (const [z] of outline) { zmin = Math.min(zmin, z); zmax = Math.max(zmax, z); }
-  const K = 84, M = 30;
+  const K = 130, M = 46;
   const span = (z) => {
     let lo = Infinity, hi = -Infinity;
     for (let i = 0; i < outline.length; i++) {
@@ -110,7 +110,8 @@ function cutFace(side) {
       const edge = Math.min(y - lo, hi - y, (z - zmin) * 0.6, (zmax - z) * 0.6); // distance to the crust, roughly
       const inside = smooth(0.0, 0.06, edge);
       let chocK = 0;
-      for (const [bz, by, br] of BLOBS) chocK = Math.max(chocK, 1 - smooth(br * 0.75, br, Math.hypot(z - bz, (y - by) * 1.15)));
+      const wob2 = 1 + 0.28 * noise(z * 7, y * 7, 1.7);
+      for (const [bz, by, br] of BLOBS) chocK = Math.max(chocK, 1 - smooth(br * 0.84 * wob2, br * wob2, Math.hypot(z - bz, (y - by) * 1.25)));
       chocK *= inside;
       const n = noise(z * 9, y * 9, 3.3) * 0.5 + 0.5;
       c.copy(CRUMB).lerp(CRUMB_LIGHT, n * 0.6).lerp(CRUST, 1 - smooth(0.0, 0.045, edge)).lerp(CHOC, chocK);
@@ -186,7 +187,7 @@ function doughMaterial({ crumb = false, lite = false } = {}) {
   const mat = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     roughness: crumb ? 0.86 : 0.74,
-    sheen: crumb ? 0.7 : 0.45,
+    sheen: crumb ? 0.22 : 0.45,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color(crumb ? '#ffe2b4' : '#ffd29a'),
     envMapIntensity: 0.85
@@ -217,6 +218,21 @@ function doughMaterial({ crumb = false, lite = false } = {}) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.83, 0.62, 0.37) * diffuse, crack * 0.8);
         diffuseColor.rgb *= 1.0 - 0.28 * toast;
         float choc = (1.0 - uCrack) * (1.0 - smoothstep(0.12, 0.3, dot(vColor.rgb, vec3(0.3333))));
+        // the soft inside: an airy crumb with little pockets, pulled into streaks where it tore,
+        // a moist darker centre and glossy pools of melted chocolate
+        float crumbK = (1.0 - uCrack) * (1.0 - choc);
+        vec2 P = tn_cellular(vec2(vObj.z * 15.0, vObj.y * 19.0) + tn_snoise(vObj * 6.0) * 0.35);
+        float pocket = (1.0 - smoothstep(0.0, 0.34, P.x)) * crumbK;
+        float rim = smoothstep(0.34, 0.5, P.x) * (1.0 - smoothstep(0.5, 0.7, P.x)) * crumbK;
+        float streak = tn_snoise(vec3(vObj.z * 34.0, vObj.y * 7.0, 2.0)) * crumbK;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.72, 0.56, 0.4), pocket);
+        diffuseColor.rgb *= 1.0 + 0.1 * rim + 0.07 * streak;
+        float core = crumbK * (1.0 - smoothstep(0.05, 0.42, length(vec2(vObj.z * 0.8, vObj.y - 0.26))));
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.96, 0.84, 0.64), core * 0.5);
+        // a warm glow where the chocolate has melted into the crumb
+        float bleed = (1.0 - uCrack) * (1.0 - choc) * smoothstep(0.32, 0.12, dot(vColor.rgb, vec3(0.3333)) - 0.25);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.24, 0.1), bleed * 0.35);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.065, 0.025), choc * 0.6);
         #ifdef TN_LITE
         float sugar = 0.0;
         #else
@@ -224,13 +240,15 @@ function doughMaterial({ crumb = false, lite = false } = {}) {
         #endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.22, sugar * 0.7);
-        roughnessFactor = mix(roughnessFactor, 0.3, choc);`)
+        roughnessFactor = mix(roughnessFactor, 0.14, choc);
+        roughnessFactor = mix(roughnessFactor, 0.62, core);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         #ifdef TN_LITE
         float hb = 0.5 * tn_snoise(vObj * 8.0) + 0.42 * tn_snoise(vObj * 19.0) - crack * 2.6 + toast * 0.5;
         #else
         float hb = 0.5 * tn_snoise(vObj * 8.0) + 0.38 * tn_snoise(vObj * 14.0) + 0.24 * tn_snoise(vObj * 31.0) + 0.12 * tn_snoise(vObj * 70.0) - crack * 2.6 + toast * 0.5;
         #endif
+        hb += -pocket * 2.4 + streak * 0.5 + choc * 0.6;
         normal = tn_perturb(-vViewPosition, normal, vec2(dFdx(hb), dFdy(hb)) * uBump * 0.045, faceDirection);`);
   };
   return mat;
@@ -498,7 +516,7 @@ export function cookieKit({ lite = false } = {}) {
       m.frustumCulled = false;
       root.add(m);
       const [bz, by, br] = BLOBS[b];
-      return { m, geo, base: Float32Array.from(geo.attributes.position.array), z: bz, y: by, r: br * 0.62, droop: 0.12 + b * 0.025 };
+      return { m, geo, base: Float32Array.from(geo.attributes.position.array), z: bz, y: by, r: Math.min(0.06, br * 0.62), droop: 0.12 + b * 0.025 };
     });
     const toppings = new THREE.Group();
     root.add(toppings);

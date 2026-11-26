@@ -44,6 +44,21 @@ export function initFx({ gsap, reduce }) {
     });
   });
 
+  // ── one section hands over to the next: each big colour panel rises into place, settling
+  // from a little smaller and lower to full size as it enters (scroll-linked, transform only).
+  // The panels are painted by the 3D on desktop, which reads their size every frame, so the 3D
+  // follows the same motion.
+  gsap.matchMedia().add('(min-width: 901px)', () => {
+    const tweens = [...document.querySelectorAll('main > .panel, .story__panel, .flavours__grid, .visit__grid, .foot')].map((el) => {
+      const trigger = el.classList.contains('story__panel') ? el.closest('.story') : el;
+      return gsap.fromTo(el, { scale: 0.93, y: 70, transformOrigin: '50% 0%' }, {
+        scale: 1, y: 0, ease: 'none',
+        scrollTrigger: { trigger, start: 'top bottom', end: 'top 22%', scrub: 0.6 }
+      });
+    });
+    return () => tweens.forEach((t) => { t.scrollTrigger?.kill(); t.kill(); gsap.set(t.targets(), { clearProps: 'transform' }); });
+  });
+
   if (!fine) return;
 
   // ── the big buttons lean towards the pointer ──
