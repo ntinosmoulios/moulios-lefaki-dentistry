@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tod's Coffee Spot | Freddo, cookies και bubble tea στα Καμένα Βούρλα</title>
+  <meta name="description" content="Το Tod's Coffee Spot είναι στην παραλιακή των Καμένων Βούρλων, Γερασίμου Βασιλειάδη 5. Freddo, cookies του Cookie Club, bubble tea και τοστ, για εδώ ή για πακέτο.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta property="og:title" content="Tod's Coffee Spot, Καμένα Βούρλα">
+  <meta property="og:description" content="Freddo, cookies και bubble tea στην παραλιακή των Καμένων Βούρλων. Φτιάξε τον freddo σου σε 3D.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="el_GR">
+  <meta property="og:image" content="./images/freddo-cups.webp">
+  <link rel="icon" href="./images/favicon.svg" type="image/svg+xml">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      d.classList.add('js');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) d.classList.add('reduce');
+      // If the page script has not started within 4 seconds, show everything without animation.
+      setTimeout(function () { if (!window.__todsReady) d.classList.add('no-motion'); }, 4000);
+    })();
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CafeOrCoffeeShop",
+    "name": "Tod's Coffee Spot",
+    "alternateName": "TODS Cafe - Bistro",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Γερασίμου Βασιλειάδη 5",
+      "addressLocality": "Καμένα Βούρλα",
+      "postalCode": "350 08",
+      "addressRegion": "Φθιώτιδα",
+      "addressCountry": "GR"
+    },
+    "servesCuisine": ["Καφές", "Cookies", "Bubble tea"],
+    "sameAs": ["https://www.instagram.com/todscoffee.spot/", "https://www.facebook.com/TODScafe.bistro/"]
+  }
+  </script>
+  <script type="module" crossorigin src="./assets/index-Balbf3D0.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/motion-_lFhBMJG.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-Cl1inJ9J.css">
+</head>
+<body>
+  <a class="skip" href="#main">Μετάβαση στο περιεχόμενο</a>
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <header class="bar">
+    <a class="wordmark" href="#top" aria-label="Tod's Coffee Spot, στην αρχή της σελίδας">Tod's <span>coffee spot</span></a>
+    <nav class="bar__nav" id="bar-nav" aria-label="Κύριο μενού">
+      <ul>
+        <li><a href="#freddo">Freddo</a></li>
+        <li><a href="#katalogos">Κατάλογος</a></li>
+        <li><a href="#cookies">Cookie Club</a></li>
+        <li><a href="#episkepsi">Επίσκεψη</a></li>
+      </ul>
+    </nav>
+    <button type="button" class="bar__toggle" aria-expanded="false" aria-controls="bar-nav">Μενού</button>
+    <a class="btn btn--bar" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener">Οδηγίες</a>
+  </header>
+
+  <main id="main">
+
+    <!-- ───────── ΠΡΩΤΗ ΟΘΟΝΗ: τρεις φωτογραφίες στη σειρά, η μεσαία είναι το 3D ποτήρι ───────── -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <figure class="hero__small print" data-shutter="up">
+        <img src="./images/freddo-cups.webp" width="1100" height="1095" alt="Ποτήρια freddo για πακέτο στη σειρά, με το αυτοκόλλητο του Tod's" fetchpriority="high">
+      </figure>
+
+      <div class="hero__text">
+        <h1 id="hero-title" data-split><span class="line"><span>Tod's Coffee Spot</span></span> <span class="line"><span>στα Καμένα Βούρλα</span></span></h1>
+        <p class="hero__lead" data-reveal>Freddo, cookies και bubble tea στην παραλιακή, στη Γερασίμου Βασιλειάδη 5. Για εδώ ή για πακέτο.</p>
+        <p class="hero__actions" data-reveal>
+          <a class="btn" href="#freddo">Φτιάξε τον freddo σου</a>
+          <a class="link" href="#katalogos">Ο κατάλογος</a>
+        </p>
+      </div>
+
+      <figure class="hero__stage">
+        <div class="stage stage--pink" data-gl="hero" role="img" aria-label="Τρισδιάστατο ποτήρι freddo του Tod's με cookies που γυρίζουν γύρω του">
+          <img class="stage__fallback" src="./images/freddo-fallback.webp" width="600" height="797" alt="">
+        </div>
+        <figcaption>Το ποτήρι μας σε 3D. Σύρε για να το γυρίσεις.</figcaption>
+      </figure>
+
+      <figure class="hero__wide print" data-shutter="left">
+        <img src="./images/terrace.webp" width="1179" height="1200" alt="Η σκεπαστή αυλή του Tod's με κόσμο στα τραπέζια και τον πάγκο στο βάθος">
+        <figcaption>Η αυλή μας στην παραλιακή</figcaption>
+      </figure>
+    </section>
+
+    <!-- ───────── ΦΤΙΑΞΕ ΤΟΝ FREDDO ΣΟΥ: το 3D ποτήρι αλλάζει με τις επιλογές ───────── -->
+    <section class="builder" id="freddo" aria-labelledby="freddo-title">
+      <div class="builder__intro">
+        <h2 id="freddo-title" data-reveal>Φτιάξε τον freddo σου</h2>
+        <p class="lead" data-reveal>Πες μας πώς τον πίνεις. Το ποτήρι γεμίζει μπροστά σου και η παραγγελία γράφεται μόνη της.</p>
+      </div>
+
+      <div class="builder__stage stage stage--blush" data-gl="builder" role="img" aria-label="Το ποτήρι που φτιάχνεις, σε 3D">
+        <img class="stage__fallback" src="./images/freddo-sticker.webp" width="800" height="1077" alt="">
+      </div>
+
+      <form class="builder__form" data-builder>
+        <fieldset class="chips" data-reveal>
+          <legend>Ρόφημα</legend>
+          <div class="chips__row">
+            <label><input type="radio" name="drink" value="freddo-espresso"><span>Freddo espresso</span></label>
+            <label><input type="radio" name="drink" value="freddo-cappuccino" checked><span>Freddo cappuccino</span></label>
+            <label><input type="radio" name="drink" value="espresso"><span>Espresso</span></label>
+            <label><input type="radio" name="drink" value="cappuccino"><span>Cappuccino</span></label>
+            <label><input type="radio" name="drink" value="sokolata"><span>Σοκολάτα</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="chips" data-reveal>
+          <legend>Ζάχαρη</legend>
+          <div class="chips__row">
+            <label><input type="radio" name="sugar" value="sketo"><span data-sugar-label="sketo">Σκέτος</span></label>
+            <label><input type="radio" name="sugar" value="metrio" checked><span data-sugar-label="metrio">Μέτριος</span></label>
+            <label><input type="radio" name="sugar" value="glyko"><span data-sugar-label="glyko">Γλυκός</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="chips" data-reveal>
+          <legend>Γάλα</legend>
+          <div class="chips__row">
+            <label><input type="radio" name="milk" value="none"><span>Χωρίς</span></label>
+            <label><input type="radio" name="milk" value="fresh" checked><span>Φρέσκο</span></label>
+            <label><input type="radio" name="milk" value="oat"><span>Βρώμης</span></label>
+            <label><input type="radio" name="milk" value="almond"><span>Αμυγδάλου</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="chips" data-reveal>
+          <legend>Πού θα τον πιεις</legend>
+          <div class="chips__row">
+            <label><input type="radio" name="where" value="here"><span>Για εδώ</span></label>
+            <label><input type="radio" name="where" value="togo" checked><span>Για πακέτο</span></label>
+          </div>
+        </fieldset>
+        <label class="check" data-reveal><input type="checkbox" name="cookie"><span>Και ένα cookie σοκολάτα &amp; φουντούκι, +3,00 €</span></label>
+      </form>
+
+      <div class="ticket" data-reveal>
+        <h3 class="ticket__title">Η παραγγελία σου</h3>
+        <ul class="ticket__lines" data-ticket-lines aria-live="polite">
+          <li><span>Freddo cappuccino μέτριος, με φρέσκο γάλα, για πακέτο</span><span>3,20 €</span></li>
+        </ul>
+        <p class="ticket__total"><span>Σύνολο</span><strong data-ticket-total>3,20 €</strong></p>
+        <p class="ticket__actions">
+          <button type="button" class="btn" data-copy>Αντιγραφή παραγγελίας</button>
+          <a class="link" href="https://ig.me/m/todscoffee.spot" target="_blank" rel="noopener">Στείλ' την στο Instagram</a>
+        </p>
+        <p class="ticket__note" data-copy-note aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- ───────── ΣΤΙΓΜΕΣ: τέσσερις φωτογραφίες που ανοίγουν μία μία με το σκρολ ───────── -->
+    <section class="day" id="stigmes" aria-labelledby="day-title">
+      <div class="day__pin">
+        <h2 id="day-title" class="day__title" data-reveal>Εδώ πάντα κάτι συμβαίνει</h2>
+        <div class="day__band">
+          <figure class="day__panel" data-grow="5">
+            <img src="./images/freddo-cups.webp" width="1100" height="1095" alt="Freddo για πακέτο με το αυτοκόλλητο του Tod's" loading="lazy">
+            <figcaption class="day__label">Freddo<br>για πακέτο</figcaption>
+          </figure>
+          <figure class="day__panel" data-grow="2">
+            <img src="./images/bubble-tea.webp" width="1150" height="1179" alt="Bubble tea στο ξύλινο τραπέζι της αυλής, με τη θάλασσα στο βάθος του δρόμου" loading="lazy">
+            <figcaption class="day__label">Bubble tea<br>στην αυλή</figcaption>
+          </figure>
+          <figure class="day__panel" data-grow="3">
+            <img src="./images/cookies.webp" width="1179" height="600" alt="Cookies, brookies και cinnamon rolls στη βιτρίνα" loading="lazy">
+            <figcaption class="day__label">Cookies<br>στη βιτρίνα</figcaption>
+          </figure>
+          <figure class="day__panel" data-grow="2">
+            <img src="./images/terrace.webp" width="1179" height="1200" alt="Η αυλή του Tod's γεμάτη κόσμο" loading="lazy">
+            <figcaption class="day__label">Η αυλή<br>γεμίζει</figcaption>
+          </figure>
+        </div>
+        <p class="day__caption">Στιγμές από το Instagram μας, <a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">@todscoffee.spot</a></p>
+      </div>
+    </section>
+
+    <!-- ───────── ΚΑΤΑΛΟΓΟΣ: οι κατηγορίες γράφονται από το src/data/menu.js ───────── -->
+    <section class="menu" id="katalogos" aria-labelledby="menu-title">
+      <h2 id="menu-title" class="menu__title" data-reveal><span>Ο κατάλογος</span> του Tod's</h2>
+      <div class="menu__body">
+        <figure class="menu__photo" data-menu-photo>
+          <img src="./images/terrace.webp" width="1179" height="1200" alt="Ο πάγκος του Tod's στο βάθος της αυλής" loading="lazy">
+        </figure>
+        <div class="menu__tabs" role="tablist" aria-label="Κατηγορίες του καταλόγου">
+          <button type="button" role="tab" id="tab-kafes" aria-controls="cat-kafes" aria-selected="true" tabindex="0">Καφές</button>
+          <button type="button" role="tab" id="tab-kryos" aria-controls="cat-kryos" aria-selected="false" tabindex="-1">Κρύος καφές</button>
+          <button type="button" role="tab" id="tab-bubble" aria-controls="cat-bubble" aria-selected="false" tabindex="-1">Bubble tea</button>
+          <button type="button" role="tab" id="tab-rofimata" aria-controls="cat-rofimata" aria-selected="false" tabindex="-1">Σοκολάτες &amp; χυμοί</button>
+          <button type="button" role="tab" id="tab-cookies" aria-controls="cat-cookies" aria-selected="false" tabindex="-1">Cookie Club</button>
+          <button type="button" role="tab" id="tab-almyra" aria-controls="cat-almyra" aria-selected="false" tabindex="-1">Τοστ &amp; αλμυρά</button>
+        </div>
+        <div class="menu__cats">
+        <div class="menu__cat" id="cat-kafes" role="tabpanel" aria-labelledby="tab-kafes" data-photo="./images/terrace.webp" data-alt="Ο πάγκος του Tod’s στο βάθος της αυλής" data-w="1179" data-h="1200" data-pos="62% 42%">
+          <h3 class="menu__cat-title">Καφές</h3>
+          <table class="menu__table">
+            <tbody>
+              <tr><th scope="row"><span class="menu__name">Espresso</span><span class="menu__note">μονός ή διπλός</span></th><td>2,00 / 2,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Espresso macchiato</span><span class="menu__note">με λίγο αφρόγαλα</span></th><td>2,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Cappuccino</span><span class="menu__note">διπλό espresso, αφρόγαλα</span></th><td>3,00 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Latte</span><span class="menu__note">διπλό espresso, ζεστό γάλα</span></th><td>3,20 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Flat white</span><span class="menu__note">διπλό ristretto, βελούδινο γάλα</span></th><td>3,30 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Americano</span></th><td>2,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Ελληνικός</span><span class="menu__note">μονός ή διπλός</span></th><td>2,00 / 2,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Nescafé ζεστό</span></th><td>2,50 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="menu__cat" id="cat-kryos" role="tabpanel" aria-labelledby="tab-kryos" data-photo="./images/freddo-sticker.webp" data-alt="Freddo cappuccino για πακέτο με το αυτοκόλλητο Tod’s Coffee Spot" data-w="800" data-h="1077" data-pos="40% 50%">
+          <h3 class="menu__cat-title">Κρύος καφές</h3>
+          <table class="menu__table">
+            <tbody>
+              <tr><th scope="row"><span class="menu__name">Freddo espresso</span><span class="menu__note">διπλό espresso χτυπημένο με πάγο</span></th><td>2,80 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Freddo cappuccino</span><span class="menu__note">με κρύο αφρόγαλα από πάνω</span></th><td>3,20 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Frappé</span><span class="menu__note">με ή χωρίς γάλα</span></th><td>2,70 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Iced latte</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Iced latte με σιρόπι</span><span class="menu__note">βανίλια, καραμέλα ή φουντούκι</span></th><td>3,90 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Γάλα βρώμης ή αμυγδάλου</span><span class="menu__note">σε όποιον καφέ θέλεις</span></th><td>+0,40 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="menu__cat" id="cat-bubble" role="tabpanel" aria-labelledby="tab-bubble" data-photo="./images/bubble-tea.webp" data-alt="Τέσσερα bubble tea στο τραπέζι της αυλής" data-w="1150" data-h="1179" data-pos="50% 70%">
+          <h3 class="menu__cat-title">Bubble tea</h3>
+          <table class="menu__table">
+            <tbody>
+              <tr><th scope="row"><span class="menu__name">Peach red tea</span><span class="menu__note">με popping pearls, 275 ml</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Papaya red tea</span><span class="menu__note">με popping pearls, 275 ml</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Lemon black tea</span><span class="menu__note">με popping pearls, 275 ml</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Passion fruit green tea</span><span class="menu__note">με popping pearls, 275 ml</span></th><td>3,50 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="menu__cat" id="cat-rofimata" role="tabpanel" aria-labelledby="tab-rofimata" data-photo="./images/freddo-cups.webp" data-alt="Ποτήρια στον πάγκο του Tod’s" data-w="1100" data-h="1095" data-pos="78% 45%">
+          <h3 class="menu__cat-title">Σοκολάτες &amp; χυμοί</h3>
+          <table class="menu__table">
+            <tbody>
+              <tr><th scope="row"><span class="menu__name">Σοκολάτα</span><span class="menu__note">ζεστή ή κρύα, γάλακτος ή λευκή</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Σοκολάτα με γεύση</span><span class="menu__note">φουντούκι, καραμέλα ή φράουλα</span></th><td>3,90 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Τσάι</span><span class="menu__note">ζεστό, διάφορες ποικιλίες</span></th><td>2,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Φρέσκος χυμός πορτοκάλι</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Ανάμεικτος χυμός</span><span class="menu__note">φρούτα εποχής</span></th><td>4,00 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Milkshake</span><span class="menu__note">βανίλια, σοκολάτα ή φράουλα</span></th><td>4,50 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="menu__cat" id="cat-cookies" role="tabpanel" aria-labelledby="tab-cookies" data-photo="./images/cookies.webp" data-alt="Η βιτρίνα με cookies, brookies, cake bombs και cinnamon rolls" data-w="1179" data-h="600" data-pos="45% 70%">
+          <h3 class="menu__cat-title">Cookie Club</h3>
+          <table class="menu__table">
+            <tbody>
+              <tr><th scope="row"><span class="menu__name">Cookie</span><span class="menu__note">σοκολάτα &amp; φουντούκι, κρέμα &amp; μαρμελάδα, σοκολατένιο αυγό</span></th><td>3,00 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Brookie</span><span class="menu__note">μισό brownie, μισό cookie</span></th><td>3,20 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Cake bomb</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Cinnamon roll</span><span class="menu__note">με γλάσο</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Cupcake</span></th><td>3,00 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Cookie box</span><span class="menu__note">έξι cookies σε κουτί δώρου</span></th><td>16,00 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="menu__cat" id="cat-almyra" role="tabpanel" aria-labelledby="tab-almyra" data-photo="./images/terrace.webp" data-alt="Τραπέζια στην αυλή του Tod’s" data-w="1179" data-h="1200" data-pos="20% 75%">
+          <h3 class="menu__cat-title">Τοστ &amp; αλμυρά</h3>
+          <table class="menu__table">
+            <tbody>
+              <tr><th scope="row"><span class="menu__name">Τοστ</span><span class="menu__note">ζαμπόν και τυρί</span></th><td>2,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Τοστ γαλοπούλα</span><span class="menu__note">γαλοπούλα, τυρί, ντομάτα</span></th><td>3,00 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Τοστ μπέικον</span><span class="menu__note">μπέικον, τυρί</span></th><td>3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Κρουασάν βουτύρου</span></th><td>2,20 €</td></tr>
+              <tr><th scope="row"><span class="menu__name">Κρουασάν γεμιστό</span><span class="menu__note">πραλίνα ή κρέμα</span></th><td>2,80 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── COOKIE CLUB: 3D cookies από τη φωτογραφία της βιτρίνας ───────── -->
+    <section class="cookies" id="cookies" aria-labelledby="cookies-title">
+      <div class="cookies__stage stage stage--brown" data-gl="cookies" role="img" aria-label="Τρισδιάστατα cookies σοκολάτα και φουντούκι που πέφτουν">
+        <img class="stage__fallback" src="./images/cookies.webp" width="1179" height="600" alt="">
+      </div>
+      <div class="cookies__text">
+        <h2 id="cookies-title" data-reveal>Tod's Cookie Club</h2>
+        <p class="lead" data-reveal>Κάθε μέρα η βιτρίνα γεμίζει με cookies που φτιάχνουμε για να τα μοιραστείς. Ή και όχι.</p>
+        <ul class="cookies__kinds" data-reveal>
+          <li><strong>Cookies</strong> με σοκολάτα και φουντούκι, με κρέμα και μαρμελάδα, με σοκολατένιο αυγό</li>
+          <li><strong>Brookies</strong> μισό brownie, μισό cookie</li>
+          <li><strong>Cake bombs</strong> για όσους θέλουν κάτι παραπάνω</li>
+          <li><strong>Cinnamon rolls</strong> με γλάσο</li>
+          <li><strong>Cupcakes</strong> για τα γενέθλια και για κάθε άλλη μέρα</li>
+        </ul>
+        <p data-reveal>Τα παίρνεις και σε κουτί, για το σπίτι ή για δώρο.</p>
+      </div>
+      <figure class="cookies__photo" data-reveal>
+        <img src="./images/cookies.webp" width="1179" height="600" alt="Η βιτρίνα του Cookie Club με cookies, brookies, cake bombs και cinnamon rolls" loading="lazy">
+        <figcaption>Η βιτρίνα του Cookie Club</figcaption>
+      </figure>
+    </section>
+
+    <!-- ───────── HOUSE RULES: ο πίνακας από τον πάγκο ───────── -->
+    <section class="rules" id="house-rules" aria-labelledby="rules-title">
+      <h2 id="rules-title" class="rules__title" data-reveal>Οι κανόνες του σπιτιού</h2>
+      <ol class="rules__list" lang="en">
+        <li data-reveal>Be kind</li>
+        <li data-reveal>Be you</li>
+        <li data-reveal>Say thanks</li>
+        <li data-reveal>Smile a lot</li>
+        <li data-reveal>Eat good food</li>
+        <li data-reveal>OK to make mistakes</li>
+        <li data-reveal>Emotions OK</li>
+      </ol>
+      <figure class="rules__photo" data-reveal>
+        <img src="./images/rules-board.webp" width="560" height="720" alt="Ο μαυροπίνακας House rules πάνω από τη βιτρίνα με τα cookies" loading="lazy">
+        <figcaption>Ο πίνακας πάνω από τη βιτρίνα</figcaption>
+      </figure>
+    </section>
+
+    <!-- ───────── ΕΠΙΣΚΕΨΗ: η αυλή, ο χάρτης και τα στοιχεία ───────── -->
+    <section class="visit" id="episkepsi" aria-labelledby="visit-title">
+      <div class="visit__head">
+        <h2 id="visit-title" data-reveal>Έλα στην αυλή μας</h2>
+        <p class="lead" data-reveal>Είμαστε στην παραλιακή των Καμένων Βούρλων. Κάτσε στη σκιά της αυλής ή πάρε τον καφέ σου για βόλτα δίπλα στη θάλασσα.</p>
+      </div>
+      <div class="visit__tiles">
+        <figure class="visit__photo" data-reveal>
+          <img src="./images/terrace.webp" width="1179" height="1200" alt="Τραπέζια κάτω από την πέργκολα της αυλής του Tod's" loading="lazy">
+          <p class="visit__note">Σκιά από την πέργκολα, ανεμιστήρες για τον Αύγουστο και ο πάγκος με τα cookies στο βάθος.</p>
+        </figure>
+        <div class="visit__side">
+          <div class="visit__map" data-reveal>
+            <svg viewBox="0 0 400 300" role="img" aria-labelledby="map-title">
+              <title id="map-title">Σχηματικός χάρτης: το Tod's στην παραλιακή των Καμένων Βούρλων</title>
+              <path class="map__land" d="M0 168 C 40 160, 70 176, 104 170 S 160 150, 196 158 S 252 186, 292 174 S 360 146, 400 154 L 400 300 L 0 300 Z"/>
+              <path class="map__evia" d="M268 0 L 400 0 L 400 70 C 380 78, 356 64, 336 60 S 300 40, 286 26 S 270 8, 268 0 Z"/>
+              <path class="map__road" d="M0 186 C 40 178, 70 194, 104 188 S 160 168, 196 176 S 252 204, 292 192 S 360 164, 400 172"/>
+              <circle class="map__dot" cx="196" cy="160" r="11"/>
+              <text class="map__label" x="214" y="146">Tod's</text>
+              <text class="map__sea" x="40" y="70">Βόρειος Ευβοϊκός</text>
+              <text class="map__sea" x="312" y="34">Εύβοια</text>
+              <text class="map__town" x="120" y="246">Καμένα Βούρλα</text>
+            </svg>
+          </div>
+          <dl class="visit__facts" data-reveal>
+            <div><dt>Διεύθυνση</dt><dd>Γερασίμου Βασιλειάδη 5, 350 08 Καμένα Βούρλα</dd></div>
+            <div><dt>Ωράριο</dt><dd data-hours>Κάθε μέρα 07:30 – 24:00</dd></div>
+            <div><dt>Instagram</dt><dd><a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">@todscoffee.spot</a></dd></div>
+            <div><dt>Ώρα τώρα στα Βούρλα</dt><dd data-clock>&nbsp;</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── ΕΠΙΚΟΙΝΩΝΙΑ ───────── -->
+    <section class="contact" aria-labelledby="contact-title">
+      <p class="contact__sentence" data-reveal>Για κουτιά με cookies, παραγγελίες ή απλώς μια καλημέρα, στείλε μας μήνυμα.</p>
+      <figure class="contact__photo" data-reveal>
+        <img src="./images/freddo-sticker.webp" width="800" height="1077" alt="Freddo cappuccino με το αυτοκόλλητο Tod's Coffee Spot" loading="lazy">
+      </figure>
+      <div class="contact__links" data-reveal>
+        <h2 id="contact-title" class="contact__q">Πού θα μας βρεις;</h2>
+        <a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">Instagram: @todscoffee.spot</a>
+        <a class="link" href="https://www.facebook.com/TODScafe.bistro/" target="_blank" rel="noopener">Facebook: TODS Cafe – Bistro</a>
+        <p class="small">Γερασίμου Βασιλειάδη 5, Καμένα Βούρλα</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <figure class="foot__photo">
+      <img src="./images/freddo-cups.webp" width="1100" height="1095" alt="" loading="lazy">
+    </figure>
+    <div class="foot__panel">
+      <a class="wordmark wordmark--foot" href="#top">Tod's <span>coffee spot</span></a>
+      <nav aria-label="Μενού υποσέλιδου">
+        <ul class="foot__menu">
+          <li><a href="#freddo">Freddo σε 3D</a></li>
+          <li><a href="#katalogos">Κατάλογος</a></li>
+          <li><a href="#cookies">Cookie Club</a></li>
+          <li><a href="#house-rules">House rules</a></li>
+          <li><a href="#episkepsi">Επίσκεψη</a></li>
+        </ul>
+      </nav>
+      <div class="foot__blocks">
+        <div>
+          <p class="foot__h">Βρες μας</p>
+          <p>Γερασίμου Βασιλειάδη 5<br>350 08 Καμένα Βούρλα</p>
+          <p><a class="link" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener">Οδηγίες στο Google Maps</a></p>
+        </div>
+        <div>
+          <p class="foot__h">Ακολούθησέ μας</p>
+          <p><a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">Instagram</a></p>
+          <p><a class="link" href="https://www.facebook.com/TODScafe.bistro/" target="_blank" rel="noopener">Facebook</a></p>
+        </div>
+      </div>
+      <p class="foot__legal">© <span data-year>2026</span> Tod's Coffee Spot, Καμένα Βούρλα</p>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,56 @@
+import './styles.css';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { initBuilder } from './ui/builder.js';
+import { initMenu } from './ui/menu.js';
+import { initDay } from './ui/day.js';
+import { initReveals } from './ui/reveal.js';
+import { initNav } from './ui/nav.js';
+import { initClock } from './ui/clock.js';
+
+gsap.registerPlugin(ScrollTrigger);
+const root = document.documentElement;
+const reduce = root.classList.contains('reduce') || root.classList.contains('no-motion');
+
+// smooth scrolling, driven by the same clock as every animation and the 3D
+let lenis = null;
+if (!reduce) {
+  lenis = new Lenis({ lerp: 0.095, smoothWheel: true, wheelMultiplier: 0.95, touchMultiplier: 1.4 });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add((time) => lenis.raf(time * 1000));
+  gsap.ticker.lagSmoothing(0);
+}
+
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href');
+  const target = id === '#top' ? document.body : document.querySelector(id);
+  if (!target) return;
+  e.preventDefault();
+  if (lenis) lenis.scrollTo(id === '#top' ? 0 : target, { offset: -24, duration: 1.5, easing: (t) => 1 - Math.pow(1 - t, 4) });
+  else target.scrollIntoView({ behavior: 'auto' });
+  history.replaceState(null, '', id);
+});
+
+const builder = initBuilder();
+initMenu({ gsap, reduce });
+initDay({ gsap, ScrollTrigger, reduce });
+initReveals({ gsap, ScrollTrigger, reduce });
+initNav();
+initClock();
+window.__todsReady = true;
+
+// fonts change line lengths: measure again once they are in
+document.fonts?.ready.then(() => ScrollTrigger.refresh());
+
+// the 3D layer loads after the page is usable
+const canvas = document.getElementById('gl');
+const start3D = () => {
+  import('./gl/world.js')
+    .then(({ createWorld }) => createWorld({ canvas, builder, reduce, gsap }))
+    .catch((err) => { console.warn('[Tod’s] 3D is off:', err); });
+};
+if ('requestIdleCallback' in window) requestIdleCallback(start3D, { timeout: 900 });
+else setTimeout(start3D, 250);
