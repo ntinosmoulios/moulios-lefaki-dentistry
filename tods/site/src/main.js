@@ -11,6 +11,7 @@ import { initClock } from './ui/clock.js';
 import { initI18n } from './ui/i18n.js';
 import { initFx } from './ui/fx.js';
 import { initTicker } from './ui/ticker.js';
+import { initStory } from './ui/story.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const root = document.documentElement;
@@ -44,6 +45,7 @@ initDay({ gsap, ScrollTrigger, reduce });
 initFx({ gsap, reduce });
 initReveals({ gsap, ScrollTrigger, reduce });
 initTicker({ gsap, reduce });
+initStory({ gsap, ScrollTrigger, reduce, scrollTo: (y) => (lenis ? lenis.scrollTo(y, { duration: 1.2, easing: (t) => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: y })) });
 initNav();
 initClock(i18n);
 i18n.onChange(() => ScrollTrigger.refresh());

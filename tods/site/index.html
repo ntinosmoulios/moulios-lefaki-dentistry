@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Tod's Coffee Spot | Freddo, cookies και bubble tea στα Καμένα Βούρλα</title>
-  <meta name="description" content="Το Tod's Coffee Spot είναι ο καφές της παρέας στην παραλιακή των Καμένων Βούρλων, Γερασίμου Βασιλειάδη 5. Freddo, cookies του Cookie Club, bubble tea, για εδώ ή για πακέτο.">
+  <title>Tod's Cookie Club | Soft cookies, freddo και bubble tea στα Καμένα Βούρλα</title>
+  <meta name="description" content="Tod's Cookie Club στην παραλιακή των Καμένων Βούρλων, Γερασίμου Βασιλειάδη 5: soft cookies φρέσκα κάθε μέρα (σοκολάτα & φουντούκι, Lotus, red velvet), freddo όπως τον θες και bubble tea, για εδώ ή για πακέτο.">
   <meta name="theme-color" content="#fffafb">
-  <meta property="og:title" content="Tod's Coffee Spot, Καμένα Βούρλα">
-  <meta property="og:description" content="Ο καφές της παρέας: freddo, cookies και bubble tea στην παραλιακή των Καμένων Βούρλων.">
+  <meta property="og:title" content="Tod's Cookie Club, Καμένα Βούρλα">
+  <meta property="og:description" content="Πρώτα cookie, μετά καφές: soft cookies, freddo και bubble tea στην παραλιακή των Καμένων Βούρλων.">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="el_GR">
   <meta property="og:locale:alternate" content="en_GB">
-  <meta property="og:image" content="./images/freddo-cups.webp">
+  <meta property="og:image" content="./images/cookie-boxes.webp">
   <link rel="icon" href="./images/favicon.svg" type="image/svg+xml">
   <script>
     (function () {
@@ -34,7 +34,7 @@
     "name": "Tod's Coffee Spot",
     "alternateName": "TODS Cafe - Bistro",
     "address": { "@type": "PostalAddress", "streetAddress": "Γερασίμου Βασιλειάδη 5", "addressLocality": "Καμένα Βούρλα", "postalCode": "350 08", "addressRegion": "Φθιώτιδα", "addressCountry": "GR" },
-    "servesCuisine": ["Καφές", "Cookies", "Bubble tea"],
+    "servesCuisine": ["Cookies", "Καφές", "Bubble tea"],
     "sameAs": ["https://www.instagram.com/todscoffee.spot/", "https://www.facebook.com/TODScafe.bistro/"]
   }
   </script>
@@ -44,12 +44,13 @@
   <canvas id="gl" aria-hidden="true"></canvas>
 
   <header class="bar">
-    <a class="logo" href="#top" aria-label="Tod's Coffee Spot">TOD'S<small>coffee spot</small></a>
+    <a class="logo" href="#top" aria-label="Tod's Cookie Club">TOD'S<small>cookie club</small></a>
     <nav class="bar__nav" id="bar-nav" aria-label="Κύριο μενού" data-en-aria="Main menu">
       <ul>
+        <li><a href="#cookies">Cookies</a></li>
+        <li><a href="#geuseis" data-en="Flavours">Γεύσεις</a></li>
         <li><a href="#freddo">Freddo</a></li>
         <li><a href="#katalogos" data-en="Menu">Κατάλογος</a></li>
-        <li><a href="#cookies">Cookie Club</a></li>
         <li><a href="#episkepsi" data-en="Find us">Βρες μας</a></li>
       </ul>
     </nav>
@@ -62,52 +63,140 @@
 
   <main id="main">
 
-    <!-- ───────── ΠΡΩΤΗ ΟΘΟΝΗ ───────── -->
+    <!-- ───────── ΠΡΩΤΗ ΟΘΟΝΗ: το cookie ───────── -->
     <section class="hero" id="top" aria-labelledby="hero-title">
       <p class="hero__word" aria-hidden="true"><span>T</span><span>O</span><span>D</span><span>'</span><span>S</span></p>
 
-      <div class="hero__stage stage stage--clear" data-gl="hero" role="img" aria-label="Κόκκοι καφέ πέφτουν σε ποτήρι freddo του Tod's, σε 3D" data-en-aria="Coffee beans falling into a Tod's freddo cup, in 3D">
-        <img class="stage__fallback" src="./images/freddo-fallback.webp" width="600" height="797" alt="">
+      <div class="hero__stage stage stage--clear" data-gl="hero" role="img" aria-label="Ένα ζεστό cookie του Tod's με κομμάτια σοκολάτας, σε 3D" data-en-aria="A warm Tod's cookie with chocolate chunks, in 3D">
+        <img class="stage__fallback" src="./images/cookie-fallback.webp" width="900" height="700" alt="">
       </div>
 
       <div class="hero__copy">
         <h1 id="hero-title" class="hero__title" data-split>
-          <span class="line"><span data-en="Coffee for">Ο καφές</span></span>
-          <span class="line"><span data-en="the whole crew.">της παρέας.</span></span>
+          <span class="line"><span data-en="Cookie first,">Πρώτα cookie,</span></span>
+          <span class="line"><span data-en="coffee next.">μετά καφές.</span></span>
         </h1>
-        <p class="hero__lead" data-reveal data-en="Freddo just the way you like it, cookies from our counter and bubble tea, on the seafront of Kamena Vourla.">Freddo όπως τον θες, cookies από τη βιτρίνα και bubble tea, στην παραλιακή των Καμένων Βούρλων.</p>
+        <p class="hero__lead" data-reveal data-en="Soft cookies baked every day, freddo just the way you like it and bubble tea, on the seafront of Kamena Vourla.">Soft cookies φρέσκα κάθε μέρα, freddo όπως τον θες και bubble tea, στην παραλιακή των Καμένων Βούρλων.</p>
         <p class="hero__actions" data-reveal>
-          <a class="pill pill--choc pill--big" href="#freddo" data-en="Build your freddo">Φτιάξε τον freddo σου</a>
-          <a class="pill pill--line pill--big" href="#katalogos" data-en="See the menu">Δες τον κατάλογο</a>
+          <a class="pill pill--choc pill--big" href="#cookies" data-en="Meet the cookies">Γνώρισε τα cookies</a>
+          <a class="pill pill--line pill--big" href="#freddo" data-en="Build your freddo">Φτιάξε τον freddo σου</a>
         </p>
       </div>
 
       <div class="hero__badge" aria-hidden="true">
         <svg viewBox="0 0 200 200" class="badge">
-          <defs><path id="badge-circle" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+          <defs>
+            <path id="badge-circle" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
+            <clipPath id="badge-disc"><circle cx="100" cy="100" r="40"/></clipPath>
+            <mask id="badge-bite"><rect width="200" height="200" fill="#fff"/><circle cx="131" cy="72" r="16" fill="#000"/></mask>
+          </defs>
           <circle cx="100" cy="100" r="98" class="badge__bg"/>
-          <g class="badge__ring"><text class="badge__text"><textPath href="#badge-circle">FREDDO • COOKIES • BUBBLE TEA • TAKE AWAY •</textPath></text></g>
-          <circle cx="100" cy="100" r="44" class="badge__core"/>
-          <text x="100" y="109" text-anchor="middle" class="badge__mid">TOD'S</text>
+          <g class="badge__ring"><text class="badge__text"><textPath href="#badge-circle">TODS • COOKIE CLUB • SOFT COOKIES •</textPath></text></g>
+          <g mask="url(#badge-bite)">
+            <circle cx="100" cy="100" r="40" class="badge__core"/>
+            <g clip-path="url(#badge-disc)">
+              <path class="badge__wave" d="M56 86 q11 -9 22 0 t22 0 t22 0 t22 0"/>
+              <path class="badge__wave" d="M56 101 q11 -9 22 0 t22 0 t22 0 t22 0"/>
+              <path class="badge__wave" d="M56 116 q11 -9 22 0 t22 0 t22 0 t22 0"/>
+            </g>
+          </g>
         </svg>
-        <p class="hero__hint" data-en="Drag the cup">Σύρε το ποτήρι</p>
+        <p class="hero__hint" data-en="Drag the cookie">Σύρε το cookie</p>
       </div>
     </section>
 
     <!-- ───────── ΚΥΛΙΟΜΕΝΗ ΜΠΑΝΤΑ ───────── -->
     <div class="ticker" aria-hidden="true">
       <div class="ticker__track" data-ticker>
-        <span>Freddo espresso</span><i></i><span>Freddo cappuccino</span><i></i><span>Cookie Club</span><i></i><span>Bubble tea</span><i></i><span>Take away</span><i></i><span>Be kind</span><i></i>
+        <span>Soft cookies</span><i></i><span>Lotus</span><i></i><span>Red velvet</span><i></i><span>Freddo</span><i></i><span>Bubble tea</span><i></i><span>Take away</span><i></i><span>Be kind</span><i></i>
       </div>
     </div>
 
-    <!-- ───────── ΦΤΙΑΞΕ ΤΟΝ FREDDO ΣΟΥ ───────── -->
+    <!-- ───────── COOKIE CLUB: η ιστορία του cookie (σκηνή με scroll) ───────── -->
+    <section class="story scene" id="cookies" data-scene="cookie-story" data-hold="4" aria-labelledby="story-title">
+      <div class="scene-stage story__hold">
+        <div class="story__panel panel--rose" data-gl-panel="story">
+          <div class="story__stage stage" data-gl="story" role="img" aria-label="Το cookie σπάει στα δύο, παίρνει σοκολάτα, Lotus και red velvet και μπαίνει στο ροζ κουτί του Cookie Club, σε 3D" data-en-aria="The cookie breaks in two, takes chocolate, Lotus and red velvet, then goes into the pink Cookie Club box, in 3D">
+            <img class="stage__fallback" src="./images/cookie-fallback.webp" width="900" height="700" alt="">
+          </div>
+          <p class="story__word" aria-hidden="true">COOKIE CLUB</p>
+          <h2 id="story-title" class="story__title">Cookie Club</h2>
+          <ol class="story__beats" aria-label="Η ιστορία σε πέντε βήματα" data-en-aria="The story in five steps">
+            <li><button type="button" data-go="0">Soft</button></li>
+            <li><button type="button" data-go="1">Choco</button></li>
+            <li><button type="button" data-go="2">Lotus</button></li>
+            <li><button type="button" data-go="3">Velvet</button></li>
+            <li><button type="button" data-go="4">Box</button></li>
+          </ol>
+          <ol class="story__steps">
+            <li class="story__step is-on">
+              <h3 data-en="Soft inside.">Μαλακό από μέσα.</h3>
+              <p data-en="Baked every morning: crisp outside, melting inside, chocolate in every bite.">Ψήνεται κάθε πρωί: τραγανό απ' έξω, λιώνει από μέσα, σοκολάτα σε κάθε μπουκιά.</p>
+            </li>
+            <li class="story__step">
+              <h3 data-en="Chocolate &amp; hazelnut">Σοκολάτα &amp; φουντούκι</h3>
+              <p data-en="Melted chocolate poured over the top, with crunchy hazelnut.">Λιωμένη σοκολάτα από πάνω και τραγανό φουντούκι.</p>
+            </li>
+            <li class="story__step">
+              <h3>Lotus</h3>
+              <p data-en="Biscuit cream, crumble and a whole biscuit on top.">Κρέμα μπισκότου, τρίμμα και ένα ολόκληρο μπισκότο στην κορυφή.</p>
+            </li>
+            <li class="story__step">
+              <h3>Red velvet</h3>
+              <p data-en="Red dough, white chocolate, cream cheese frosting and red crumble.">Κόκκινη ζύμη, λευκή σοκολάτα, κρέμα τυριού και κόκκινο τρίμμα.</p>
+            </li>
+            <li class="story__step">
+              <h3 data-en="In your box">Στο κουτί σου</h3>
+              <p data-en="Take them home in a Cookie Club box, for you or as a gift.">Πάρ' τα σε κουτί του Cookie Club, για σένα ή για δώρο.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── ΓΕΥΣΕΙΣ: φωτογραφίες από το Instagram ───────── -->
+    <section class="flavours" id="geuseis" aria-labelledby="flavours-title">
+      <div class="flavours__head">
+        <h2 id="flavours-title" data-float data-en="Fresh on the counter">Φρέσκα στη βιτρίνα</h2>
+        <p class="lead" data-reveal data-en="Something new every week. A few of your favourites, straight from our Instagram.">Κάθε εβδομάδα κάτι καινούργιο. Μερικά από τα αγαπημένα σας, κατευθείαν από το Instagram μας.</p>
+      </div>
+      <ul class="flavours__grid">
+        <li class="flavour flavour--wide" data-reveal>
+          <img src="./images/cookie-boxes.webp" width="1100" height="849" alt="Red velvet και tiramisu cookies πάνω στα ροζ κουτιά του Tod's Cookie Club" data-en-alt="Red velvet and tiramisu cookies on the pink Tod's Cookie Club boxes" loading="lazy">
+          <p class="flavour__name" data-en="The new Cookie Club boxes">Τα νέα κουτιά του Cookie Club</p>
+        </li>
+        <li class="flavour" data-reveal>
+          <img src="./images/cookie-lotus.webp" width="1100" height="1095" alt="Soft cookie Lotus με κρέμα μπισκότου, τρίμμα και ένα μπισκότο" data-en-alt="Soft Lotus cookie with biscuit cream, crumble and a biscuit" loading="lazy">
+          <p class="flavour__name">Lotus</p>
+        </li>
+        <li class="flavour flavour--tall" data-reveal>
+          <img src="./images/cookie-icecream.webp" width="1100" height="1429" alt="Cookie με παγωτό, σοκολάτα και τρίμμα μπισκότου σε κουτί για πακέτο" data-en-alt="Cookie with ice cream, chocolate and biscuit crumble in a take-away box" loading="lazy">
+          <p class="flavour__name" data-en="Cookie &amp; ice cream">Cookie με παγωτό</p>
+        </li>
+        <li class="flavour" data-reveal>
+          <img src="./images/cookie-hippo.webp" width="1100" height="1165" alt="Cookie με κρέμα καραμέλας και Happy Hippo, σε κουτί" data-en-alt="Cookie with caramel cream and a Happy Hippo, in a box" loading="lazy">
+          <p class="flavour__name">Happy hippo</p>
+        </li>
+        <li class="flavour" data-reveal>
+          <img src="./images/cookie-oreo.webp" width="1100" height="975" alt="Cookies με Oreo και σοκολάτα, και cookies με μαρμελάδα και μπισκότο" data-en-alt="Cookies with Oreo and chocolate, and cookies with jam and biscuit" loading="lazy">
+          <p class="flavour__name" data-en="Oreo &amp; jam">Oreo &amp; μαρμελάδα</p>
+        </li>
+        <li class="flavour" data-reveal>
+          <img src="./images/cookie-bars.webp" width="1100" height="966" alt="Cookies με κρέμα, μπάρες σοκολάτας, Oreo και καραμέλα στη βιτρίνα" data-en-alt="Cookies with cream, chocolate bars, Oreo and caramel on the counter" loading="lazy">
+          <p class="flavour__name" data-en="Bueno &amp; Oreo">Bueno &amp; Oreo</p>
+        </li>
+      </ul>
+      <p class="flavours__more" data-reveal><a class="pill pill--line" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener" data-en="More flavours on Instagram">Κι άλλες γεύσεις στο Instagram</a></p>
+    </section>
+
+    <!-- ───────── ΚΑΙ ΜΕΤΑ, ΚΑΦΕΣ: φτιάξε τον freddo σου ───────── -->
     <section class="builder panel panel--pink" id="freddo" aria-labelledby="freddo-title" data-gl-panel="builder">
       <div class="builder__intro">
-        <h2 id="freddo-title" data-float data-en="Build your freddo">Φτιάξε τον freddo σου</h2>
-        <p class="lead" data-reveal data-en="Pick and watch your cup fill up live, in 3D. Then send us your order.">Διάλεξε και δες το ποτήρι σου να γεμίζει ζωντανά, σε 3D. Μετά στείλε μας την παραγγελία.</p>
+        <h2 id="freddo-title" data-float data-en="And then, coffee.">Και μετά, καφές.</h2>
+        <p class="lead" data-reveal data-en="Build your freddo: pick and watch your cup fill up live, in 3D. Then send us your order.">Φτιάξε τον freddo σου: διάλεξε και δες το ποτήρι να γεμίζει ζωντανά, σε 3D. Μετά στείλε μας την παραγγελία.</p>
       </div>
 
+      <div class="builder__play">
       <div class="builder__stage stage stage--white" data-gl="builder" role="img" aria-label="Το ποτήρι που φτιάχνεις, σε 3D" data-en-aria="The drink you are building, in 3D">
         <img class="stage__fallback" src="./images/freddo-fallback.webp" width="600" height="797" alt="">
       </div>
@@ -149,6 +238,7 @@
         </fieldset>
         <label class="check" data-reveal><input type="checkbox" name="cookie"><span data-en="Add a chocolate &amp; hazelnut cookie, +€3.00">Και ένα cookie σοκολάτα &amp; φουντούκι, +3,00 €</span></label>
       </form>
+      </div>
 
       <div class="ticket" data-reveal>
         <h3 class="ticket__title" data-en="Your order">Η παραγγελία σου</h3>
@@ -200,26 +290,6 @@
       </div>
       <div class="menu__body">
         <!--MENU-->
-      </div>
-    </section>
-
-    <!-- ───────── COOKIE CLUB ───────── -->
-    <section class="cookies panel panel--rose" id="cookies" aria-labelledby="cookies-title" data-gl-panel="cookies">
-      <div class="cookies__stage stage stage--choc" data-gl="cookies" role="img" aria-label="Τρισδιάστατα cookies σοκολάτα και φουντούκι και cookies με κρέμα και μαρμελάδα" data-en-aria="3D chocolate and hazelnut cookies and cream and jam cookies">
-        <img class="stage__fallback" src="./images/freddo-fallback.webp" width="600" height="797" alt="">
-      </div>
-      <div class="cookies__text">
-        <h2 id="cookies-title" data-float>Cookie Club</h2>
-        <p class="lead" data-reveal data-en="Baked every day: our counter fills up with cookies made for sharing. Or not.">Φρέσκα κάθε μέρα: η βιτρίνα γεμίζει με cookies για να τα μοιραστείς. Ή και όχι.</p>
-        <ul class="cookies__kinds" data-reveal>
-          <li data-en="Chocolate &amp; hazelnut">Σοκολάτα &amp; φουντούκι</li>
-          <li data-en="Cream &amp; jam">Κρέμα &amp; μαρμελάδα</li>
-          <li>Brookies</li>
-          <li>Cake bombs</li>
-          <li>Cinnamon rolls</li>
-          <li>Cupcakes</li>
-        </ul>
-        <p class="cookies__box" data-reveal data-en="Take them home in a box, for you or as a gift.">Τα παίρνεις και σε κουτί, για σένα ή για δώρο.</p>
       </div>
     </section>
 
@@ -298,9 +368,10 @@
     <div class="foot__inner">
       <nav aria-label="Μενού υποσέλιδου" data-en-aria="Footer menu">
         <ul class="foot__menu">
+          <li><a class="pill pill--ghost-light" href="#cookies">Cookie Club</a></li>
+          <li><a class="pill pill--ghost-light" href="#geuseis" data-en="Flavours">Γεύσεις</a></li>
           <li><a class="pill pill--ghost-light" href="#freddo">Freddo</a></li>
           <li><a class="pill pill--ghost-light" href="#katalogos" data-en="Menu">Κατάλογος</a></li>
-          <li><a class="pill pill--ghost-light" href="#cookies">Cookie Club</a></li>
           <li><a class="pill pill--ghost-light" href="#house-rules">House rules</a></li>
           <li><a class="pill pill--ghost-light" href="#episkepsi" data-en="Find us">Βρες μας</a></li>
         </ul>
@@ -311,7 +382,7 @@
       </div>
     </div>
     <p class="foot__word" aria-hidden="true">TOD'S</p>
-    <p class="foot__legal">© <span data-year>2026</span> Tod's Coffee Spot · <span data-en="Kamena Vourla">Καμένα Βούρλα</span></p>
+    <p class="foot__legal">© <span data-year>2026</span> Tod's Cookie Club · Coffee Spot · <span data-en="Kamena Vourla">Καμένα Βούρλα</span></p>
   </footer>
 
   <script type="module" src="/src/main.js"></script>

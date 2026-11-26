@@ -1,7 +1,7 @@
 /* ─────────────────────────────────────────────────────────────────────────────
-   Tod's Coffee Spot · Καμένα Βούρλα
-   Ο καφές της παρέας: καθαρά, στρογγυλά, έντονα γράμματα (M PLUS Rounded),
-   ροζ σαν strawberry milk, σοκολατί καφέ, πολύς αέρας και στρογγυλεμένα πάνελ.
+   Tod's Cookie Club · Καμένα Βούρλα
+   Πρώτα cookie, μετά καφές: καθαρά, στρογγυλά, έντονα γράμματα (M PLUS Rounded),
+   ροζ σαν strawberry milk, σοκολατί καφέ, το navy του Cookie Club, πολύς αέρας.
    ───────────────────────────────────────────────────────────────────────────── */
 
 @font-face { font-family: 'Rounded'; src: url('./fonts/m-plus-rounded-1c-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF; }
@@ -25,6 +25,7 @@
   --choc: #331a10;
   --choc-2: #4b2a1b;
   --caramel: #f3c08a;
+  --navy: #1f2557; /* the Cookie Club print */
   --white: #ffffff;
   /* read by the 3D */
   --brown: #331a10;
@@ -37,7 +38,7 @@
   --fs-lead: clamp(1.2rem, 1rem + 0.75vw, 1.6rem);
   --fs-h3: clamp(1.35rem, 1.1rem + 0.9vw, 2rem);
   --fs-h2: clamp(2.6rem, 1.1rem + 5.2vw, 6.4rem);
-  --fs-h1: clamp(3rem, 1.2rem + 5.6vw, 6.8rem);
+  --fs-h1: clamp(2.9rem, 1rem + 5vw, 6.1rem);
 
   --margin: clamp(18px, 4.4vw, 80px);
   --gutter: clamp(12px, 1.6vw, 28px);
@@ -150,7 +151,7 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
   color: var(--pink-pale); pointer-events: none; user-select: none;
 }
 .hero__word span { display: inline-block; }
-.hero__stage { position: absolute; z-index: 1; left: 50%; transform: translateX(-50%); top: 76px; bottom: 0; width: min(44vw, 680px); }
+.hero__stage { position: absolute; z-index: 1; left: 63%; transform: translateX(-50%); top: 76px; bottom: 0; width: min(54vw, 820px); }
 .hero__copy { grid-column: 1 / span 6; grid-row: 3; position: relative; z-index: 2; }
 .hero__title { font-size: var(--fs-h1); }
 .hero__title .line { display: block; }
@@ -159,10 +160,10 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
 .hero__badge { grid-column: 10 / span 3; grid-row: 3; justify-self: end; align-self: end; position: relative; z-index: 2; text-align: center; }
 .badge { width: clamp(120px, 11vw, 176px); height: auto; }
 .badge__ring { transform-box: view-box; transform-origin: 100px 100px; animation: spin 24s linear infinite; }
-.badge__bg { fill: var(--choc); }
-.badge__text { fill: var(--pink); font-family: var(--font); font-weight: 900; font-size: 15.5px; letter-spacing: 1.6px; }
-.badge__core { fill: var(--pink); }
-.badge__mid { fill: var(--choc); font-family: var(--font); font-weight: 900; font-size: 24px; letter-spacing: -1px; }
+.badge__bg { fill: var(--navy); }
+.badge__text { fill: var(--pink); font-family: var(--font); font-weight: 900; font-size: 14.5px; letter-spacing: 1.4px; }
+.badge__core { fill: #fff1e6; }
+.badge__wave { fill: none; stroke: var(--navy); stroke-width: 5.5; stroke-linecap: round; }
 .hero__hint { margin-top: 10px; font-size: var(--fs-xs); font-weight: 800; color: var(--ink-soft); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -175,6 +176,7 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
 /* ───────── builder ───────── */
 .builder { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); grid-template-rows: auto auto auto 1fr; }
 .builder__intro { grid-column: 1 / span 6; grid-row: 1; }
+.builder__play { display: contents; } /* on phones it holds the sticky cup to the choices, so the order slip scrolls freely */
 .builder__intro .lead { margin-top: 22px; }
 .builder__stage { grid-column: 7 / span 6; grid-row: 1 / span 4; align-self: start; position: sticky; top: 12vh; height: 76vh; min-height: 480px; }
 .builder__form { grid-column: 1 / span 5; grid-row: 2; margin-top: 44px; display: grid; gap: 24px; }
@@ -251,15 +253,47 @@ html.js .menu__cat-title { position: absolute; width: 1px; height: 1px; overflow
 .menu__name { display: block; font-weight: 900; font-size: var(--fs-h3); letter-spacing: -0.02em; line-height: 1.15; color: var(--white); }
 .menu__cats .menu__note { display: block; margin-top: 4px; font-size: var(--fs-s); font-weight: 500; color: rgba(255, 255, 255, 0.66); line-height: 1.4; }
 
-/* ───────── cookie club ───────── */
-.cookies { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: center; }
-.cookies__stage { grid-column: 1 / span 7; aspect-ratio: 1 / 1; }
-.cookies__text { grid-column: 9 / span 4; color: var(--choc); }
-.cookies__text .lead { margin-top: 22px; }
-.cookies__kinds { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 8px; }
-.cookies__kinds li { padding: 12px 18px; border-radius: 999px; background: var(--white); font-weight: 800; font-size: var(--fs-s); transition: transform 0.35s var(--spring); }
-.cookies__kinds li:hover { transform: translateY(-3px); }
-.cookies__box { margin-top: 26px; font-weight: 800; }
+/* ───────── cookie club: the story, a held scroll scene ───────── */
+/* at rest (reduced motion, no script): an ordinary section listing every step */
+.story { position: relative; margin-top: var(--space); }
+.story__hold { position: relative; }
+.story__panel { position: relative; margin: 0 var(--inset); border-radius: var(--panel-r); background: var(--pink); color: var(--choc); padding: clamp(36px, 5vw, 72px) calc(var(--margin) - var(--inset)); }
+.story__stage { position: relative; aspect-ratio: 16 / 10; max-height: 64svh; margin: 24px auto 0; }
+.story__word, .story__beats { display: none; }
+.story__steps { margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 28px var(--gutter); }
+.story__step h3 { font-size: var(--fs-h3); font-weight: 900; }
+.story__step p { margin-top: 8px; font-weight: 600; max-width: 34ch; }
+/* live: the section is (hold + 1) screens tall and the panel stays on screen while the cookie changes */
+html.js .story.is-live { height: calc((var(--hold, 4) + 1) * 100svh); }
+html.js .story.is-live .story__hold { position: sticky; top: 0; height: 100svh; }
+.story.is-live .story__panel { position: absolute; inset: var(--inset); margin: 0; padding: 0; overflow: hidden; }
+.story.is-live .story__stage { position: absolute; inset: 0; aspect-ratio: auto; max-height: none; margin: 0; border-radius: inherit; }
+.story.is-live .story__word { display: block; position: absolute; left: 0; right: 0; top: 42%; transform: translateY(-50%); text-align: center; font-weight: 900; font-size: 13vw; line-height: 0.8; letter-spacing: -0.06em; white-space: nowrap; color: var(--pink-pale); pointer-events: none; }
+html.gl-ready .story.is-live .story__word { visibility: hidden; }
+.story.is-live .story__title { position: absolute; z-index: 2; top: clamp(22px, 3vw, 40px); left: clamp(22px, 3vw, 44px); font-size: clamp(1.7rem, 1.1rem + 1.5vw, 2.6rem); letter-spacing: -0.035em; }
+.story.is-live .story__beats { display: flex; position: absolute; z-index: 2; top: clamp(22px, 3vw, 40px); right: clamp(22px, 3vw, 44px); gap: 6px; }
+.story__beats button { border: 0; cursor: pointer; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--white); color: var(--choc); font: inherit; font-size: var(--fs-s); font-weight: 800; transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out); }
+.story__beats button:hover { background: var(--pink-pale); }
+.story__beats button[aria-current="true"] { background: var(--choc); color: var(--white); }
+.story.is-live .story__steps { position: absolute; z-index: 2; left: clamp(22px, 3vw, 44px); bottom: clamp(26px, 3.4vw, 48px); margin: 0; display: block; width: min(30rem, 36%); }
+.story.is-live .story__step { position: absolute; left: 0; bottom: 0; width: 100%; visibility: hidden; opacity: 0; transform: translateY(24px); transition: opacity 0.45s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s linear 0.45s; }
+.story.is-live .story__step.is-on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.45s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s; }
+.story.is-live .story__step h3 { font-size: clamp(2.1rem, 1rem + 2.6vw, 3.8rem); letter-spacing: -0.045em; line-height: 1; }
+.story.is-live .story__step p { margin-top: 12px; font-size: var(--fs-lead); line-height: 1.4; }
+
+/* ───────── flavours: the counter, from Instagram ───────── */
+.flavours { padding: var(--space) var(--margin) 0; }
+.flavours__head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; }
+.flavours__head h2 { grid-column: 1 / span 6; }
+.flavours__head .lead { grid-column: 8 / span 5; }
+.flavours__grid { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(230px, 23vw, 350px); grid-auto-flow: dense; gap: 10px; }
+.flavour { position: relative; overflow: hidden; border-radius: 30px; margin: 0; background: var(--pink-pale); }
+.flavour img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 1.2s var(--ease-out); }
+.flavour:hover img { transform: scale(1.07); }
+.flavour--wide { grid-column: span 2; }
+.flavour--tall { grid-row: span 2; }
+.flavour__name { position: absolute; z-index: 1; left: 14px; bottom: 14px; margin: 0; padding: 11px 17px; border-radius: 999px; background: var(--white); color: var(--choc); font-weight: 900; line-height: 1.1; }
+.flavours__more { margin-top: 30px; display: flex; justify-content: center; }
 
 /* ───────── house rules: stickers ───────── */
 .rules { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); padding: var(--space) var(--margin) 0; align-items: center; }
@@ -356,6 +390,7 @@ html.js:not(.reduce):not(.no-motion) .hero__word span { opacity: 0; transform: t
 
   .builder { display: flex; flex-direction: column; }
   .builder__intro { order: 1; }
+  .builder__play { order: 2; display: flex; flex-direction: column; }
   .builder__stage { order: 2; align-self: stretch; position: sticky; top: 0; z-index: 2; height: 46svh; min-height: 320px; margin: 28px calc(-1 * (var(--margin) - var(--inset))) 0; border-radius: 0 0 32px 32px; }
   .builder__form { order: 3; margin-top: 26px; }
   .ticket { order: 4; margin-top: 30px; padding: 24px 20px; }
@@ -373,9 +408,21 @@ html.js:not(.reduce):not(.no-motion) .hero__word span { opacity: 0; transform: t
   .menu__tabs button[aria-selected="true"] { transform: none; }
   .menu__cats { margin-top: 26px; }
 
-  .cookies { display: flex; flex-direction: column; }
-  .cookies__text { order: 1; }
-  .cookies__stage { order: 2; width: 100%; margin-top: 36px; border-radius: 32px; }
+  .story.is-live .story__beats { top: 76px; left: 18px; right: 18px; overflow-x: auto; scrollbar-width: none; }
+  .story.is-live .story__beats::-webkit-scrollbar { display: none; }
+  .story__beats button { min-height: 40px; padding: 0 12px; font-size: 0.875rem; }
+  .story.is-live .story__beats { gap: 5px; }
+  .story.is-live .story__title { top: 22px; left: 20px; }
+  .story.is-live .story__steps { left: 20px; right: 20px; bottom: 26px; width: auto; }
+  .story.is-live .story__step h3 { font-size: clamp(1.9rem, 1.2rem + 3vw, 2.6rem); }
+  .story.is-live .story__step p { font-size: var(--fs-b); }
+  .story.is-live .story__word { font-size: 22vw; top: 40%; }
+
+  .flavours__head { display: block; }
+  .flavours__head .lead { margin-top: 18px; }
+  .flavours__grid { margin-top: 32px; grid-template-columns: 1fr 1fr; grid-auto-rows: 46vw; gap: 8px; }
+  .flavour { border-radius: 24px; }
+  .flavour__name { left: 10px; bottom: 10px; padding: 9px 13px; font-size: var(--fs-s); }
 
   .rules { display: flex; flex-direction: column; align-items: stretch; }
   .rules__list { margin-top: 32px; }

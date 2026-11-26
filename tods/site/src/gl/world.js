@@ -2,19 +2,27 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildVessels } from './vessels.js';
-import { makeCookie, cookieMaterials } from './cookie.js';
+import { cookieKit } from './cookie.js';
+import { makeBox } from './box.js';
+import { makeWords } from './words.js';
 import { makeSteam } from './steam.js';
-import { beanGeometry, beanMaterial } from './bean.js';
 import { stickerTexture, latteTexture, cremaTexture, chocolateTexture, foamTexture, shadeTexture } from './textures.js';
 
-// One canvas, fixed behind the page. The frames in the page ([data-gl]) are transparent windows:
-// this world paints their colour and puts the 3D inside, following them as you scroll.
-// The Tod's cup starts in the hero frame and travels down into «Φτιάξε τον freddo σου».
+// One canvas, fixed behind the page (on phones it moves into the frame on screen). The cookie is the
+// star: it floats in the first screen, travels down into the Cookie Club story and, while the story is
+// held on screen, breaks open, takes three toppings from the shop and goes into its pink box.
+// Then comes the coffee: the cup lives in «Φτιάξε τον freddo σου».
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const TAU = Math.PI * 2;
+
+// the story: one beat per screen of scroll
+export const WORDS = ['SOFT', 'CHOCO', 'LOTUS', 'VELVET', 'BOX'];
+const FLAVOUR = [null, 'choco', 'caramel', 'velvet', 'velvet'];
+const BEATS = WORDS.length;
 
 // what each drink looks like, in the vessel it is served in
 const COFFEE = new THREE.Color('#341d10');
@@ -24,7 +32,6 @@ function liquidSpec(s) {
     const milky = s.milk !== 'none';
     return { fill: 2.45, foamStart: milky ? 0.74 : 0.9, coffee: milky ? new THREE.Color('#5a3520') : COFFEE, foam: new THREE.Color(milky ? '#cfa57a' : FOAM.none), marble: milky ? 1.6 : 0.6 };
   }
-  // freddo cappuccino
   return { fill: 2.55, foamStart: 0.56, coffee: COFFEE, foam: new THREE.Color(FOAM[s.milk] || FOAM.fresh), marble: 0.45 };
 }
 function vesselFor(s) {
@@ -41,10 +48,11 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
 
   const anchors = {
     hero: document.querySelector('[data-gl="hero"]'),
-    builder: document.querySelector('[data-gl="builder"]'),
-    cookies: document.querySelector('[data-gl="cookies"]')
+    story: document.querySelector('[data-gl="story"]'),
+    builder: document.querySelector('[data-gl="builder"]')
   };
-  if (!anchors.hero || !anchors.builder) return null;
+  const storyScene = document.querySelector('.story');
+  if (!anchors.hero || !anchors.story || !anchors.builder) return null;
 
   let renderer;
   try {
@@ -54,7 +62,6 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   }
   const small = matchMedia('(max-width: 900px)').matches;
   const startsInset = matchMedia('(max-width: 900px), (pointer: coarse)').matches || reduce;
-  // see-through plastic and glass refract the frame behind them only on the desktop overlay
   const lowPower = small || startsInset || (navigator.hardwareConcurrency || 8) <= 4;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.6 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -65,20 +72,11 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
 
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 200);
   camera.position.set(0, 0, 32);
-
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
 
-  // ── materials ──
-  const tex = {
-    sticker: stickerTexture(renderer),
-    latte: latteTexture(renderer),
-    crema: cremaTexture(renderer),
-    chocolate: chocolateTexture(renderer),
-    foam: foamTexture(renderer),
-    shade: shadeTexture(renderer)
-  };
-  // see-through plastic: the page behind (the big TOD'S) shows through the cup
+  // ── the cup's materials ──
+  const tex = { sticker: stickerTexture(renderer), latte: latteTexture(renderer), crema: cremaTexture(renderer), chocolate: chocolateTexture(renderer), foam: foamTexture(renderer), shade: shadeTexture(renderer) };
   const clear = { transparent: true, opacity: 0.2, depthWrite: false };
   const mats = {
     plastic: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, side: THREE.DoubleSide, specularIntensity: 1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.6, ...clear }),
@@ -90,23 +88,24 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     sleeve: new THREE.MeshStandardMaterial({ color: 0xc89a6a, roughness: 0.9, side: THREE.DoubleSide, bumpMap: (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 8; const g2 = c.getContext('2d'); for (let x = 0; x < 256; x++) { const v = 128 + 110 * Math.sin(x / 256 * Math.PI * 2 * 48); g2.fillStyle = `rgb(${v},${v},${v})`; g2.fillRect(x, 0, 1, 8); } const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t; })(), bumpScale: 1.5 }),
     bead: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.0, metalness: 0, clearcoat: 1, envMapIntensity: 2.6, transparent: true, opacity: 0.28, depthWrite: false }),
     lid: new THREE.MeshStandardMaterial({ color: 0x3a2218, roughness: 0.36 }),
-    straw: new THREE.MeshStandardMaterial({ color: colour('--rose', '#e98fb1'), roughness: 0.32 }),
+    straw: new THREE.MeshStandardMaterial({ color: '#e98fb1', roughness: 0.32 }),
     sticker: new THREE.MeshPhysicalMaterial({ map: tex.sticker, alphaTest: 0.5, roughness: 0.35, clearcoat: 0.7, clearcoatRoughness: 0.2, side: THREE.DoubleSide }),
     liquid: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, envMapIntensity: 0.8 }),
     foamTop: new THREE.MeshStandardMaterial({ map: tex.foam, roughness: 0.92 }),
     surface: new THREE.MeshStandardMaterial({ map: tex.latte, roughness: 0.55 })
   };
 
-  // ── the main scene: frame colours, the travelling cup and its cookies ──
   const scene = new THREE.Scene();
   scene.environment = env;
-  scene.environmentIntensity = 0.95;
-  const key = new THREE.DirectionalLight(0xfff0e6, 1.6); key.position.set(-8, 12, 14); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffd3e2, 1.1); rim.position.set(10, 3, -8); scene.add(rim);
+  scene.environmentIntensity = 0.8;
+  scene.add(new THREE.HemisphereLight(0xfff4ec, 0xf3c1d2, 0.35));
+  const key = new THREE.DirectionalLight(0xfff0e2, 2.1); key.position.set(-7, 10, 12); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffc4d6, 1.0); rim.position.set(9, 3, -8); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffd9e4, 0.4); fill.position.set(8, -3, 8); scene.add(fill);
 
-  // the colour of a frame, painted in the 3D so glass refracts it; corners rounded like the page
+  // a colour field with rounded corners, painted in the 3D under a frame of the page
   const backdropGeo = new THREE.PlaneGeometry(1, 1);
-  const backdrop = (hex, radius, target = scene) => {
+  const backdrop = (hex, radius) => {
     const mat = new THREE.ShaderMaterial({
       toneMapped: false,
       uniforms: { uColor: { value: new THREE.Color(hex) }, uSize: { value: new THREE.Vector2(1, 1) }, uRadius: { value: radius } },
@@ -123,102 +122,119 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     });
     const m = new THREE.Mesh(backdropGeo, mat);
     m.position.z = -10;
-    target.add(m);
+    scene.add(m);
     return m;
   };
-  const backdrops = { hero: backdrop(colour('--ground', '#fffafb'), 0), builder: backdrop(colour('--stage-builder', '#ffffff'), 36) };
-  // the big rounded colour panels around the builder and the Cookie Club, painted here so the
-  // cup can travel over them (the page's own panel colour is switched off in this mode)
-  const panelEls = [...document.querySelectorAll('[data-gl-panel]')];
+  const frame = backdrop(colour('--stage-builder', '#ffffff'), 36); // the white frame of the builder
+  // the big rounded panels (the story's pink field, the builder's pale pink), painted here in the
+  // desktop layout so the cookie and the cup can sit in front of them
   const radiusOf = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 40;
-  const panels = panelEls.map((el) => {
+  const panels = [...document.querySelectorAll('[data-gl-panel]')].map((el) => {
     const hex = el.classList.contains('panel--rose') ? colour('--pink', '#ffb3cd') : colour('--pink-pale', '#ffe6ef');
     const m = backdrop(hex, radiusOf(el));
     m.position.z = -11;
     m.renderOrder = -2;
     return { el, m };
   });
+  const shade = () => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex.shade, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
+    m.position.z = -9.9;
+    scene.add(m);
+    return m;
+  };
+  const cookieShade = shade(), cupShade = shade();
 
-  const wallShade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex.shade, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
-  wallShade.position.z = -9.9;
-  scene.add(wallShade);
+  // ── the cookie ──
+  const kit = cookieKit({ lite: lowPower });
+  const cookie = kit.makeCookie();
+  const cRig = new THREE.Group(), cTilt = new THREE.Group(), cLift = new THREE.Group(), cTurn = new THREE.Group();
+  scene.add(cRig); cRig.add(cTilt); cTilt.add(cLift); cLift.add(cTurn); cTurn.add(cookie.root);
+  cookie.root.position.y = -0.31;
+  const tops = {};
+  ['choco', 'caramel', 'velvet'].forEach((k) => { const t = kit.top[k].clone(); t.visible = false; cookie.toppings.add(t); tops[k] = t; });
+  const box = makeBox(renderer);
+  box.group.visible = false;
+  cTilt.add(box.group);
+  const words = makeWords(WORDS, { color: colour('--pink-pale', '#ffe6ef') });
+  scene.add(words.group);
 
-  const rig = new THREE.Group(); // placed on the page every frame
-  const turn = new THREE.Group(); // turned by the visitor and by time
-  const tilt = new THREE.Group(); // leans the cup so the drink is visible
-  rig.add(tilt); tilt.add(turn);
-  scene.add(rig);
+  // chocolate chunks drifting down past the cookie in the first screen
+  const CHIPS = lowPower ? 7 : 11;
+  const chips = new THREE.InstancedMesh(kit.chunks[1], kit.mats.chocolate, CHIPS);
+  chips.frustumCulled = false;
+  cRig.add(chips);
+  const chipState = Array.from({ length: CHIPS }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    return { x: side > 0 ? 0.95 + Math.random() * 0.95 : -(0.9 + Math.random() * 0.4), y: -1.3 + Math.random() * 3.4, z: -0.7 + Math.random() * 1.3, s: 0.055 + Math.random() * 0.055, v: 0.18 + Math.random() * 0.22, r: Math.random() * 6, rv: 0.5 + Math.random() };
+  });
+  const chipDummy = new THREE.Object3D();
 
+  // which topping is on, and turning it into red velvet
+  const tint = { dough: new THREE.Color('#ffffff'), chunk: new THREE.Color('#3b1d10') };
+  let flavour;
+  let spin = 0, spinTarget = 0, spinLocked = false;
+  const squash = { y: 1 };
+  const showFlavour = (name, now = false) => {
+    if (name === flavour) return;
+    const prev = flavour ? tops[flavour] : null;
+    flavour = name;
+    const dur = now || reduce ? 0 : 1;
+    if (prev) {
+      gsap.killTweensOf(prev.scale); gsap.killTweensOf(prev.position);
+      if (dur) {
+        gsap.to(prev.position, { y: 0.5, duration: 0.3, ease: 'power2.in' });
+        gsap.to(prev.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.3, ease: 'power2.in', onComplete: () => { prev.visible = false; } });
+      } else prev.visible = false;
+    }
+    const covered = name === 'caramel' || name === 'velvet';
+    const land = () => { cookie.topChunks.forEach((m) => { m.visible = !covered; }); };
+    if (name) {
+      const t = tops[name];
+      t.visible = true;
+      gsap.killTweensOf(t.scale); gsap.killTweensOf(t.position);
+      if (dur) {
+        gsap.fromTo(t.position, { y: 1.8 }, { y: 0, duration: 0.8, ease: 'bounce.out', delay: 0.2, onStart: () => gsap.delayedCall(0.28, land) });
+        gsap.fromTo(t.scale, { x: 0.7, y: 0.7, z: 0.7 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'back.out(2)', delay: 0.2 });
+        gsap.fromTo(squash, { y: 0.9 }, { y: 1, duration: 0.9, ease: 'elastic.out(1, 0.4)', delay: 0.5 });
+        spinTarget += TAU;
+      } else { t.position.y = 0; t.scale.setScalar(1); land(); }
+    } else land();
+    const velvet = name === 'velvet';
+    const d = new THREE.Color(velvet ? '#8f3434' : '#ffffff'), c = new THREE.Color(velvet ? '#f3ead9' : '#3b1d10');
+    if (dur) {
+      gsap.to(tint.dough, { r: d.r, g: d.g, b: d.b, duration: 0.9, ease: 'power2.inOut' });
+      gsap.to(tint.chunk, { r: c.r, g: c.g, b: c.b, duration: 0.9, ease: 'power2.inOut' });
+    } else { tint.dough.copy(d); tint.chunk.copy(c); }
+  };
+  showFlavour(null, true);
+
+  // ── the cup, in «Φτιάξε τον freddo σου» ──
+  const cupRig = new THREE.Group(), cupTilt = new THREE.Group(), cupTurn = new THREE.Group();
+  cupRig.add(cupTilt); cupTilt.add(cupTurn);
+  scene.add(cupRig);
   const vessels = buildVessels(mats, tex);
-  Object.values(vessels).forEach((v) => turn.add(v.group));
+  Object.values(vessels).forEach((v) => cupTurn.add(v.group));
   const steam = makeSteam();
-  turn.add(steam.group);
-
-  // sugar cubes, dropped into open drinks
+  cupTurn.add(steam.group);
   const sugarGeo = new RoundedBoxGeometry(0.2, 0.2, 0.2, 2, 0.035);
   const sugarMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
-  const sugar = [0, 1].map(() => { const m = new THREE.Mesh(sugarGeo, sugarMat); m.visible = false; turn.add(m); return m; });
+  const sugar = [0, 1].map(() => { const m = new THREE.Mesh(sugarGeo, sugarMat); m.visible = false; cupTurn.add(m); return m; });
+  // the cookie you can add to the order sits by the cup
+  const sideCookie = kit.makeCookie();
+  sideCookie.toppings.add(kit.top.choco.clone());
+  const sideHolder = new THREE.Group();
+  sideHolder.add(sideCookie.root);
+  sideCookie.root.position.y = -0.31;
+  sideHolder.scale.setScalar(0.001);
+  cupRig.add(sideHolder);
 
-  // ── coffee beans: two big ones over the cup in the hero, and a stream of small ones falling in ──
-  const beanGeo = beanGeometry();
-  const beanMat = beanMaterial();
-  const beans = new THREE.Group();
-  rig.add(beans);
-  const bigBeans = [
-    { x: -0.8, y: 3.2, z: 0.25, rz: 0.62, ry: -0.35, s: 0.64, ph: 0 },
-    { x: 0.82, y: 3.28, z: -0.05, rz: -0.6, ry: 0.4, s: 0.6, ph: 1.7 }
-  ].map((d) => { const m = new THREE.Mesh(beanGeo, beanMat); m.userData = d; beans.add(m); return m; });
-  const STREAM = lowPower ? 12 : 18;
-  const stream = new THREE.InstancedMesh(beanGeo, beanMat, STREAM);
-  stream.frustumCulled = false;
-  beans.add(stream);
-  const streamState = Array.from({ length: STREAM }, (_, i) => ({ y: 2.9 - (i / STREAM) * 1.6, x: (Math.random() - 0.5) * 0.36, z: (Math.random() - 0.5) * 0.3, s: 0.17 + Math.random() * 0.1, r: Math.random() * 6, v: 0.7 + Math.random() * 0.5 }));
-  const beanDummy = new THREE.Object3D();
-
-  // ── cookies: orbiting the cup in the hero, one by the cup if ordered, a shower in the Cookie Club ──
-  const cookieGroup = new THREE.Group();
-  rig.add(cookieGroup);
-  const orbit = [];
-  let cookieMat = null, cookieGeo = null;
-  const sideCookie = new THREE.Group();
-  rig.add(sideCookie);
-  const cookieScene = new THREE.Scene();
-  cookieScene.environment = env;
-  cookieScene.environmentIntensity = 0.55;
-  const key2 = new THREE.DirectionalLight(0xfff0e2, 2.5); key2.position.set(-6, 9, 8); cookieScene.add(key2);
-  const rim2 = new THREE.DirectionalLight(0xffb7cd, 1.2); rim2.position.set(7, 2, -6); cookieScene.add(rim2);
-  const fill2 = new THREE.DirectionalLight(0xffc7d8, 0.8); fill2.position.set(9, -4, 6); cookieScene.add(fill2);
-  let shower = null;
-  let cookieBackdrop = null;
-  const SHOWER = lowPower ? 7 : 9;
-  const showerState = [];
-
-  // the cookies are modelled in 3D (cookie.js): two kinds from the shop window
-  const cookieMats = cookieMaterials();
-  {
-    const sc = makeCookie(0, cookieMats);
-    sc.scale.setScalar(0.001);
-    sideCookie.add(sc);
-    shower = new THREE.Group();
-    // a still life that breathes: one big cookie in the middle, the others floating round it
-    const layout = [[0, 0.0, 1.05, 0], [-0.78, 0.78, 0.5, 1], [0.8, 0.74, 0.46, 0], [-0.82, -0.74, 0.48, 0], [0.8, -0.78, 0.52, 1], [0.02, 1.02, 0.36, 1], [0.0, -1.04, 0.38, 0], [1.02, 0.0, 0.34, 1], [-1.02, 0.02, 0.34, 0]];
-    layout.slice(0, SHOWER).forEach(([x, y, sc, v], i) => {
-      shower.add(makeCookie(v, cookieMats));
-      showerState.push({ x, y, s: sc, rx: 0.95 + (i % 3) * 0.12, ry: i * 1.3, vr: (i % 2 ? 1 : -1) * (0.12 + i * 0.02), ph: i * 1.1 });
-    });
-    cookieScene.add(shower);
-  }
-
-  // ── the drink the visitor builds ──
-  let current = null; // vessel key
-  let state = null;
+  let current = null, state = null;
   const spec = { fill: 2.5, foamStart: 0.56, coffee: COFFEE.clone(), foam: new THREE.Color(FOAM.fresh), marble: 1.2 };
   const fromSpec = { ...spec, coffee: spec.coffee.clone(), foam: spec.foam.clone() };
   const toSpec = { ...spec, coffee: spec.coffee.clone(), foam: spec.foam.clone() };
   const mix = { t: 1 };
   const steamState = { a: 0 };
   const tiltState = { x: 0.12 };
-
   const rebuildLiquid = () => {
     const v = vessels[current];
     if (!v || !v.liquid) return;
@@ -231,20 +247,17 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     v.liquid.build(spec);
     if (v.ice) v.ice.children.forEach((c, i) => { c.position.y = v.liquid.level + 0.02 + (i % 2) * 0.07; });
   };
-
   const setSurface = (v, s) => {
     if (!v.surface) return;
     const m = v.surface.material;
     m.map = s.drink === 'espresso' ? tex.crema : s.drink === 'sokolata' ? tex.chocolate : tex.latte;
-    const tint = { fresh: '#ffffff', oat: '#f3e6d2', almond: '#f8eedf', none: '#ffffff' }[s.milk] || '#ffffff';
-    m.color.set(tint);
+    m.color.set({ fresh: '#ffffff', oat: '#f3e6d2', almond: '#f8eedf', none: '#ffffff' }[s.milk] || '#ffffff');
     m.needsUpdate = true;
   };
-
   const dropSugar = (n, v) => {
     if (reduce || v.lid) return;
     const fit = v.group.userData.fit || 1;
-    const toTurn = (y) => (y - v.height / 2) * fit; // vessel units → the turning group's units
+    const toTurn = (y) => (y - v.height / 2) * fit;
     const surfaceY = toTurn(v.liquid ? v.liquid.level : (v.surface ? v.surface.parent.position.y + v.surface.position.y : v.height));
     sugar.forEach((cube, i) => {
       if (i >= n) return;
@@ -258,14 +271,12 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       gsap.to(cube.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.3, ease: 'power2.in', delay: 0.8 + i * 0.27, onComplete: () => { cube.visible = false; } });
     });
   };
-
   function applyState(s, changed) {
     const prev = state;
     state = { ...s };
     const next = vesselFor(s);
     const v = vessels[next];
     const dur = reduce ? 0 : 1;
-
     if (next !== current) {
       const old = vessels[current];
       if (old) {
@@ -273,7 +284,6 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
         gsap.to(old.group.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.35 * dur, ease: 'power2.in', onComplete: () => { old.group.visible = false; } });
       }
       v.group.visible = true;
-      v.group.position.y = -v.height / 2;
       gsap.killTweensOf(v.group.scale);
       const fit = 3.05 / Math.max(v.height, v.width / 1.15);
       v.group.userData.fit = fit;
@@ -281,15 +291,14 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       else v.group.scale.setScalar(fit);
       v.group.position.y = (-v.height / 2) * fit;
       gsap.to(tiltState, { x: v.tilt, duration: 0.8 * dur, ease: 'power3.out' });
-      if (dur && old) gsap.fromTo(turn.rotation, { y: turn.rotation.y }, { y: turn.rotation.y + Math.PI * 2, duration: 1.0, ease: 'power3.out' });
+      if (dur && old) gsap.fromTo(cupTurn.rotation, { y: cupTurn.rotation.y }, { y: cupTurn.rotation.y + TAU, duration: 1.0, ease: 'power3.out' });
       current = next;
     }
-
     if (v.liquid) {
       const target = liquidSpec(s);
       Object.assign(fromSpec, { fill: spec.fill, foamStart: spec.foamStart, marble: spec.marble });
       fromSpec.coffee.copy(spec.coffee); fromSpec.foam.copy(spec.foam);
-      if (changed === 'init' || changed === 'where' || !prev || vesselFor(prev) !== next) { fromSpec.fill = 0.15; }
+      if (changed === 'init' || changed === 'where' || !prev || vesselFor(prev) !== next) fromSpec.fill = 0.15;
       Object.assign(toSpec, { fill: target.fill, foamStart: target.foamStart, marble: target.marble });
       toSpec.coffee.copy(target.coffee); toSpec.foam.copy(target.foam);
       gsap.killTweensOf(mix);
@@ -298,35 +307,34 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       else { mix.t = 1; rebuildLiquid(); }
     }
     setSurface(v, s);
-
     const hot = !s.drink.startsWith('freddo');
     steam.group.visible = hot;
     steam.group.position.set(v.steamX ? v.steamX * (v.group.userData.fit || 1) : 0, (v.steamY ? v.steamY - v.height / 2 : 0) * (v.group.userData.fit || 1), 0);
     gsap.to(steamState, { a: hot ? 1 : 0, duration: 0.8 * dur });
-
     if (changed === 'sugar' && prev) {
       const order = { sketo: 0, metrio: 1, glyko: 2 };
-      const more = order[s.sugar] - order[prev.sugar];
-      if (more > 0) dropSugar(Math.min(2, order[s.sugar]), v);
+      if (order[s.sugar] - order[prev.sugar] > 0) dropSugar(Math.min(2, order[s.sugar]), v);
     }
-
-    const sc = sideCookie.children[0];
-    if (sc) {
-      gsap.killTweensOf(sc.scale);
-      const k = s.cookie ? 0.62 : 0.001;
-      if (dur) gsap.to(sc.scale, { x: k, y: k, z: k, duration: s.cookie ? 0.7 : 0.35, ease: s.cookie ? 'back.out(2)' : 'power2.in' });
-      else sc.scale.setScalar(k);
-    }
+    gsap.killTweensOf(sideHolder.scale);
+    const k = s.cookie ? 0.55 : 0.001;
+    if (dur) gsap.to(sideHolder.scale, { x: k, y: k, z: k, duration: s.cookie ? 0.7 : 0.35, ease: s.cookie ? 'back.out(2)' : 'power2.in' });
+    else sideHolder.scale.setScalar(k);
   }
-
   builder.subscribe((s, changed) => applyState(s, changed));
 
-  // ── turning the cup by hand ──
-  const drag = { on: false, x: 0, v: 0 };
-  const onDown = (e) => { drag.on = true; drag.x = e.clientX; drag.v = 0; };
-  const onMove = (e) => { if (!drag.on) return; const dx = e.clientX - drag.x; drag.x = e.clientX; drag.v = dx * 0.012; turn.rotation.y += drag.v; };
+  // ── turning things by hand ──
+  const drag = { on: false, x: 0, v: 0, target: null };
+  const onDown = (e) => { drag.on = true; drag.x = e.clientX; drag.v = 0; drag.target = e.currentTarget === anchors.builder ? 'cup' : 'cookie'; };
+  const onMove = (e) => {
+    if (!drag.on) return;
+    const dx = e.clientX - drag.x;
+    drag.x = e.clientX;
+    drag.v = dx * 0.012;
+    if (drag.target === 'cup') cupTurn.rotation.y += drag.v;
+    else { spin += drag.v; spinTarget += drag.v; }
+  };
   const onUp = () => { drag.on = false; };
-  [anchors.hero, anchors.builder].forEach((el) => {
+  Object.values(anchors).forEach((el) => {
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);
@@ -337,9 +345,9 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   window.addEventListener('pointermove', (e) => { pointer.x = e.clientX / window.innerWidth - 0.5; pointer.y = e.clientY / window.innerHeight - 0.5; }, { passive: true });
 
   // ── page ↔ world ──
-  // overlay: one fixed canvas behind the page; the cup travels between frames (desktop, smooth scroll).
-  // inset: the canvas moves into whichever frame is on screen, so it scrolls with the page exactly
-  // (phones, tablets and reduced motion, where the browser scrolls natively).
+  // overlay: one fixed canvas behind the page (desktop, smooth scroll): the cookie travels between frames.
+  // inset: the canvas moves into whichever frame is on screen and scrolls with it (phones, tablets,
+  // reduced motion).
   const insetQuery = matchMedia('(max-width: 900px), (pointer: coarse)');
   let mode = insetQuery.matches || reduce ? 'inset' : 'overlay';
   const home = { parent: canvas.parentElement, next: canvas.nextSibling };
@@ -373,14 +381,13 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     return h > 0 ? h * r.width : 0;
   };
   const pickHost = () => {
-    const list = [anchors.hero, anchors.builder, anchors.cookies].filter(Boolean);
+    const list = [anchors.hero, anchors.story, anchors.builder];
     let best = null, area = 0;
     for (const el of list) { const a = shown(el); if (a > area) { area = a; best = el; } }
     if (host && best !== host && shown(host) * 1.25 > area) return host; // no flapping at the seams
     return best;
   };
-  // When the canvas leaves a frame, the frame keeps a still of its last 3D picture,
-  // so a frame is never an empty box while the 3D is elsewhere.
+  // When the canvas leaves a frame, the frame keeps a still of its last picture
   const keepStill = (el) => {
     try {
       const url = canvas.toDataURL('image/webp', 0.86);
@@ -408,21 +415,22 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   };
   const visible = (r) => r.bottom > 0 && r.top < vp.h && r.width > 0;
 
-  let ready = false;
-  let idleCleared = false;
-  let lost = false;
+  let ready = false, idleCleared = false, lost = false, lastT = 0;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; root.classList.remove('gl-ready'); });
-  const brown = new THREE.Color(colour('--brown', '#3f261b'));
   const none = new THREE.Color(0x000000);
-
   const offRect = { left: -9999, top: -9999, width: 0, height: 0, right: -9999, bottom: -9999 };
+  const arrive = { k: reduce ? 1 : 0.001 }, cupArrive = { k: reduce ? 1 : 0.001, done: reduce };
+
   const tick = (time) => {
     if (lost) return;
-    let rh, rb, rc, p;
+    const t = time;
+    const dt = reduce ? 0 : Math.min(0.05, t - (lastT || t));
+    lastT = t;
+    let rh, rs, rb, p;
     if (mode === 'inset') {
       const next = pickHost();
       if (next && next !== host) {
-        if (host && ready && shown(host)) moveTo = next; // draw this frame here once more, keep it as a still, then move
+        if (host && ready && shown(host)) moveTo = next; // draw here once more, keep it as a still, then move
         else { host = next; host.appendChild(canvas); }
       }
       if (!host || !shown(host)) {
@@ -432,161 +440,166 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       if (canvas.clientWidth !== vp.w || canvas.clientHeight !== vp.h) resize();
       const full = { left: 0, top: 0, width: vp.w, height: vp.h, right: vp.w, bottom: vp.h };
       rh = host === anchors.hero ? full : offRect;
+      rs = host === anchors.story ? full : offRect;
       rb = host === anchors.builder ? full : offRect;
-      rc = host === anchors.cookies ? full : null;
-      p = host === anchors.hero ? 0 : 1;
+      p = host === anchors.story ? 1 : 0;
     } else {
       if (canvas.clientWidth !== vp.w || canvas.clientHeight !== vp.h) resize();
       rh = anchors.hero.getBoundingClientRect();
+      rs = anchors.story.getBoundingClientRect();
       rb = anchors.builder.getBoundingClientRect();
-      rc = anchors.cookies ? anchors.cookies.getBoundingClientRect() : null;
-      // how far the cup is on its way from the hero frame to the builder
-      const hc0 = rh.top + rh.height / 2, bc0 = rb.top + rb.height / 2;
-      p = clamp((vp.h / 2 - hc0) / Math.max(1, bc0 - hc0));
+      const hc0 = rh.top + rh.height * 0.55, sc0 = rs.top + rs.height * 0.5;
+      p = clamp((vp.h / 2 - hc0) / Math.max(1, sc0 - hc0));
     }
-    const hc = rh.top + rh.height / 2, bc = rb.top + rb.height / 2;
     if (reduce) p = p < 0.5 ? 0 : 1;
-    const e = easeInOut(p);
-    const heroVis = visible(rh), builderVis = visible(rb), cookieVis = rc && visible(rc) && !!shower;
-    const cupVis = mode === 'inset' ? (heroVis || builderVis) : (p <= 0 && heroVis) || (p >= 1 && builderVis) || (p > 0 && p < 1);
-
-    const anyPanelVis = mode === 'overlay' && panels.some((pn) => visible(pn.el.getBoundingClientRect()));
-    if (!heroVis && !builderVis && !cupVis && !cookieVis && !anyPanelVis) {
-      if (!idleCleared) { renderer.setScissorTest(false); renderer.setClearColor(none, 0); renderer.clear(); idleCleared = true; }
+    const heroVis = visible(rh), storyVis = visible(rs), builderVis = visible(rb);
+    const cookieVis = mode === 'inset' ? (heroVis || storyVis) : (p <= 0 && heroVis) || (p >= 1 && storyVis) || (p > 0 && p < 1);
+    const panelVis = mode === 'overlay' && panels.some((pn) => visible(pn.el.getBoundingClientRect()));
+    if (!cookieVis && !builderVis && !panelVis) {
+      if (!idleCleared) { renderer.setClearColor(none, 0); renderer.clear(); idleCleared = true; }
       return;
     }
     idleCleared = false;
 
-    place(backdrops.builder, rb, -10);
-    backdrops.hero.visible = false; // the hero has no frame: the cup floats over the page
-    backdrops.builder.visible = builderVis && mode === 'overlay';
-    let panelVis = false;
+    // the frames and panels painted in the 3D (desktop layout only)
+    frame.visible = builderVis && mode === 'overlay';
+    if (frame.visible) place(frame, rb, -10);
     for (const pn of panels) {
       if (mode !== 'overlay') { pn.m.visible = false; continue; }
       const r = pn.el.getBoundingClientRect();
       pn.m.visible = visible(r);
-      if (pn.m.visible) { place(pn.m, r, -11); pn.m.material.uniforms.uRadius.value = radiusOf(pn.el); panelVis = true; }
+      if (pn.m.visible) { place(pn.m, r, -11); pn.m.material.uniforms.uRadius.value = radiusOf(pn.el); }
     }
 
-    // where the cup is, and how big
-    const hcCup = rh.top + rh.height * 0.67;
-    const cx = lerp(rh.left + rh.width / 2, rb.left + rb.width / 2, e);
-    const bcCup = rb.top + rb.height * 0.55;
-    const cy = lerp(hcCup, bcCup, p);
-    const heroSize = Math.min(rh.height * (mode === 'inset' ? 0.47 : 0.44), rh.width * 0.62);
-    const builderSize = Math.min(rb.height * 0.5, rb.width * 0.56);
-    const size = lerp(heroSize, builderSize, e) * (1 - 0.14 * Math.sin(Math.PI * p));
+    // ── the story: how far through, and which beat ──
+    const live = !!storyScene && storyScene.classList.contains('is-live');
+    let sp = 0.3; // without the held scene (reduced motion), the chocolate cookie stands for the story
+    if (live) {
+      const r = storyScene.getBoundingClientRect();
+      sp = clamp(-r.top / Math.max(1, r.height - window.innerHeight));
+    }
+    const inStory = p >= 0.999;
+    const beat = inStory ? Math.min(BEATS - 1, Math.floor(sp * BEATS)) : -1;
+    showFlavour(beat >= 1 ? FLAVOUR[beat] : null);
+    const brk = live && beat === 0 ? smooth(0.025, 0.12, sp) * (1 - smooth(0.155, 0.195, sp)) : 0;
+    cookie.setBreak(brk);
+    const k1 = live && inStory ? smooth(0.8, 0.845, sp) : 0; // the box comes up
+    const k2 = live && inStory ? smooth(0.835, 0.89, sp) : 0; // the cookie goes in
+    const k3 = live && inStory ? smooth(0.885, 0.94, sp) : 0; // the lid shuts
+    const k4 = live && inStory ? smooth(0.93, 0.99, sp) : 0; // the box turns to show its lid
+    cookie.dough.color.copy(tint.dough);
+    cookie.chunkMat.color.copy(tint.chunk);
+
+    // ── where the cookie is, and how big ──
+    const e = easeInOut(p);
+    const cx = lerp(rh.left + rh.width / 2, rs.left + rs.width / 2, e);
+    const cy = lerp(rh.top + rh.height * 0.55, rs.top + rs.height * 0.47, e) + rs.height * 0.07 * k1;
+    const heroSize = Math.min(rh.height * 0.56, rh.width * 0.74);
+    const storySize = Math.min(rs.height * 0.5, rs.width * (rs.width < 700 ? 0.8 : 0.56));
+    const size = lerp(heroSize, storySize, e) * (1 - 0.12 * Math.sin(Math.PI * p)) * lerp(1, 0.6, k1) * (1 - (rs.width < 700 ? 0.46 : 0.16) * brk);
     const u0 = unitsPerPx(0);
-    const t = time;
-    const bob = reduce ? 0 : Math.sin(t * 1.3) * 0.05;
-    rig.position.set((cx - vp.w / 2) * u0, -(cy - vp.h / 2) * u0 + bob * size * u0 * 0.06, 0);
-    const scale = (size * u0) / 3.05;
-    rig.scale.setScalar(scale * Math.max(0.001, arrive.k));
+    const bob = reduce ? 0 : Math.sin(t * 1.1) * 0.035 * (1 - k1);
+    cRig.position.set((cx - vp.w / 2) * u0, -(cy - vp.h / 2) * u0 + bob * size * u0, 0);
+    cRig.scale.setScalar(Math.max(0.0001, (size * u0) / 2) * Math.max(0.001, arrive.k));
+    cRig.visible = cookieVis;
 
     pointer.sx += (pointer.x - pointer.sx) * 0.05;
     pointer.sy += (pointer.y - pointer.sy) * 0.05;
-    tilt.rotation.x = tiltState.x + (reduce ? 0 : pointer.sy * 0.25) + Math.sin(Math.PI * p) * 0.35;
-    tilt.rotation.z = reduce ? 0 : -pointer.sx * 0.12 + Math.sin(Math.PI * p) * 0.18;
+    const calm = beat === 0 || beat === 4 ? 0.3 : 1;
+    cTilt.rotation.x = lerp(0.5, 0.56, e) + (reduce ? 0 : pointer.sy * 0.22 * calm) + Math.sin(Math.PI * p) * 0.3 + 0.32 * k4;
+    cTilt.rotation.z = reduce ? 0 : -pointer.sx * 0.1 * calm + Math.sin(Math.PI * p) * 0.12;
+    cTilt.rotation.y = -0.55 * k4;
+    // spinning: slowly in the first screen, square to the camera while it breaks and while it is boxed
+    const lock = inStory && (beat === 0 || beat === 4);
+    if (lock && !spinLocked) { spinTarget = Math.round(spinTarget / TAU) * TAU; spinLocked = true; }
+    if (!lock) spinLocked = false;
     if (!drag.on) {
-      drag.v *= 0.94;
-      turn.rotation.y += drag.v + (reduce ? 0 : 0.0045);
+      if (!inStory) spinTarget += dt * 0.35;
+      else if (!lock) spinTarget += dt * 0.15;
     }
-    rig.rotation.y = e * Math.PI * 2 * (reduce ? 0 : 1);
+    spin += (spinTarget - spin) * Math.min(1, dt * 3.2 + (reduce ? 1 : 0));
+    cTurn.rotation.y = spin;
+    cLift.position.y = -0.6 * k2;
+    cLift.scale.set(1 / Math.sqrt(squash.y), squash.y, 1 / Math.sqrt(squash.y));
+    box.group.visible = k1 > 0.001;
+    if (box.group.visible) {
+      box.group.position.y = lerp(-5.5, -0.95, easeInOut(k1));
+      box.setLid(k3);
+    }
 
-    // the soft shade on the wall stays in the frames
-    const inHero = 1 - smooth(0.02, 0.2, p), inBuilder = smooth(0.8, 0.98, p);
-    wallShade.material.opacity = 0.26 * Math.max(inHero, inBuilder);
-    const uS = unitsPerPx(-9.9);
-    wallShade.position.set((cx + size * 0.08 - vp.w / 2) * uS, -(cy + size * 0.44 - vp.h / 2) * uS, -9.9);
-    wallShade.scale.set(size * 1.05 * uS, size * 0.32 * uS, 1);
+    // the soft shadow under the cookie
+    const shadeK = (1 - k1) * (inStory || p < 0.05 ? 1 : 0.5);
+    cookieShade.visible = cookieVis && shadeK > 0.01;
+    if (cookieShade.visible) {
+      const uS = unitsPerPx(-9.9);
+      cookieShade.material.opacity = 0.32 * shadeK;
+      cookieShade.position.set((cx + size * 0.05 - vp.w / 2) * uS, -(cy + size * 0.42 - vp.h / 2) * uS, -9.9);
+      cookieShade.scale.set(size * 1.1 * uS, size * 0.3 * uS, 1);
+    }
 
-    // cookies circle the cup in the hero, then step aside on the way down
-    const orbitK = 1 - smooth(0.0, 0.32, p);
-    orbit.forEach((m, i) => {
-      const d = m.userData;
-      const a = d.a + (reduce ? 0 : t * 0.45);
-      const R = 1.32 + i * 0.1;
-      m.position.set(Math.cos(a) * R, d.h + Math.sin(t * 1.1 + i) * 0.06, Math.sin(a) * R * 0.8);
-      m.rotation.set(0.9 + Math.sin(t * d.spin + i) * 0.4, t * d.spin, 0.3 * i);
-      m.visible = false;
+    // chocolate chunks drifting past in the first screen
+    const chipK = 1 - smooth(0.0, 0.3, p);
+    chips.visible = chipK > 0.01 && cookieVis;
+    if (chips.visible) {
+      chipState.forEach((c, i) => {
+        c.y -= c.v * dt; c.r += c.rv * dt;
+        if (c.y < -1.5) { c.y = 2.1; c.x = i % 2 ? 0.95 + Math.random() * 0.95 : -(0.9 + Math.random() * 0.4); }
+        const k = smooth(-1.5, -1.1, c.y) * smooth(2.1, 1.7, c.y) * chipK;
+        chipDummy.position.set(c.x + Math.sin(t * 0.6 + i) * 0.05, c.y, c.z);
+        chipDummy.rotation.set(c.r, c.r * 0.7, i);
+        chipDummy.scale.setScalar(Math.max(0.0001, c.s * k));
+        chipDummy.updateMatrix();
+        chips.setMatrixAt(i, chipDummy.matrix);
+      });
+      chips.instanceMatrix.needsUpdate = true;
+    }
+
+    // the giant words behind the cookie
+    words.items.forEach((it, i) => {
+      const lo = i / BEATS, hi = (i + 1) / BEATS, f = 0.035;
+      let pres = (i === 0 ? 1 : smooth(lo, lo + f, sp)) * (i === BEATS - 1 ? 1 : 1 - smooth(hi - f, hi, sp));
+      if (!live || !storyVis) pres = 0;
+      it.mesh.visible = pres > 0.002;
+      if (!it.mesh.visible) return;
+      const wPx = Math.min(rs.width * 0.92, rs.height * 0.44 * it.aspect);
+      const hPx = wPx / it.aspect;
+      const dir = sp < (lo + hi) / 2 ? 1 : -1; // in from below, out over the top
+      const yPx = rs.top + rs.height * 0.42 + dir * (1 - pres) * hPx * 0.4;
+      const uW = unitsPerPx(-10.5);
+      it.mesh.position.set((rs.left + rs.width / 2 - vp.w / 2) * uW, -(yPx - vp.h / 2) * uW, -10.5);
+      it.mesh.scale.set(wPx * uW, hPx * uW, 1);
+      it.mat.opacity = pres;
     });
-    const sc = sideCookie.children[0];
-    if (sc) {
-      sc.position.set(1.25, -1.0, 0.75);
-      sc.rotation.set(0.55, t * 0.35, -0.2);
-      sc.visible = p > 0.6 && sc.scale.x > 0.01;
-    }
 
-    // the beans hang over the open cup in the hero and leave on the way down
-    const beanK = 1 - smooth(0.0, 0.28, p);
-    beans.visible = beanK > 0.01;
-    if (beans.visible) {
-      beans.scale.setScalar(Math.max(0.001, beanK));
-      bigBeans.forEach((m) => {
-        const d = m.userData;
-        m.position.set(d.x, d.y + (reduce ? 0 : Math.sin(t * 0.9 + d.ph) * 0.08), d.z);
-        m.rotation.set(0.25 + (reduce ? 0 : Math.sin(t * 0.6 + d.ph) * 0.06), d.ry + (reduce ? 0 : Math.sin(t * 0.4 + d.ph) * 0.12), d.rz);
-        m.scale.setScalar(d.s);
-      });
-      const dt = reduce ? 0 : Math.min(0.05, t - (lastT || t));
-      streamState.forEach((b, i) => {
-        b.y -= b.v * dt; b.r += dt * 2.2;
-        if (b.y < 1.05) { b.y = 2.95; b.x = (Math.random() - 0.5) * 0.36; }
-        const k = smooth(1.05, 1.35, b.y) * smooth(2.95, 2.75, b.y); // in at the top, gone into the cup
-        beanDummy.position.set(b.x + Math.sin(b.y * 3 + i) * 0.04, b.y, b.z);
-        beanDummy.rotation.set(b.r, b.r * 0.7, i);
-        beanDummy.scale.setScalar(Math.max(0.001, b.s * k));
-        beanDummy.updateMatrix();
-        stream.setMatrixAt(i, beanDummy.matrix);
-      });
-      stream.instanceMatrix.needsUpdate = true;
-    }
+    // ── the cup ──
+    cupRig.visible = builderVis;
+    if (builderVis) {
+      if (!cupArrive.done) { cupArrive.done = true; gsap.to(cupArrive, { k: 1, duration: 1.3, ease: 'elastic.out(1, 0.7)' }); }
+      const bx = rb.left + rb.width / 2, by = rb.top + rb.height * 0.55;
+      const bSize = Math.min(rb.height * 0.5, rb.width * 0.56);
+      cupRig.position.set((bx - vp.w / 2) * u0, -(by - vp.h / 2) * u0 + (reduce ? 0 : Math.sin(t * 1.3) * 0.05) * bSize * u0 * 0.06, 0);
+      cupRig.scale.setScalar(Math.max(0.0001, (bSize * u0) / 3.05) * Math.max(0.001, cupArrive.k));
+      cupTilt.rotation.x = tiltState.x + (reduce ? 0 : pointer.sy * 0.25);
+      cupTilt.rotation.z = reduce ? 0 : -pointer.sx * 0.12;
+      if (!(drag.on && drag.target === 'cup')) cupTurn.rotation.y += reduce ? 0 : 0.0045;
+      sideHolder.position.set(1.25, -1.0, 0.75);
+      sideHolder.rotation.set(0.55, t * 0.35, -0.2);
+      const uS = unitsPerPx(-9.9);
+      cupShade.visible = mode === 'overlay';
+      cupShade.material.opacity = 0.26;
+      cupShade.position.set((bx + bSize * 0.08 - vp.w / 2) * uS, -(by + bSize * 0.44 - vp.h / 2) * uS, -9.9);
+      cupShade.scale.set(bSize * 1.05 * uS, bSize * 0.32 * uS, 1);
+      steam.mat.uniforms.uTime.value = t;
+      steam.mat.uniforms.uAlpha.value = steamState.a * (reduce ? 0.6 : 1);
+      if (vessels.glass.ice && current === 'glass' && !reduce) vessels.glass.ice.children.forEach((c) => { c.rotation.y += 0.003; c.position.x += Math.sin(t + c.userData.phase) * 0.0006; });
+    } else cupShade.visible = false;
     const cc = vessels['cold-cup'];
-    cc.lidMesh.visible = p > 0.5;
-    cc.strawMesh.visible = p > 0.5;
+    if (cc.lidMesh) cc.lidMesh.visible = true;
+    if (cc.strawMesh) cc.strawMesh.visible = true;
 
-    steam.mat.uniforms.uTime.value = t;
-    steam.mat.uniforms.uAlpha.value = steamState.a * (reduce ? 0.6 : 1);
-    if (vessels.glass.ice && current === 'glass' && !reduce) {
-      vessels.glass.ice.children.forEach((c) => { c.rotation.y += 0.003; c.position.x += Math.sin(t + c.userData.phase) * 0.0006; });
-    }
-
-    renderer.setScissorTest(false);
     renderer.setClearColor(none, 0);
     renderer.clear(true, true, true);
-    if ((heroVis || builderVis || cupVis || panelVis) && !(mode === 'inset' && cookieVis)) renderer.render(scene, camera);
-
-    // the Cookie Club frame: a brown field with cookies falling through it
-    if (cookieVis) {
-      const x = Math.max(0, rc.left), y = Math.max(0, vp.h - rc.bottom);
-      const w = Math.min(vp.w, rc.right) - x, h = Math.min(vp.h, vp.h - rc.top) - y;
-      if (w > 0 && h > 0) {
-        renderer.setScissorTest(true);
-        renderer.setScissor(x, y, w, h);
-        renderer.clearDepth();
-        if (!cookieBackdrop) cookieBackdrop = backdrop('#' + brown.getHexString(), 40, cookieScene);
-        place(cookieBackdrop, rc, -10);
-        cookieBackdrop.visible = mode === 'overlay';
-        const u = unitsPerPx(0);
-        const W = rc.width * u, Hh = rc.height * u;
-        const ccx = (rc.left + rc.width / 2 - vp.w / 2) * u, ccy = -(rc.top + rc.height / 2 - vp.h / 2) * u;
-        const cs = Math.min(W, Hh) * 0.2;
-        const dt = reduce ? 0 : Math.min(0.05, t - (lastT || t));
-        const cs2 = Math.min(W, Hh) * 0.2;
-        showerState.forEach((c, i) => {
-          c.ry += c.vr * dt;
-          const m = shower.children[i];
-          const drift = reduce ? 0 : Math.sin(t * 0.8 + c.ph) * 0.03;
-          m.position.set(ccx + c.x * W * 0.36, ccy + (c.y * 0.36 + drift) * Hh, (i === 0 ? 1 : 0) * cs2);
-          m.rotation.set(c.rx + (reduce ? 0 : Math.sin(t * 0.6 + c.ph) * 0.12), c.ry, reduce ? 0 : 0.15 * Math.sin(t * 0.5 + c.ph));
-          m.scale.setScalar(cs2 * c.s);
-        });
-        renderer.render(cookieScene, camera);
-        renderer.setScissorTest(false);
-        renderer.setClearColor(none, 0);
-      }
-    }
-    lastT = t;
+    renderer.render(scene, camera);
 
     if (!ready) {
       ready = true;
@@ -601,11 +614,17 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       host.appendChild(canvas);
     }
   };
-  let lastT = 0;
-  const arrive = { k: reduce ? 1 : 0.001 };
-  // compile the shaders first (in parallel where the browser can), so the first frames don't stall the page
+
+  // compile the shaders first (in parallel where the browser can), so the first frames don't stall
   const compile = (sc) => (renderer.compileAsync ? renderer.compileAsync(sc, camera) : Promise.resolve(renderer.compile(sc, camera)));
-  Promise.all([compile(scene), compile(cookieScene)]).catch(() => {}).finally(() => gsap.ticker.add(tick));
+  // make sure every look of the cookie is compiled, not only the one on screen
+  Object.values(tops).forEach((tp) => { tp.visible = true; });
+  cookie.setBreak(0.5); box.group.visible = true;
+  compile(scene).catch(() => {}).finally(() => {
+    Object.values(tops).forEach((tp) => { tp.visible = false; });
+    cookie.setBreak(0); box.group.visible = false;
+    gsap.ticker.add(tick);
+  });
 
   return { renderer, scene };
 }

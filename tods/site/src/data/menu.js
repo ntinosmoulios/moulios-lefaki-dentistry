@@ -7,6 +7,25 @@
 
 export const CATEGORIES = [
   {
+    id: 'cookies', name: 'Cookie Club', nameEn: 'Cookie Club',
+    photo: { src: './images/cookies.webp', alt: 'Η βιτρίνα με cookies, brookies, cake bombs και cinnamon rolls', altEn: 'The counter with cookies, brookies, cake bombs and cinnamon rolls', w: 1179, h: 600, pos: '45% 70%' },
+    items: [
+      ['Σοκολάτα & φουντούκι', 'soft cookie με λιωμένη σοκολάτα', '3,00', 'Chocolate & hazelnut', 'soft cookie with melted chocolate'],
+      ['Lotus', 'κρέμα μπισκότου, τρίμμα, μπισκότο Lotus', '3,50', '', 'biscuit cream, crumble, a Lotus biscuit'],
+      ['Red velvet', 'κρέμα τυριού, κόκκινο τρίμμα', '3,50', '', 'cream cheese frosting, red crumble'],
+      ['Tiramisu', 'κρέμα και κακάο', '3,50', '', 'cream and cocoa'],
+      ['Happy hippo', '', '3,50', '', ''],
+      ['Strawberry Oreo', '', '3,50', '', ''],
+      ['Salted caramel', 'με πατατάκια Lay’s', '3,50', '', 'with Lay’s crisps'],
+      ['Κρέμα & μαρμελάδα', '', '3,00', 'Cream & jam', ''],
+      ['Cookie με παγωτό', '', '4,50', 'Cookie with ice cream', ''],
+      ['Brookie', 'μισό brownie, μισό cookie', '3,20', '', 'half brownie, half cookie'],
+      ['Cake bomb', '', '3,50', '', ''],
+      ['Cinnamon roll', 'με γλάσο', '3,50', '', 'with icing'],
+      ['Cookie box', 'έξι cookies στο κουτί του Cookie Club', '16,00', '', 'six cookies in a Cookie Club box']
+    ]
+  },
+  {
     id: 'kafes', name: 'Καφές', nameEn: 'Coffee',
     photo: { src: './images/terrace.webp', alt: 'Ο πάγκος του Tod’s στο βάθος της αυλής', altEn: 'The Tod’s counter at the back of the yard', w: 1179, h: 1200, pos: '62% 42%' },
     items: [
@@ -52,18 +71,6 @@ export const CATEGORIES = [
       ['Φρέσκος χυμός πορτοκάλι', '', '3,50', 'Fresh orange juice', ''],
       ['Ανάμεικτος χυμός', 'φρούτα εποχής', '4,00', 'Mixed juice', 'seasonal fruit'],
       ['Milkshake', 'βανίλια, σοκολάτα ή φράουλα', '4,50', '', 'vanilla, chocolate or strawberry']
-    ]
-  },
-  {
-    id: 'cookies', name: 'Cookie Club', nameEn: 'Cookie Club',
-    photo: { src: './images/cookies.webp', alt: 'Η βιτρίνα με cookies, brookies, cake bombs και cinnamon rolls', altEn: 'The counter with cookies, brookies, cake bombs and cinnamon rolls', w: 1179, h: 600, pos: '45% 70%' },
-    items: [
-      ['Cookie', 'σοκολάτα & φουντούκι, κρέμα & μαρμελάδα, σοκολατένιο αυγό', '3,00', '', 'chocolate & hazelnut, cream & jam, chocolate egg'],
-      ['Brookie', 'μισό brownie, μισό cookie', '3,20', '', 'half brownie, half cookie'],
-      ['Cake bomb', '', '3,50', '', ''],
-      ['Cinnamon roll', 'με γλάσο', '3,50', '', 'with icing'],
-      ['Cupcake', '', '3,00', '', ''],
-      ['Cookie box', 'έξι cookies σε κουτί δώρου', '16,00', '', 'six cookies in a gift box']
     ]
   },
   {
