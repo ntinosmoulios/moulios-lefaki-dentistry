@@ -63,7 +63,11 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const small = matchMedia('(max-width: 900px)').matches;
   const startsInset = matchMedia('(max-width: 900px), (pointer: coarse)').matches || reduce;
   const lowPower = small || startsInset || (navigator.hardwareConcurrency || 8) <= 4;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowPower ? 1.6 : 2));
+  // the sharpest picture the screen can show, lowered step by step if frames start arriving late
+  const maxDpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1.6 : 2);
+  const minDpr = Math.min(1, maxDpr);
+  let dpr = maxDpr;
+  renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -131,10 +135,11 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   const radiusOf = (el) => parseFloat(getComputedStyle(el).borderTopLeftRadius) || 40;
   const panels = [...document.querySelectorAll('[data-gl-panel]')].map((el) => {
     const hex = el.classList.contains('panel--rose') ? colour('--pink', '#ffb3cd') : colour('--pink-pale', '#ffe6ef');
-    const m = backdrop(hex, radiusOf(el));
+    const radius = radiusOf(el);
+    const m = backdrop(hex, radius);
     m.position.z = -11;
     m.renderOrder = -2;
-    return { el, m };
+    return { el, m, radius, r: null };
   });
   const shade = () => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: tex.shade, transparent: true, depthWrite: false, opacity: 0, toneMapped: false }));
@@ -371,8 +376,19 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', () => { resize(); panels.forEach((pn) => { pn.radius = radiusOf(pn.el); }); });
   resize();
+  // frame pacing: count late and early frames, step the resolution down or back up (rarely)
+  const pace = { slow: 0, fast: 0, last: 0, prev: 0 };
+  const adapt = (t) => {
+    const ms = (t - (pace.prev || t)) * 1000;
+    pace.prev = t;
+    if (!(ms > 0 && ms < 250)) return;
+    if (ms > 24) { pace.slow++; pace.fast = 0; } else if (ms < 13) { pace.fast++; pace.slow = Math.max(0, pace.slow - 1); } else { pace.slow = Math.max(0, pace.slow - 1); pace.fast = Math.max(0, pace.fast - 1); }
+    const step = (to) => { dpr = to; renderer.setPixelRatio(dpr); resize(); pace.last = t; pace.slow = 0; pace.fast = 0; };
+    if (pace.slow > 40 && dpr > minDpr && t - pace.last > 2) step(Math.max(minDpr, Math.round((dpr - 0.25) * 100) / 100));
+    else if (pace.fast > 300 && dpr < maxDpr && t - pace.last > 5) step(Math.min(maxDpr, Math.round((dpr + 0.25) * 100) / 100));
+  };
 
   const shown = (el) => {
     if (!el) return 0;
@@ -454,7 +470,8 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     if (reduce) p = p < 0.5 ? 0 : 1;
     const heroVis = visible(rh), storyVis = visible(rs), builderVis = visible(rb);
     const cookieVis = mode === 'inset' ? (heroVis || storyVis) : (p <= 0 && heroVis) || (p >= 1 && storyVis) || (p > 0 && p < 1);
-    const panelVis = mode === 'overlay' && panels.some((pn) => visible(pn.el.getBoundingClientRect()));
+    let panelVis = false;
+    for (const pn of panels) { pn.r = mode === 'overlay' ? pn.el.getBoundingClientRect() : null; if (pn.r && visible(pn.r)) panelVis = true; }
     if (!cookieVis && !builderVis && !panelVis) {
       if (!idleCleared) { renderer.setClearColor(none, 0); renderer.clear(); idleCleared = true; }
       return;
@@ -465,10 +482,9 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     frame.visible = builderVis && mode === 'overlay';
     if (frame.visible) place(frame, rb, -10);
     for (const pn of panels) {
-      if (mode !== 'overlay') { pn.m.visible = false; continue; }
-      const r = pn.el.getBoundingClientRect();
-      pn.m.visible = visible(r);
-      if (pn.m.visible) { place(pn.m, r, -11); pn.m.material.uniforms.uRadius.value = radiusOf(pn.el); }
+      if (!pn.r) { pn.m.visible = false; continue; }
+      pn.m.visible = visible(pn.r);
+      if (pn.m.visible) { place(pn.m, pn.r, -11); pn.m.material.uniforms.uRadius.value = pn.radius; }
     }
 
     // ── the story: how far through, and which beat ──
@@ -600,6 +616,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     renderer.setClearColor(none, 0);
     renderer.clear(true, true, true);
     renderer.render(scene, camera);
+    if (!reduce) adapt(t);
 
     if (!ready) {
       ready = true;

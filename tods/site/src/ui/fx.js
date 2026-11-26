@@ -23,11 +23,12 @@ export function initFx({ gsap, reduce }) {
 
   if (reduce) return;
 
-  // ── the giant word behind the cup drifts up slower than the page ──
-  const word = document.querySelector('.hero__word');
-  if (word) {
-    gsap.fromTo(word.children, { yPercent: 45, y: 0, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.1, ease: 'back.out(1.6)', stagger: 0.07, delay: 0.1 });
-    gsap.fromTo(word, { '--drift': '0vh' }, { '--drift': '-14vh', ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.4 } });
+  // ── the giant word behind the cookie pops up, then drifts up slower than the page ──
+  // (a transform on its own layer: an animated CSS variable would restyle every letter each frame)
+  const drift = document.querySelector('.hero__drift');
+  if (drift) {
+    gsap.fromTo(drift.children, { yPercent: 45, y: 0, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 1.1, ease: 'back.out(1.6)', stagger: 0.07, delay: 0.1 });
+    gsap.fromTo(drift, { y: 0 }, { y: () => -0.14 * window.innerHeight, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.4, invalidateOnRefresh: true } });
   }
 
   // ── section titles float in, letter by letter ──

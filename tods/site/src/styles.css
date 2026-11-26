@@ -84,7 +84,7 @@ main > *:not(.hero), .foot { position: relative; z-index: 1; }
   min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px;
   font-family: var(--font); font-size: var(--fs-s); font-weight: 800; line-height: 1; letter-spacing: -0.005em;
   text-decoration: none; cursor: pointer; white-space: nowrap;
-  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
 }
 .pill--big { min-height: 60px; padding: 0 32px; font-size: var(--fs-b); }
 .pill--choc { background: var(--choc); color: var(--white); }
@@ -146,11 +146,12 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
   padding: 104px var(--margin) 76px;
 }
 .hero__word {
-  position: absolute; z-index: -1; left: 50%; top: 46%; transform: translate(-50%, calc(-50% + var(--drift, 0px) + var(--rise, 0px)));
+  position: absolute; z-index: -1; left: 50%; top: 46%; transform: translate(-50%, -50%);
   font-weight: 900; font-size: min(30vw, 34rem); line-height: 0.8; letter-spacing: -0.07em; white-space: nowrap;
   color: var(--pink-pale); pointer-events: none; user-select: none;
 }
 .hero__word span { display: inline-block; }
+.hero__drift { display: inline-block; }
 .hero__stage { position: absolute; z-index: 1; left: 63%; transform: translateX(-50%); top: 76px; bottom: 0; width: min(54vw, 820px); }
 .hero__copy { grid-column: 1 / span 6; grid-row: 3; position: relative; z-index: 2; }
 .hero__title { font-size: var(--fs-h1); }
@@ -158,8 +159,9 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
 .hero__lead { margin-top: 22px; font-size: var(--fs-lead); line-height: 1.45; max-width: 30ch; color: var(--ink); }
 .hero__actions { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; }
 .hero__badge { grid-column: 10 / span 3; grid-row: 3; justify-self: end; align-self: end; position: relative; z-index: 2; text-align: center; }
-.badge { width: clamp(120px, 11vw, 176px); height: auto; }
-.badge__ring { transform-box: view-box; transform-origin: 100px 100px; animation: spin 24s linear infinite; }
+.badge { display: block; width: clamp(120px, 11vw, 176px); height: auto; }
+.badge--ring { animation: spin 24s linear infinite; }
+.badge--core { position: absolute; left: 0; top: 0; }
 .badge__bg { fill: var(--navy); }
 .badge__text { fill: var(--pink); font-family: var(--font); font-weight: 900; font-size: 14.5px; letter-spacing: 1.4px; }
 .badge__core { fill: #fff1e6; }
@@ -196,9 +198,12 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
 .chips input:focus-visible + span { outline: 3px solid var(--pink-strong); outline-offset: 3px; }
 .chips input:disabled + span { opacity: 0.35; cursor: not-allowed; }
 .check { display: flex; align-items: center; cursor: pointer; font-size: var(--fs-b); font-weight: 800; position: relative; }
-.check span::before { content: ''; display: inline-block; vertical-align: -8px; width: 28px; height: 28px; margin-right: 12px; border-radius: 50%; background: var(--white); border: 0 solid var(--choc); transition: border-width 0.3s var(--spring), background-color 0.25s; }
+.check span { position: relative; padding-left: 40px; }
+.check span::before { content: ''; position: absolute; left: 0; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: var(--white); transition: background-color 0.25s var(--ease-out); }
+.check span::after { content: ''; position: absolute; left: 7px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--choc); transform: scale(0); transition: transform 0.35s var(--spring); }
 .check:hover span::before { background: var(--pink); }
-.check input:checked + span::before { background: var(--pink-strong); border-width: 8px; }
+.check input:checked + span::before { background: var(--pink-strong); }
+.check input:checked + span::after { transform: scale(1); }
 .check input:focus-visible + span { outline: 3px solid var(--pink-strong); outline-offset: 4px; border-radius: 10px; }
 
 .ticket { grid-column: 1 / span 5; grid-row: 3; margin-top: 40px; padding: 30px; background: var(--white); border-radius: 32px; }
@@ -225,6 +230,9 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
 .day__panel:hover img { transform: scale(1); }
 .day__label { position: absolute; z-index: 2; left: 18px; bottom: 18px; margin: 0; padding: 12px 18px; border-radius: 999px; background: var(--white); color: var(--choc); font-weight: 900; font-size: var(--fs-b); line-height: 1.1; white-space: nowrap; }
 .day__band:not(.is-scrubbed) .day__panel { transition: flex-grow 0.5s var(--ease-out); }
+.day__band.is-scrubbed { position: relative; overflow: hidden; } /* the full-width panels are trimmed inside it, so nothing reaches past the page */
+.day__band.is-scrubbed .day__panel { position: absolute; top: 0; left: 0; height: 100%; flex: none; will-change: transform, clip-path; }
+.day__band.is-scrubbed .day__panel img { transition: none; will-change: transform; }
 @media (hover: hover) and (min-width: 901px) { .day__band:not(.is-scrubbed) .day__panel:hover { flex-grow: 6; } }
 
 /* ───────── menu ───────── */
@@ -367,7 +375,7 @@ html.gl-ready .story.is-live .story__word { visibility: hidden; }
 /* ───────── motion: initial states (only while the script runs) ───────── */
 html.js:not(.reduce):not(.no-motion) [data-reveal] { opacity: 0; transform: translateY(26px); }
 html.js:not(.reduce):not(.no-motion) [data-split] .line > span { display: inline-block; transform: translateY(110%); }
-html.js:not(.reduce):not(.no-motion) .hero__word span { opacity: 0; transform: translateY(45%); }
+html.js:not(.reduce):not(.no-motion) .hero__drift > span { opacity: 0; transform: translateY(45%); }
 [data-split] .line { overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
 
 /* ───────── tablet ───────── */
@@ -381,7 +389,7 @@ html.js:not(.reduce):not(.no-motion) .hero__word span { opacity: 0; transform: t
 /* ───────── phones & small tablets ───────── */
 @media (max-width: 900px) {
   .hero { display: flex; flex-direction: column; padding-top: 92px; min-height: 0; }
-  .hero__word { position: relative; left: auto; top: auto; transform: translateY(calc(var(--drift, 0px) + var(--rise, 0px))); order: 2; font-size: 33vw; text-align: center; margin: 18px 0 0; }
+  .hero__word { position: relative; left: auto; top: auto; transform: none; order: 2; font-size: 33vw; text-align: center; margin: 18px 0 0; }
   .hero__stage { order: 3; position: relative; left: auto; transform: none; top: auto; bottom: auto; width: auto; height: 58svh; margin: -26vw calc(-1 * var(--margin)) 0; }
   .hero__copy { order: 4; margin-top: 4px; }
   .hero__badge { display: none; }
@@ -453,5 +461,5 @@ html.js:not(.reduce):not(.no-motion) .hero__word span { opacity: 0; transform: t
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
-  .badge__ring { animation: none; }
+  .badge--ring { animation: none; }
 }

@@ -14,13 +14,16 @@ import { initTicker } from './ui/ticker.js';
 import { initStory } from './ui/story.js';
 
 gsap.registerPlugin(ScrollTrigger);
+// a phone's address bar sliding in and out must not re-measure the page mid-scroll
+ScrollTrigger.config({ ignoreMobileResize: true });
 const root = document.documentElement;
 const reduce = root.classList.contains('reduce') || root.classList.contains('no-motion');
 
 // smooth scrolling, driven by the same clock as every animation and the 3D
 let lenis = null;
 if (!reduce) {
-  lenis = new Lenis({ lerp: 0.095, smoothWheel: true, wheelMultiplier: 0.95, touchMultiplier: 1.4 });
+  // the setup the Lenis docs give for GSAP: Lenis on GSAP's clock, ScrollTrigger told on every scroll
+  lenis = new Lenis({ lerp: 0.1, smoothWheel: true, wheelMultiplier: 0.95, autoRaf: false, stopInertiaOnNavigate: true });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((time) => lenis.raf(time * 1000));
   gsap.ticker.lagSmoothing(0);
@@ -41,11 +44,13 @@ document.addEventListener('click', (e) => {
 const i18n = initI18n();
 const builder = initBuilder(i18n);
 initMenu({ gsap, reduce, i18n });
+// scroll triggers are made in page order (story, then the pinned band, then what follows it), as
+// GSAP recommends, so each one is measured with the pinning above it already in place
+initStory({ gsap, ScrollTrigger, reduce, scrollTo: (y) => (lenis ? lenis.scrollTo(y, { duration: 1.2, easing: (t) => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: y })) });
 initDay({ gsap, ScrollTrigger, reduce });
 initFx({ gsap, reduce });
 initReveals({ gsap, ScrollTrigger, reduce });
 initTicker({ gsap, reduce });
-initStory({ gsap, ScrollTrigger, reduce, scrollTo: (y) => (lenis ? lenis.scrollTo(y, { duration: 1.2, easing: (t) => 1 - Math.pow(1 - t, 4) }) : window.scrollTo({ top: y })) });
 initNav();
 initClock(i18n);
 i18n.onChange(() => ScrollTrigger.refresh());

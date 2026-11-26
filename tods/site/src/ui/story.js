@@ -31,13 +31,10 @@ export function initStory({ gsap, ScrollTrigger, reduce, scrollTo }) {
       start: 'top top',
       end: 'bottom bottom',
       invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        root.style.setProperty('--p', self.progress.toFixed(4));
-        setBeat(Math.min(beats - 1, Math.floor(self.progress * beats)));
-      }
+      onUpdate: (self) => setBeat(Math.min(beats - 1, Math.floor(self.progress * beats)))
     });
     ScrollTrigger.refresh();
-    return () => { st.kill(); root.classList.remove('is-live'); root.style.removeProperty('--hold'); root.style.removeProperty('--p'); };
+    return () => { st.kill(); root.classList.remove('is-live'); root.style.removeProperty('--hold'); };
   });
   mm.add('(prefers-reduced-motion: reduce)', () => { root.classList.add('is-rest'); return () => root.classList.remove('is-rest'); });
 

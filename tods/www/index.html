@@ -38,9 +38,9 @@
     "sameAs": ["https://www.instagram.com/todscoffee.spot/", "https://www.facebook.com/TODScafe.bistro/"]
   }
   </script>
-  <script type="module" crossorigin src="./assets/index-Dgcg44Po.js"></script>
+  <script type="module" crossorigin src="./assets/index-CF0BE1r8.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/motion-_lFhBMJG.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-DcMn2P01.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-BR6sNqvE.css">
 </head>
 <body>
   <a class="skip" href="#main" data-en="Skip to content">Μετάβαση στο περιεχόμενο</a>
@@ -68,7 +68,7 @@
 
     <!-- ───────── ΠΡΩΤΗ ΟΘΟΝΗ: το cookie ───────── -->
     <section class="hero" id="top" aria-labelledby="hero-title">
-      <p class="hero__word" aria-hidden="true"><span>T</span><span>O</span><span>D</span><span>'</span><span>S</span></p>
+      <p class="hero__word" aria-hidden="true"><span class="hero__drift"><span>T</span><span>O</span><span>D</span><span>'</span><span>S</span></span></p>
 
       <div class="hero__stage stage stage--clear" data-gl="hero" role="img" aria-label="Ένα ζεστό cookie του Tod's με κομμάτια σοκολάτας, σε 3D" data-en-aria="A warm Tod's cookie with chocolate chunks, in 3D">
         <img class="stage__fallback" src="./images/cookie-fallback.webp" width="900" height="700" alt="">
@@ -87,14 +87,16 @@
       </div>
 
       <div class="hero__badge" aria-hidden="true">
-        <svg viewBox="0 0 200 200" class="badge">
+        <svg viewBox="0 0 200 200" class="badge badge--ring">
+          <defs><path id="badge-circle" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+          <circle cx="100" cy="100" r="98" class="badge__bg"/>
+          <text class="badge__text"><textPath href="#badge-circle">TODS • COOKIE CLUB • SOFT COOKIES •</textPath></text>
+        </svg>
+        <svg viewBox="0 0 200 200" class="badge badge--core">
           <defs>
-            <path id="badge-circle" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/>
             <clipPath id="badge-disc"><circle cx="100" cy="100" r="40"/></clipPath>
             <mask id="badge-bite"><rect width="200" height="200" fill="#fff"/><circle cx="131" cy="72" r="16" fill="#000"/></mask>
           </defs>
-          <circle cx="100" cy="100" r="98" class="badge__bg"/>
-          <g class="badge__ring"><text class="badge__text"><textPath href="#badge-circle">TODS • COOKIE CLUB • SOFT COOKIES •</textPath></text></g>
           <g mask="url(#badge-bite)">
             <circle cx="100" cy="100" r="40" class="badge__core"/>
             <g clip-path="url(#badge-disc)">
@@ -165,27 +167,27 @@
       </div>
       <ul class="flavours__grid">
         <li class="flavour flavour--wide" data-reveal>
-          <img src="./images/cookie-boxes.webp" width="1100" height="849" alt="Red velvet και tiramisu cookies πάνω στα ροζ κουτιά του Tod's Cookie Club" data-en-alt="Red velvet and tiramisu cookies on the pink Tod's Cookie Club boxes" loading="lazy">
+          <img src="./images/cookie-boxes.webp" width="1100" height="849" alt="Red velvet και tiramisu cookies πάνω στα ροζ κουτιά του Tod's Cookie Club" data-en-alt="Red velvet and tiramisu cookies on the pink Tod's Cookie Club boxes" loading="lazy" decoding="async">
           <p class="flavour__name" data-en="The new Cookie Club boxes">Τα νέα κουτιά του Cookie Club</p>
         </li>
         <li class="flavour" data-reveal>
-          <img src="./images/cookie-lotus.webp" width="1100" height="1095" alt="Soft cookie Lotus με κρέμα μπισκότου, τρίμμα και ένα μπισκότο" data-en-alt="Soft Lotus cookie with biscuit cream, crumble and a biscuit" loading="lazy">
+          <img src="./images/cookie-lotus.webp" width="1100" height="1095" alt="Soft cookie Lotus με κρέμα μπισκότου, τρίμμα και ένα μπισκότο" data-en-alt="Soft Lotus cookie with biscuit cream, crumble and a biscuit" loading="lazy" decoding="async">
           <p class="flavour__name">Lotus</p>
         </li>
         <li class="flavour flavour--tall" data-reveal>
-          <img src="./images/cookie-icecream.webp" width="1100" height="1429" alt="Cookie με παγωτό, σοκολάτα και τρίμμα μπισκότου σε κουτί για πακέτο" data-en-alt="Cookie with ice cream, chocolate and biscuit crumble in a take-away box" loading="lazy">
+          <img src="./images/cookie-icecream.webp" width="1100" height="1429" alt="Cookie με παγωτό, σοκολάτα και τρίμμα μπισκότου σε κουτί για πακέτο" data-en-alt="Cookie with ice cream, chocolate and biscuit crumble in a take-away box" loading="lazy" decoding="async">
           <p class="flavour__name" data-en="Cookie &amp; ice cream">Cookie με παγωτό</p>
         </li>
         <li class="flavour" data-reveal>
-          <img src="./images/cookie-hippo.webp" width="1100" height="1165" alt="Cookie με κρέμα καραμέλας και Happy Hippo, σε κουτί" data-en-alt="Cookie with caramel cream and a Happy Hippo, in a box" loading="lazy">
+          <img src="./images/cookie-hippo.webp" width="1100" height="1165" alt="Cookie με κρέμα καραμέλας και Happy Hippo, σε κουτί" data-en-alt="Cookie with caramel cream and a Happy Hippo, in a box" loading="lazy" decoding="async">
           <p class="flavour__name">Happy hippo</p>
         </li>
         <li class="flavour" data-reveal>
-          <img src="./images/cookie-oreo.webp" width="1100" height="975" alt="Cookies με Oreo και σοκολάτα, και cookies με μαρμελάδα και μπισκότο" data-en-alt="Cookies with Oreo and chocolate, and cookies with jam and biscuit" loading="lazy">
+          <img src="./images/cookie-oreo.webp" width="1100" height="975" alt="Cookies με Oreo και σοκολάτα, και cookies με μαρμελάδα και μπισκότο" data-en-alt="Cookies with Oreo and chocolate, and cookies with jam and biscuit" loading="lazy" decoding="async">
           <p class="flavour__name" data-en="Oreo &amp; jam">Oreo &amp; μαρμελάδα</p>
         </li>
         <li class="flavour" data-reveal>
-          <img src="./images/cookie-bars.webp" width="1100" height="966" alt="Cookies με κρέμα, μπάρες σοκολάτας, Oreo και καραμέλα στη βιτρίνα" data-en-alt="Cookies with cream, chocolate bars, Oreo and caramel on the counter" loading="lazy">
+          <img src="./images/cookie-bars.webp" width="1100" height="966" alt="Cookies με κρέμα, μπάρες σοκολάτας, Oreo και καραμέλα στη βιτρίνα" data-en-alt="Cookies with cream, chocolate bars, Oreo and caramel on the counter" loading="lazy" decoding="async">
           <p class="flavour__name" data-en="Bueno &amp; Oreo">Bueno &amp; Oreo</p>
         </li>
       </ul>
@@ -266,19 +268,19 @@
         </div>
         <div class="day__band">
           <figure class="day__panel" data-grow="5">
-            <img src="./images/freddo-cups.webp" width="1100" height="1095" alt="Freddo για πακέτο με το αυτοκόλλητο του Tod's" data-en-alt="Freddo to go with the Tod's sticker" loading="lazy">
+            <img src="./images/freddo-cups.webp" width="1100" height="1095" alt="Freddo για πακέτο με το αυτοκόλλητο του Tod's" data-en-alt="Freddo to go with the Tod's sticker" loading="lazy" decoding="async">
             <figcaption class="day__label" data-en="Freddo to go">Freddo για πακέτο</figcaption>
           </figure>
           <figure class="day__panel" data-grow="2">
-            <img src="./images/bubble-tea.webp" width="1150" height="1179" alt="Bubble tea στο ξύλινο τραπέζι της αυλής" data-en-alt="Bubble tea on the wooden table in the yard" loading="lazy">
+            <img src="./images/bubble-tea.webp" width="1150" height="1179" alt="Bubble tea στο ξύλινο τραπέζι της αυλής" data-en-alt="Bubble tea on the wooden table in the yard" loading="lazy" decoding="async">
             <figcaption class="day__label" data-en="Bubble tea in the yard">Bubble tea στην αυλή</figcaption>
           </figure>
           <figure class="day__panel" data-grow="3">
-            <img src="./images/cookies.webp" width="1179" height="600" alt="Cookies, brookies και cinnamon rolls στη βιτρίνα" data-en-alt="Cookies, brookies and cinnamon rolls on the counter" loading="lazy">
+            <img src="./images/cookies.webp" width="1179" height="600" alt="Cookies, brookies και cinnamon rolls στη βιτρίνα" data-en-alt="Cookies, brookies and cinnamon rolls on the counter" loading="lazy" decoding="async">
             <figcaption class="day__label" data-en="Cookies on the counter">Cookies στη βιτρίνα</figcaption>
           </figure>
           <figure class="day__panel" data-grow="2">
-            <img src="./images/terrace.webp" width="1179" height="1200" alt="Η αυλή του Tod's γεμάτη κόσμο" data-en-alt="The Tod's yard full of people" loading="lazy">
+            <img src="./images/terrace.webp" width="1179" height="1200" alt="Η αυλή του Tod's γεμάτη κόσμο" data-en-alt="The Tod's yard full of people" loading="lazy" decoding="async">
             <figcaption class="day__label" data-en="The yard fills up">Η αυλή γεμίζει</figcaption>
           </figure>
         </div>
@@ -406,7 +408,7 @@
       </ol>
       <figure class="rules__photo" data-reveal>
         <div class="polaroid" data-tilt>
-          <img src="./images/rules-board.webp" width="560" height="720" alt="Ο μαυροπίνακας House rules πάνω από τη βιτρίνα με τα cookies" data-en-alt="The House rules chalkboard above the cookie counter" loading="lazy">
+          <img src="./images/rules-board.webp" width="560" height="720" alt="Ο μαυροπίνακας House rules πάνω από τη βιτρίνα με τα cookies" data-en-alt="The House rules chalkboard above the cookie counter" loading="lazy" decoding="async">
           <figcaption data-en="The board at Tod's">Ο πίνακας στο Tod's</figcaption>
         </div>
       </figure>
@@ -416,7 +418,7 @@
     <section class="insta panel panel--choc" aria-labelledby="insta-title">
       <figure class="insta__photo" data-reveal>
         <div class="polaroid polaroid--tilt" data-tilt>
-          <img src="./images/freddo-sticker.webp" width="800" height="1077" alt="Freddo cappuccino με το αυτοκόλλητο Tod's Coffee Spot" data-en-alt="Freddo cappuccino with the Tod's Coffee Spot sticker" loading="lazy">
+          <img src="./images/freddo-sticker.webp" width="800" height="1077" alt="Freddo cappuccino με το αυτοκόλλητο Tod's Coffee Spot" data-en-alt="Freddo cappuccino with the Tod's Coffee Spot sticker" loading="lazy" decoding="async">
         </div>
       </figure>
       <div class="insta__text">
