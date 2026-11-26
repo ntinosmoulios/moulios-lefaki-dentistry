@@ -14,7 +14,7 @@ const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 function surface(x, z, seed = 0) {
   const r = Math.hypot(x, z);
   const t = Math.min(1, r / 0.97);
-  let y = 0.3 + 0.26 * (1 - Math.pow(t, 2.0));
+  let y = 0.42 + 0.3 * (1 - Math.pow(t, 2.0));
   y += 0.018 * Math.sin(x * 9 + seed) * Math.sin(z * 8 - seed) + 0.012 * Math.sin(x * 21 + z * 17);
   return y;
 }
@@ -27,10 +27,10 @@ function crack(x, z, seed) {
 
 function doughGeometry(seed) {
   const pts = [new THREE.Vector2(0, 0)];
-  const ring = [[0.84, 0], [0.92, 0.025], [0.97, 0.08], [0.995, 0.15], [0.99, 0.23], [0.97, 0.3]];
+  const ring = [[0.82, 0], [0.91, 0.03], [0.965, 0.1], [0.995, 0.2], [0.995, 0.31], [0.97, 0.42]];
   ring.forEach(([x, y]) => pts.push(new THREE.Vector2(x, y)));
   const N = 28;
-  for (let i = 1; i <= N; i++) { const r = 0.97 * (1 - i / N); pts.push(new THREE.Vector2(Math.max(r, 0.0001), 0.3)); }
+  for (let i = 1; i <= N; i++) { const r = 0.97 * (1 - i / N); pts.push(new THREE.Vector2(Math.max(r, 0.0001), 0.42)); }
   pts[pts.length - 1].x = 0;
   const geo = new THREE.LatheGeometry(pts, 160);
   const pos = geo.attributes.position;
@@ -43,7 +43,7 @@ function doughGeometry(seed) {
     x *= wob; z *= wob;
     const r = Math.hypot(x, z) / wob;
     let k = 0;
-    if (y >= 0.299) {
+    if (y >= 0.419) {
       y = surface(x, z, seed);
       k = crack(x, z, seed) * smooth(0.05, 0.3, r) * (1 - smooth(0.8, 0.95, r));
       y -= 0.05 * k;
@@ -52,7 +52,7 @@ function doughGeometry(seed) {
     }
     pos.setXYZ(i, x, y, z);
     // golden middle, darker baked rim and base, pale dough inside the cracks
-    const bake = smooth(0.6, 1.0, r) * 0.55 + (y < 0.18 ? 0.5 : 0);
+    const bake = smooth(0.6, 1.0, r) * 0.55 + (y < 0.22 ? 0.5 : 0);
     c.copy(gold).lerp(deep, Math.min(1, bake + 0.08 * Math.sin(x * 40) * Math.sin(z * 37)));
     c.lerp(inner, k * 0.85);
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
@@ -84,7 +84,7 @@ function drizzleGeometry(seed) {
         // over the rim: hug the side and drip
         const k = Math.min(1, (r - 0.93) / 0.25);
         x *= 0.97 / r * (1 + 0.04 * k); z *= 0.97 / r * (1 + 0.04 * k);
-        y = 0.3 - 0.24 * k + 0.02;
+        y = 0.42 - 0.32 * k + 0.02;
       }
       p.push(new THREE.Vector3(x, y, z));
     }
@@ -92,14 +92,14 @@ function drizzleGeometry(seed) {
     const on = p.filter((v, i) => Math.hypot(v.x, v.z) < 1.05 || (i > 0 && i < p.length - 1 && Math.random() < 0.3));
     if (on.length < 4) continue;
     const curve = new THREE.CatmullRomCurve3(on);
-    parts.push(new THREE.TubeGeometry(curve, 160, 0.034 + R() * 0.016, 12, false));
+    parts.push(new THREE.TubeGeometry(curve, 160, 0.048 + R() * 0.018, 14, false));
   }
   // a few heavier drops at the rim
   for (let d = 0; d < 5; d++) {
     const a = R() * Math.PI * 2;
-    const drop = new THREE.SphereGeometry(0.045 + R() * 0.02, 16, 12);
+    const drop = new THREE.SphereGeometry(0.06 + R() * 0.025, 16, 12);
     drop.scale(1, 1.5, 1);
-    drop.translate(Math.cos(a) * 1.0, 0.1 + R() * 0.08, Math.sin(a) * 1.0);
+    drop.translate(Math.cos(a) * 1.0, 0.12 + R() * 0.1, Math.sin(a) * 1.0);
     parts.push(drop);
   }
   return mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
@@ -129,10 +129,10 @@ function creamGeometry(seed) {
   const pts = [];
   for (let i = 0; i <= 40; i++) {
     const t = i / 40;
-    const r = 0.52 * (1 - Math.pow(t, 1.6)) + 0.02;
-    pts.push(new THREE.Vector2(r * (1 + 0.06 * Math.sin(t * 30)), t * 0.3));
+    const r = 0.55 * (1 - Math.pow(t, 1.6)) + 0.02;
+    pts.push(new THREE.Vector2(r * (1 + 0.06 * Math.sin(t * 30)), t * 0.4));
   }
-  pts.push(new THREE.Vector2(0, 0.3));
+  pts.push(new THREE.Vector2(0, 0.4));
   const g = new THREE.LatheGeometry(pts, 96);
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
@@ -145,14 +145,14 @@ function creamGeometry(seed) {
   return g;
 }
 function jamGeometry(seed) {
-  const g = new THREE.SphereGeometry(0.3, 48, 32);
+  const g = new THREE.SphereGeometry(0.32, 48, 32);
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
     const n = 1 + 0.12 * Math.sin(x * 14 + seed) * Math.sin(z * 12);
-    pos.setXYZ(i, x * n * 1.15, Math.max(-0.02, y * 0.35), z * n);
+    pos.setXYZ(i, x * n * 1.15, Math.max(-0.02, y * 0.5), z * n);
   }
-  g.translate(0.05, surface(0, 0, seed) + 0.27, 0.02);
+  g.translate(0.05, surface(0, 0, seed) + 0.36, 0.02);
   g.computeVertexNormals();
   return g;
 }
@@ -185,13 +185,13 @@ function geometriesFor(variant) {
   const g = { dough: doughGeometry(seed) };
   if (variant === 0) {
     g.chocolate = drizzleGeometry(seed);
-    g.nut = bitsGeometry(seed, 38, 0.05, 0.62, 0.5);
-    g.chunk = bitsGeometry(seed + 5, 9, 0.075, 0.75, 0.3);
+    g.nut = bitsGeometry(seed, 34, 0.065, 0.62, 0.5);
+    g.chunk = bitsGeometry(seed + 5, 10, 0.1, 0.75, 0.3);
   } else {
     g.cream = creamGeometry(seed);
     g.jam = jamGeometry(seed);
     g.crumble = bitsGeometry(seed + 2, 22, 0.04, 0.3, 0.6);
-    g.crumble.translate(0, 0.25, 0);
+    g.crumble.translate(0, 0.34, 0);
   }
   cache.set(variant, g);
   return g;

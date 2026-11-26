@@ -29,8 +29,13 @@ function band(rBottom, rTop, y0, y1, mat, thetaLength = Math.PI * 2) {
 }
 
 function straw(mat, length, x, z, tilt) {
-  const geo = new THREE.CylinderGeometry(0.068, 0.068, length, 20, 1, false);
-  const m = new THREE.Mesh(geo, mat);
+  const outer = new THREE.CylinderGeometry(0.09, 0.09, length, 28, 1, true);
+  const inner = new THREE.CylinderGeometry(0.066, 0.066, length, 28, 1, true);
+  inner.scale(-1, 1, 1); // faces inwards
+  const ring = new THREE.RingGeometry(0.066, 0.09, 28);
+  ring.rotateX(-Math.PI / 2); ring.translate(0, length / 2, 0);
+  const m = new THREE.Group();
+  m.add(new THREE.Mesh(outer, mat), new THREE.Mesh(inner, mat), new THREE.Mesh(ring, mat));
   m.position.set(x, 0, z);
   m.rotation.z = tilt;
   return m;
@@ -132,16 +137,17 @@ export function buildVessels(mats, tex) {
     const H = 3.0, rb = 0.62, rt = 0.92;
     const rAt = (y) => rb + ((rt - rb) * Math.min(H, Math.max(0, y))) / H;
     const g = new THREE.Group();
-    const body = lathe([[0, 0], [rb - 0.05, 0], [rb, 0.045], [rt, H]], mats.plastic);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(rt + 0.01, 0.03, 10, 96), mats.plastic);
+    const t = 0.05;
+    const body = lathe([[0, 0], [rb - 0.05, 0], [rb, 0.045], [rt, H], [rt - t, H], [rb - t, 0.045 + t], [rb - 0.05, t], [0, t]], mats.plastic);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(rt - 0.005, 0.05, 14, 128), mats.plastic);
     rim.rotation.x = Math.PI / 2; rim.position.y = H;
-    const lid = lathe([[0, H + 0.11], [0.78, H + 0.11], [0.85, H + 0.085], [0.9, H + 0.05], [0.955, H + 0.035], [0.965, H]], mats.plastic);
-    const sticker = band(rAt(0.78) + 0.006, rAt(2.02) + 0.006, 0.78, 2.02, mats.sticker, 1.62);
+    const lid = lathe([[0, H + 0.15], [0.78, H + 0.15], [0.86, H + 0.12], [0.92, H + 0.08], [0.99, H + 0.06], [1.0, H - 0.03], [0.95, H - 0.03], [0.94, H + 0.03], [0.86, H + 0.07], [0.78, H + 0.1], [0, H + 0.1]], mats.plastic);
+    const sticker = band(rAt(0.78) + 0.01, rAt(2.02) + 0.01, 0.78, 2.02, mats.sticker, 1.62);
     const s = straw(mats.straw, 4.4, 0.22, 0.12, -0.11);
     s.position.y = 0.5 + 2.2;
-    const liquid = new Liquid((y) => rAt(y), 0.06, mats);
-    const lidRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.028, 10, 96), mats.plastic);
-    lidRing.rotation.x = Math.PI / 2; lidRing.position.y = H + 0.12;
+    const liquid = new Liquid((y) => rAt(y) - 0.045, 0.06 + 0.05, mats);
+    const lidRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 12, 96), mats.plastic);
+    lidRing.rotation.x = Math.PI / 2; lidRing.position.y = H + 0.16;
     lid.add(lidRing);
     const beads = droplets(rAt, 0.25, 2.55, mats.bead);
     g.add(liquid.group, body, rim, lid, sticker, s, beads);
@@ -153,18 +159,20 @@ export function buildVessels(mats, tex) {
     const H = 2.7, rb = 0.6, rt = 0.86;
     const rAt = (y) => rb + ((rt - rb) * Math.min(H, Math.max(0, y))) / H;
     const g = new THREE.Group();
-    const body = lathe([[0, 0], [rb - 0.04, 0], [rb, 0.035], [rt, H]], mats.paper);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(rt + 0.005, 0.035, 10, 96), mats.paper);
+    const t = 0.04;
+    const body = lathe([[0, 0], [rb - 0.04, 0], [rb, 0.035], [rt, H], [rt - t, H], [rb - t, 0.035 + t], [0, t]], mats.paper);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(rt - 0.01, 0.055, 14, 128), mats.paper);
     rim.rotation.x = Math.PI / 2; rim.position.y = H;
-    const sleeve = band(rAt(0.6) + 0.018, rAt(1.85) + 0.018, 0.6, 1.85, mats.sleeve);
-    const sticker = band(rAt(0.66) + 0.026, rAt(1.79) + 0.026, 0.66, 1.79, mats.sticker, 1.5);
-    const lid = lathe([[0, H + 0.13], [0.34, H + 0.13], [0.42, H + 0.2], [0.74, H + 0.2], [0.82, H + 0.15], [0.9, H + 0.1], [0.92, H + 0.05], [0.9, H - 0.02]], mats.lid);
+    const y0 = 0.6, y1 = 1.85, sw = 0.035;
+    const sleeve = lathe([[rAt(y0) + 0.004, y0], [rAt(y0) + sw, y0 + 0.01], [rAt(y1) + sw, y1 - 0.01], [rAt(y1) + 0.004, y1], [rAt(y0) + 0.004, y0]], mats.sleeve);
+    const sticker = band(rAt(0.66) + sw + 0.008, rAt(1.79) + sw + 0.008, 0.66, 1.79, mats.sticker, 1.5);
+    const lid = lathe([[0, H + 0.17], [0.34, H + 0.17], [0.42, H + 0.26], [0.74, H + 0.26], [0.83, H + 0.19], [0.91, H + 0.13], [0.95, H + 0.06], [0.95, H - 0.06], [0.9, H - 0.06], [0.89, H + 0.04], [0.8, H + 0.13], [0.42, H + 0.19], [0.34, H + 0.11], [0, H + 0.11]], mats.lid);
     const hole = new THREE.Mesh(new THREE.CircleGeometry(0.07, 24), new THREE.MeshBasicMaterial({ color: 0x0d0604 }));
-    hole.scale.set(1.8, 1, 1); hole.rotation.x = -Math.PI / 2; hole.position.set(0, H + 0.205, 0.6);
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.03, 10, 96), mats.lid);
-    lip.rotation.x = Math.PI / 2; lip.position.y = H + 0.2;
+    hole.scale.set(1.8, 1, 1); hole.rotation.x = -Math.PI / 2; hole.position.set(0, H + 0.265, 0.6);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.04, 12, 96), mats.lid);
+    lip.rotation.x = Math.PI / 2; lip.position.y = H + 0.26;
     g.add(body, rim, sleeve, sticker, lid, hole, lip);
-    vessels.paper = { group: g, height: H + 0.2, width: 2 * rt, tilt: 0.14, liquid: null, lid: true, steamY: H + 0.22, steamX: 0 };
+    vessels.paper = { group: g, height: H + 0.26, width: 2 * rt, tilt: 0.14, liquid: null, lid: true, steamY: H + 0.22, steamX: 0 };
   }
 
   // ── tall glass ──
