@@ -13,6 +13,7 @@ import { initFx } from './ui/fx.js';
 import { initTicker } from './ui/ticker.js';
 import { initStory } from './ui/story.js';
 import { initOrdering } from './order/ui.js';
+import { ORDERING_ON } from './order/config.js';
 import { initOpenNow } from './ui/open.js';
 import { initPick } from './ui/pick.js';
 
@@ -85,7 +86,19 @@ initNav();
 initClock(i18n);
 initOpenNow(i18n);
 initPick(i18n);
-initOrdering({ i18n, builder, lenis });
+// online orders only where they reach the shop: with Firebase set up in tods-config.js (or on the
+// test links). Until then the site shows the menu and «Στείλ' το στο Instagram», and no order buttons.
+if (ORDERING_ON) initOrdering({ i18n, builder, lenis });
+else {
+  root.classList.add('no-ordering');
+  const ig = document.querySelector('[data-ig-send]');
+  if (ig) {
+    ig.dataset.el = "Στείλ' το στο Instagram";
+    ig.dataset.en = 'Send it on Instagram';
+    ig.textContent = i18n.lang === 'en' ? ig.dataset.en : ig.dataset.el;
+    ig.classList.replace('pill--line', 'pill--choc');
+  }
+}
 
 // switching language changes the length of every text above you: keep the same spot on screen
 let keep = null;

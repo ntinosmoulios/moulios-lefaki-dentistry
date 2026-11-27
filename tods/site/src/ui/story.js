@@ -15,7 +15,8 @@ export function initStory({ gsap, ScrollTrigger, reduce, scrollTo }) {
     if (b === beat) return;
     beat = b;
     root.dataset.beat = String(b);
-    steps.forEach((el, i) => el.classList.toggle('is-on', i === b));
+    // the caption that leaves lifts away, the next one rises in from below (backwards: the reverse)
+    steps.forEach((el, i) => { el.classList.toggle('is-on', i === b); el.classList.toggle('is-past', i < b); });
     chips.forEach((c, i) => c.setAttribute('aria-current', String(i === b)));
   };
 

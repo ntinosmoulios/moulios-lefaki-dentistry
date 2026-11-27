@@ -236,31 +236,37 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   // the toppings change with the scroll itself (no timed pops): each one comes down from above
   // and settles as its beat begins, and lifts away just before the next one arrives. The cookie
   // turns with the scroll and blushes into red velvet the same way, so nothing jumps.
-  const HAND = 0.05; // the hand-over, as a share of the story (about a quarter of a screen)
+  // the hand-over, as a share of the story either side of the seam between two beats (together about
+  // a third of a screen of scrolling): the next topping comes in while the last one sinks away, and
+  // at the seam they cross halfway, so the cookie is never bare
+  const HAND = 0.045;
   const TOPPINGS = ['choco', 'caramel', 'velvet'];
   const WHITE = new THREE.Color('#ffffff'), VELVET = new THREE.Color('#8f3434');
   const DARK_CHUNK = new THREE.Color('#3b1d10'), WHITE_CHUNK = new THREE.Color('#f3ead9');
   let spin = 0, spinTarget = 0, spinBase = 0, wasInStory = false;
   const squash = { y: 1 };
-  const placeToppings = (sp, on) => {
+  // (on a narrow screen the cookie already fills the space under the chips, so a topping does not
+  // drop from high above, over the title: it settles from just above and grows into place)
+  const placeToppings = (sp, on, narrow = false) => {
+    const drop = narrow ? 0.3 : 1.7, grow = narrow ? 0.55 : 0.3;
     let covered = 0, velvet = 0, land = 0;
     TOPPINGS.forEach((name, i) => {
       const k = i + 1, lo = k / BEATS, hi = (k + 1) / BEATS;
       // the next topping starts coming down while the last one sinks into the cookie, so the cookie
       // is never bare at the seam between two beats
-      const inK = on ? smooth(lo - 0.015, lo + HAND, sp) : 0;
-      const outK = k === TOPPINGS.length ? 0 : smooth(hi - 0.03, hi + 0.012, sp); // velvet goes into the box
+      const inK = on ? smooth(lo - HAND, lo + HAND, sp) : 0;
+      const outK = k === TOPPINGS.length ? 0 : smooth(hi - HAND, hi + HAND, sp); // velvet goes into the box
       const amount = inK * (1 - outK);
       const t = tops[name];
       t.visible = amount > 0.002;
       if (name !== 'choco') covered = Math.max(covered, amount);
       if (name === 'velvet') velvet = amount;
-      land = Math.max(land, on ? smooth(lo + HAND * 0.7, lo + HAND, sp) * (1 - smooth(lo + HAND, lo + HAND * 1.7, sp)) : 0);
+      land = Math.max(land, on ? smooth(lo + HAND * 0.4, lo + HAND, sp) * (1 - smooth(lo + HAND, lo + HAND * 2, sp)) : 0);
       if (!t.visible) return;
       const arriving = 1 - inK;
-      t.position.y = 1.7 * Math.pow(arriving, 1.6) - 0.12 * outK;
+      t.position.y = drop * Math.pow(arriving, 1.6) - 0.12 * outK;
       t.rotation.y = 0.8 * arriving - 0.5 * outK;
-      t.scale.setScalar(Math.max(0.001, (1 - 0.3 * arriving) * (1 - outK)));
+      t.scale.setScalar(Math.max(0.001, (1 - grow * arriving) * (1 - outK)));
     });
     // the chocolate chunks on the top sink out of sight under a spread or frosting
     cookie.topChunks.forEach((m) => { m.position.y = -0.08 * smooth(0, 0.7, covered); });
@@ -515,7 +521,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   };
   const visible = (r) => r.bottom > 0 && r.top < vp.h && r.width > 0;
 
-  let ready = false, idleCleared = false, lost = false, lastT = 0, lastBrk = 0;
+  let ready = false, idleCleared = false, lost = false, lastT = 0, lastBrk = 0, spGlide = null;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; root.classList.remove('gl-ready'); });
   const none = new THREE.Color(0x000000);
   const offRect = { left: -9999, top: -9999, width: 0, height: 0, right: -9999, bottom: -9999 };
@@ -579,8 +585,13 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       sp = clamp(-r.top / Math.max(1, r.height - window.innerHeight));
     }
     const inStory = p >= 0.999;
+    // the 3D follows the scroll through a short glide (about a third of a second), so a quick flick
+    // of the finger still turns into a smooth change from one cookie to the next
+    spGlide = spGlide === null || !inStory || !live || reduce ? sp : spGlide + (sp - spGlide) * (1 - Math.exp(-dt * 7));
+    sp = spGlide;
     const beat = inStory ? Math.min(BEATS - 1, Math.floor(sp * BEATS)) : -1;
-    placeToppings(sp, inStory);
+    const narrow = live && inStory && narrowQ.matches;
+    placeToppings(sp, inStory, narrow);
     const brk = live && beat === 0 ? smooth(0.025, 0.12, sp) * (1 - smooth(0.155, 0.195, sp)) : 0;
     if (brk !== lastBrk) { cookie.setBreak(brk); lastBrk = brk; }
     const k1 = live && inStory ? smooth(0.8, 0.845, sp) : 0; // the box comes up
@@ -593,12 +604,23 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     // ── where the cookie is, and how big ──
     const e = easeInOut(p);
     const cx = lerp(rh.left + rh.width / 2, rs.left + rs.width / 2, e);
-    const cy = lerp(rh.top + rh.height * 0.55, rs.top + rs.height * 0.47, e) + rs.height * 0.07 * k1;
+    const cyWide = lerp(rh.top + rh.height * 0.55, rs.top + rs.height * 0.47, e) + rs.height * 0.07 * k1;
     const heroSize = Math.min(rh.height * 0.56, rh.width * 0.74);
     const storySize = Math.min(rs.height * 0.5, rs.width * (rs.width < 700 ? 0.8 : 0.56));
-    const size = lerp(heroSize, storySize, e) * (1 - 0.12 * Math.sin(Math.PI * p)) * lerp(1, 0.6, k1) * (1 - (rs.width < 700 ? 0.46 : 0.16) * brk);
+    let size = lerp(heroSize, storySize, e) * (1 - 0.12 * Math.sin(Math.PI * p)) * lerp(1, 0.6, k1) * (1 - (rs.width < 700 ? 0.46 : 0.16) * brk);
+    let cy = cyWide;
+    if (narrow) {
+      // the content's height and width at this moment, from the measured key moments
+      let E = mixExt(EXT.cookie, EXT.broken, brk);
+      E = mixExt(E, EXT.open, k1); E = mixExt(E, EXT.shut, k3); E = mixExt(E, EXT.turned, k4);
+      readBand(dt);
+      const bandH = Math.max(90, band.bottom - band.top);
+      const ppu = Math.min((bandH * 0.94) / (E.y1 - E.y0), (rs.width * 0.4) / E.hw); // pixels per unit of the rig
+      size = 2 * ppu;
+      cy = rs.top + (band.top + band.bottom) / 2 + ((E.y1 + E.y0) / 2) * ppu;
+    } else band.on = false;
     const u0 = unitsPerPx(0);
-    const bob = reduce ? 0 : Math.sin(t * 1.1) * 0.035 * (1 - k1);
+    const bob = reduce ? 0 : Math.sin(t * 1.1) * 0.035 * (1 - k1) * (narrow ? 0.4 : 1);
     cRig.position.set((cx - vp.w / 2) * u0, -(cy - vp.h / 2) * u0 + bob * size * u0, 0);
     cRig.scale.setScalar(Math.max(0.0001, (size * u0) / 2) * Math.max(0.001, arrive.k));
     cRig.visible = cookieVis;
@@ -662,15 +684,17 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
 
     // the giant words behind the cookie
     words.items.forEach((it, i) => {
-      const lo = i / BEATS, hi = (i + 1) / BEATS, f = 0.035;
+      const lo = i / BEATS, hi = (i + 1) / BEATS, f = 0.06;
       let pres = (i === 0 ? 1 : smooth(lo, lo + f, sp)) * (i === BEATS - 1 ? 1 : 1 - smooth(hi - f, hi, sp));
       if (!live || !storyVis) pres = 0;
       it.mesh.visible = pres > 0.002;
       if (!it.mesh.visible) return;
-      const wPx = Math.min(rs.width * 0.92, rs.height * 0.44 * it.aspect);
+      const bandH = band.on ? band.bottom - band.top : rs.height;
+      const wPx = Math.min(rs.width * 0.92, (band.on ? bandH * 0.5 : rs.height * 0.44) * it.aspect);
       const hPx = wPx / it.aspect;
       const dir = sp < (lo + hi) / 2 ? 1 : -1; // in from below, out over the top
-      const yPx = rs.top + rs.height * 0.42 + dir * (1 - pres) * hPx * 0.4;
+      const mid = band.on ? rs.top + (band.top + band.bottom) / 2 : rs.top + rs.height * 0.42;
+      const yPx = mid + dir * (1 - pres) * hPx * 0.4;
       const uW = unitsPerPx(-10.5);
       it.mesh.position.set((rs.left + rs.width / 2 - vp.w / 2) * uW, -(yPx - vp.h / 2) * uW, -10.5);
       it.mesh.scale.set(wPx * uW, hPx * uW, 1);
@@ -721,6 +745,71 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       host.appendChild(canvas);
       sizeDirty = true;
     }
+  };
+
+  // ── the story on a narrow screen ──
+  // The chips sit at the top of the frame and the caption at its foot, so the cookie and its box are
+  // fitted into the space between them, never under the words. Their height and width at the key
+  // moments are measured once, in the rig's own units: the cookie with its tallest topping, broken
+  // open, the box open with the cookie inside, shut, and turned to show its lid.
+  const narrowQ = matchMedia('(max-width: 900px)');
+  const EXT = (() => {
+    const B = new THREE.Box3(), T = new THREE.Box3();
+    const keep = { rp: cRig.position.clone(), rsc: cRig.scale.clone(), tilt: cTilt.rotation.clone(), ly: cLift.position.y, ls: cLift.scale.clone(), turn: cTurn.rotation.y, bv: box.group.visible, by: box.group.position.y };
+    const topsKeep = Object.entries(tops).map(([k, m]) => [k, m.visible, m.position.clone(), m.rotation.clone(), m.scale.clone()]);
+    cRig.position.set(0, 0, 0); cRig.scale.setScalar(1); cLift.scale.setScalar(1); cTurn.rotation.y = 0;
+    const measure = () => {
+      cRig.updateMatrixWorld(true);
+      B.makeEmpty();
+      for (const o of [cookie.root, box.group]) o.traverseVisible((m) => {
+        if (!m.isMesh || !m.geometry) return;
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        T.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+        B.union(T);
+      });
+      return { y0: B.min.y, y1: B.max.y, hw: Math.max(-B.min.x, B.max.x) };
+    };
+    const pose = ({ tiltX = 0.56, tiltY = 0, lift = 0, top = null, boxY = null, lid = 0, brk = 0 }) => {
+      cTilt.rotation.set(tiltX, tiltY, 0);
+      cLift.position.y = lift;
+      for (const [k, m] of Object.entries(tops)) { m.visible = k === top; m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1); }
+      box.group.visible = boxY !== null;
+      if (boxY !== null) { box.group.position.y = boxY; box.setLid(lid); }
+      cookie.setBreak(brk);
+      return measure();
+    };
+    const both = (a, b) => ({ y0: Math.min(a.y0, b.y0), y1: Math.max(a.y1, b.y1), hw: Math.max(a.hw, b.hw) });
+    let plain = pose({});
+    for (const k of Object.keys(tops)) plain = both(plain, pose({ top: k }));
+    const out = {
+      cookie: plain,
+      broken: both(plain, pose({ brk: 1 })),
+      open: pose({ top: 'velvet', lift: -0.6, boxY: -0.95, lid: 0 }),
+      shut: pose({ top: 'velvet', lift: -0.6, boxY: -0.95, lid: 1 }),
+      turned: pose({ tiltX: 0.88, tiltY: -0.55, top: 'velvet', lift: -0.6, boxY: -0.95, lid: 1 })
+    };
+    cRig.position.copy(keep.rp); cRig.scale.copy(keep.rsc); cTilt.rotation.copy(keep.tilt);
+    cLift.position.y = keep.ly; cLift.scale.copy(keep.ls); cTurn.rotation.y = keep.turn;
+    box.group.visible = keep.bv; box.group.position.y = keep.by; box.setLid(0);
+    for (const [k, v, ps, r, sc] of topsKeep) { const m = tops[k]; m.visible = v; m.position.copy(ps); m.rotation.copy(r); m.scale.copy(sc); }
+    cookie.setBreak(0);
+    return out;
+  })();
+  const mixExt = (a, b, k) => (k <= 0 ? a : k >= 1 ? b : { y0: lerp(a.y0, b.y0, k), y1: lerp(a.y1, b.y1, k), hw: lerp(a.hw, b.hw, k) });
+  // the free band of the frame, in canvas pixels: under the chips, over the tallest caption (which
+  // rises when the order bar is showing). It glides to a new size instead of jumping.
+  const beatsEl = storyScene?.querySelector('.story__beats');
+  const stepEls = storyScene ? [...storyScene.querySelectorAll('.story__step')] : [];
+  const band = { top: 0, bottom: 0, on: false };
+  const readBand = (dt) => {
+    const c = canvas.getBoundingClientRect();
+    const top = (beatsEl ? beatsEl.getBoundingClientRect().bottom - c.top : 120) + 14;
+    let bottom = c.height - 20;
+    for (const el of stepEls) { const r = el.getBoundingClientRect(); if (r.height) bottom = Math.min(bottom, r.top - c.top - 18); }
+    if (!band.on) { band.top = top; band.bottom = bottom; band.on = true; return; }
+    const k = 1 - Math.exp(-dt * 8);
+    band.top += (top - band.top) * k;
+    band.bottom += (bottom - band.bottom) * k;
   };
 
   // Before the first frame: every look compiled (in parallel where the browser can) and every

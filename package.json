@@ -9,7 +9,8 @@
     "preview": "vite preview --outDir .",
     "dev:tods": "vite --config tods/vite.config.js",
     "build:tods": "vite build --config tods/vite.config.js",
-    "preview:tods": "vite preview --config tods/vite.config.js --outDir tods/www"
+    "preview:tods": "vite preview --config tods/vite.config.js --outDir tods/www",
+    "pack:tods": "node tods/scripts/pack.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

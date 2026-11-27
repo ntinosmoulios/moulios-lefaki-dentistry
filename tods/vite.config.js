@@ -7,6 +7,18 @@ import { pathToFileURL } from 'node:url';
 const here = import.meta.dirname;
 const menuFile = resolve(here, 'site/src/data/menu.js');
 
+// What to build. By default all three pages into tods/www/ (the preview links). For two separate
+// uploads (scripts/pack.mjs): TODS_TARGET=site, the public site alone, or TODS_TARGET=admin, the
+// shop's screen and the owner's numbers.
+const target = process.env.TODS_TARGET || 'all';
+const pages = {
+  main: resolve(here, 'site/index.html'),
+  tablet: resolve(here, 'site/tablet.html'),
+  reports: resolve(here, 'site/reports.html')
+};
+const input = target === 'site' ? { main: pages.main } : target === 'admin' ? { tablet: pages.tablet, reports: pages.reports } : pages;
+const outDir = target === 'all' ? resolve(here, 'www') : resolve(here, 'dist', target);
+
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Writes the menu from src/data/menu.js straight into index.html, so the whole menu is
@@ -63,14 +75,14 @@ export default defineConfig({
   plugins: [menuPlugin()],
   server: { host: true },
   build: {
-    outDir: resolve(here, 'www'),
+    outDir,
     emptyOutDir: true,
     target: 'es2020',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       // three pages: the site, the screen the shop keeps open on a tablet for the orders, and the owner's numbers
-      input: { main: resolve(here, 'site/index.html'), tablet: resolve(here, 'site/tablet.html'), reports: resolve(here, 'site/reports.html') },
+      input,
       output: {
         manualChunks: (id) => {
           if (id.includes('node_modules/three')) return 'three';

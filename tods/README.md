@@ -18,9 +18,13 @@
 τις online παραγγελίες, τι πουλάει, τις ώρες αιχμής, και κατεβάζει αρχείο για Excel.
 
 ## Η έτοιμη σελίδα
-Ο φάκελος **`tods/www/`** είναι η έτοιμη ιστοσελίδα. Ανεβάζετε όλο τον φάκελο σε οποιονδήποτε
-host: Netlify (σύρσιμο του φακέλου στο app.netlify.com/drop), Cloudflare Pages, GitHub Pages ή
-το cPanel της φιλοξενίας σας. Δεν χρειάζεται τίποτα άλλο.
+Για ανέβασμα σε δύο ξεχωριστές διευθύνσεις (π.χ. Cloudflare Pages): `npm run pack:tods` φτιάχνει
+**`tods/dist/tods-site.zip`** (η σελίδα) και **`tods/dist/tods-admin.zip`** (η οθόνη του μαγαζιού
+και «Τα νούμερα»). Βήματα στο [ORDERS.md](ORDERS.md), «Ανέβασμα στο Cloudflare». Οι ρυθμίσεις
+(το Firebase) είναι στο `tods-config.js` στη ρίζα κάθε zip και αλλάζουν χωρίς νέο build.
+
+Ο φάκελος **`tods/www/`** έχει και τις τρεις σελίδες μαζί (για τα links προεπισκόπησης). Ανεβαίνει κι
+αυτός όπως είναι σε οποιονδήποτε host.
 
 ## Πού αλλάζω τι
 | Τι | Πού |
@@ -36,7 +40,7 @@ host: Netlify (σύρσιμο του φακέλου στο app.netlify.com/drop)
 | Αγγλικά του καταλόγου | `site/src/data/menu.js` (4η και 5η θέση κάθε γραμμής) |
 | Φωτογραφίες | `site/public/images/` (ίδιο όνομα αρχείου = αλλάζει παντού) |
 | Χρώματα και γράμματα | `site/src/styles.css` (πάνω πάνω, στο `:root`) |
-| Παραγγελίες: Firebase | `site/src/order/config.js` |
+| Παραγγελίες: Firebase | `tods-config.js` στη ρίζα της έτοιμης σελίδας (πηγή: `site/public/tods-config.js`) |
 | Η οθόνη του tablet | `site/tablet.html` και `site/src/tablet/` |
 | «Τα νούμερα» (τζίρος, κέρδος, πωλήσεις ανά μήνα) | `site/reports.html` και `site/src/reports/` |
 | Το 3D (cookie, κουτί, ποτήρια, αυτοκόλλητο) | `site/src/gl/` |

@@ -1,23 +1,18 @@
 // ─────────────────────────────────────────────────────────────────────────────
 //  ΠΑΡΑΓΓΕΛΙΕΣ ONLINE: ΡΥΘΜΙΣΕΙΣ
 //
-//  Βάλτε εδώ το firebaseConfig της web εφαρμογής σας στο Firebase (δωρεάν πακέτο Spark).
-//  Βήματα: δείτε το tods/ORDERS.md.
+//  Οι ρυθμίσεις γράφονται στο αρχείο tods-config.js, δίπλα στο index.html της έτοιμης σελίδας
+//  (και στα δύο zip). Έτσι αλλάζουν χωρίς να ξαναχτιστεί η σελίδα. Βήματα: tods/ORDERS.md.
 //
-//  Όσο είναι null, οι παραγγελίες δουλεύουν σε δοκιμαστική λειτουργία: φτάνουν μόνο σε tablet
-//  ανοιχτό στον ΙΔΙΟ browser (για να το δοκιμάσετε), όχι από τα κινητά των πελατών.
+//  Όσο δεν υπάρχει firebaseConfig:
+//   · στη δική σας διεύθυνση (Cloudflare κ.λπ.) η σελίδα δεν δείχνει online παραγγελίες, γιατί δεν
+//     θα έφταναν στο μαγαζί·
+//   · στις διευθύνσεις δοκιμής (localhost, raw.githack.com) δουλεύουν σε δοκιμαστική λειτουργία,
+//     μέσα στον ίδιο browser.
 // ─────────────────────────────────────────────────────────────────────────────
+const settings = (typeof window !== 'undefined' && window.TODS_CONFIG) || {};
 
-export const FIREBASE = null;
-// Παράδειγμα (αντικαταστήστε με τα δικά σας):
-// export const FIREBASE = {
-//   apiKey: 'AIza...',
-//   authDomain: 'tods-orders.firebaseapp.com',
-//   projectId: 'tods-orders',
-//   storageBucket: 'tods-orders.firebasestorage.app',
-//   messagingSenderId: '1234567890',
-//   appId: '1:1234567890:web:abcdef'
-// };
+export const FIREBASE = settings.firebase || null;
 
 // Οι ώρες που δέχεται η σελίδα online παραγγελίες βγαίνουν από το ωράριο: src/data/hours.js.
 
@@ -25,3 +20,9 @@ export const FIREBASE = null;
 export const EMULATOR = new URLSearchParams(location.search).has('emu')
   ? { config: { apiKey: 'demo-key', authDomain: 'demo-tods.firebaseapp.com', projectId: 'demo-tods', appId: 'demo-app' }, firestore: ['127.0.0.1', 8080], auth: 'http://127.0.0.1:9099' }
   : null;
+
+// where test mode is allowed without Firebase: this computer, and the preview links
+const TEST_HOST = /^(localhost|127\.0\.0\.1|\[::1\]|raw\.githack\.com|rawcdn\.githack\.com)$/.test(location.hostname);
+
+// does the site take online orders here?
+export const ORDERING_ON = !!(FIREBASE || EMULATOR || TEST_HOST);

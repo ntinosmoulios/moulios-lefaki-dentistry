@@ -294,8 +294,10 @@ html.gl-ready .story.is-live .story__word { visibility: hidden; }
 .story__beats button:hover { background: var(--pink-pale); }
 .story__beats button[aria-current="true"] { background: var(--choc); color: var(--white); }
 .story.is-live .story__steps { position: absolute; z-index: 2; left: clamp(22px, 3vw, 44px); bottom: clamp(26px, 3.4vw, 48px); margin: 0; display: block; width: min(30rem, 36%); }
-.story.is-live .story__step { position: absolute; left: 0; bottom: 0; width: 100%; visibility: hidden; opacity: 0; transform: translateY(24px); transition: opacity 0.45s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s linear 0.45s; }
-.story.is-live .story__step.is-on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.45s var(--ease-out), transform 0.6s var(--ease-out), visibility 0s; }
+.story.is-live .story__step { position: absolute; left: 0; bottom: 0; width: 100%; visibility: hidden; opacity: 0; transform: translateY(22px); transition: opacity 0.26s var(--ease-out), transform 0.4s var(--ease-out), visibility 0s linear 0.26s; }
+.story.is-live .story__step.is-past { transform: translateY(-16px); }
+/* the leaving caption is gone before the next one comes in, so two texts never sit on each other */
+.story.is-live .story__step.is-on { visibility: visible; opacity: 1; transform: none; transition: opacity 0.5s var(--ease-out) 0.12s, transform 0.75s var(--ease-out) 0.12s, visibility 0s; }
 .story.is-live .story__step h3 { font-size: clamp(2.1rem, 1rem + 2.6vw, 3.8rem); letter-spacing: -0.045em; line-height: 1; }
 .story.is-live .story__step p { margin-top: 12px; font-size: var(--fs-lead); line-height: 1.4; }
 
@@ -474,6 +476,8 @@ html.order-open .cartbtn, html.order-open .carttoast { opacity: 0; pointer-event
 .order__keep { margin: 20px 0 18px; font-size: var(--fs-s); font-weight: 700; color: var(--ink-soft); }
 .order__try { margin: 0 0 18px; padding: 16px 18px; border-radius: 22px; background: var(--pink-pale); display: grid; gap: 12px; justify-items: start; font-size: var(--fs-s); font-weight: 700; }
 .order__try[hidden] { display: none; }
+/* no online orders on this address yet (no Firebase in tods-config.js): the order buttons go */
+html.no-ordering :is(.menu__order, .story__add, .pick__add, [data-add-built], .cartbtn, .carttoast, .order) { display: none !important; }
 
 /* ───────── footer ───────── */
 .foot { margin: var(--space) var(--inset) var(--inset); border-radius: var(--panel-r); background: var(--choc); color: var(--white); padding: clamp(40px, 5vw, 72px) calc(var(--margin) - var(--inset)) 24px; overflow: hidden; }
