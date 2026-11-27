@@ -477,8 +477,7 @@ html.order-open .cartbtn, html.order-open .carttoast { opacity: 0; pointer-event
 .order__try { margin: 0 0 18px; padding: 16px 18px; border-radius: 22px; background: var(--pink-pale); display: grid; gap: 12px; justify-items: start; font-size: var(--fs-s); font-weight: 700; }
 .order__try[hidden] { display: none; }
 /* no online orders on this address yet (no Firebase in tods-config.js): the order buttons go */
-html.no-ordering :is(.menu__order, .story__add:not(.story__ask), .pick__add, [data-add-built], .cartbtn, .carttoast, .order) { display: none !important; }
-.story__ask { display: inline-flex; align-items: center; text-decoration: none; }
+html.no-ordering :is(.menu__order, .story__add, .pick__add, [data-add-built], .cartbtn, .carttoast, .order) { display: none !important; }
 .menu__table td.menu__ask { font-size: var(--fs-b); font-weight: 800; color: var(--pink); }
 
 /* ───────── footer ───────── */
