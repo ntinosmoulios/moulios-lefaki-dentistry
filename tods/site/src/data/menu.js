@@ -114,3 +114,38 @@ export const MILK = {
 export const COOKIE = { name: 'Cookie σοκολάτα & φουντούκι', nameEn: 'Chocolate & hazelnut cookie', price: 3.0 };
 
 export const euro = (n, lang = 'el') => (lang === 'en' ? '€' + n.toFixed(2) : n.toFixed(2).replace('.', ',') + ' €');
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ΠΑΡΑΓΓΕΛΙΕΣ: τι μπαίνει στο καλάθι από τον κατάλογο
+//  «2,00 / 2,50» γίνεται δύο επιλογές (μονός / διπλός), «+0,40» δεν παραγγέλνεται μόνο του.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const toNumber = (t) => parseFloat(t.trim().replace(',', '.'));
+export function orderOptions(item) {
+  const [, note = '', price = ''] = item;
+  if (!price || price.trim().startsWith('+')) return [];
+  const prices = price.split('/').map(toNumber).filter((n) => Number.isFinite(n) && n > 0);
+  if (prices.length < 2) return prices.map((p) => ({ label: '', labelEn: '', price: p }));
+  const single = /μονός ή διπλός/.test(note);
+  const names = single ? [['Μονός', 'Single'], ['Διπλός', 'Double']] : [['Μικρό', 'Small'], ['Μεγάλο', 'Large']];
+  return prices.map((p, i) => ({ label: names[i]?.[0] || '', labelEn: names[i]?.[1] || '', price: p }));
+}
+
+// the line that goes on the order: «Cookie Lotus», «Espresso · Διπλός»
+export function orderLine(catId, index, variant = 0) {
+  const cat = CATEGORIES.find((c) => c.id === catId);
+  const item = cat?.items[index];
+  if (!item) return null;
+  const opt = orderOptions(item)[variant];
+  if (!opt) return null;
+  const [name, , , nameEn] = item;
+  const cookie = catId === 'cookies' && !/^(Cookie|Brookie|Cake|Cinnamon)/i.test(name);
+  return {
+    key: `${catId}:${index}:${variant}`,
+    name: cookie ? `Cookie ${name}` : name,
+    nameEn: cookie ? `${nameEn || name} cookie` : (nameEn || name),
+    detail: opt.label,
+    detailEn: opt.labelEn,
+    price: opt.price
+  };
+}

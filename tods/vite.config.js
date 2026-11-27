@@ -15,14 +15,24 @@ function menuPlugin() {
   return {
     name: 'tods-menu',
     async transformIndexHtml(html) {
-      const { CATEGORIES } = await import(pathToFileURL(menuFile).href + '?t=' + Date.now());
+      if (!html.includes('<!--MENU-->')) return html;
+      const { CATEGORIES, orderOptions } = await import(pathToFileURL(menuFile).href + '?t=' + Date.now());
       const tabs = CATEGORIES.map((c, i) =>
         `<button type="button" role="tab" id="tab-${c.id}" aria-controls="cat-${c.id}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-en="${esc(c.nameEn || c.name)}">${esc(c.name)}</button>`
       ).join('\n          ');
       const cats = CATEGORIES.map((c) => {
-        const rows = c.items.map(([name, note, price, nameEn, noteEn]) =>
-          `<tr><th scope="row"><span class="menu__name" data-en="${esc(nameEn || name)}">${esc(name)}</span>${note ? `<span class="menu__note" data-en="${esc(noteEn || note)}">${esc(note)}</span>` : ''}</th><td data-en="${esc(price.split('/').map((x) => x.trim().replace(/^(\+?)/, '$1€').replace(',', '.')).join(' / '))}">${esc(price)} €</td></tr>`
-        ).join('\n              ');
+        const rows = c.items.map((item, i) => {
+          const [name, note, price, nameEn, noteEn] = item;
+          // the «+» buttons that put the item in the basket (one per size when there are two)
+          const opts = orderOptions(item);
+          const adds = opts.map((o, v) => {
+            const label = o.label ? `${esc(o.label)}` : '';
+            const aria = `Βάλε ${name}${o.label ? ' ' + o.label.toLowerCase() : ''} στην παραγγελία`;
+            const ariaEn = `Add ${nameEn || name}${o.labelEn ? ' ' + o.labelEn.toLowerCase() : ''} to your order`;
+            return `<button type="button" class="menu__add${o.label ? ' menu__add--size' : ''}" data-add-item="${c.id}:${i}:${v}" aria-label="${esc(aria)}" data-en-aria="${esc(ariaEn)}"><span aria-hidden="true">+</span>${label ? `<span data-en="${esc(o.labelEn)}">${label}</span>` : ''}</button>`;
+          }).join('');
+          return `<tr><th scope="row"><span class="menu__name" data-en="${esc(nameEn || name)}">${esc(name)}</span>${note ? `<span class="menu__note" data-en="${esc(noteEn || note)}">${esc(note)}</span>` : ''}</th><td data-en="${esc(price.split('/').map((x) => x.trim().replace(/^(\+?)/, '$1€').replace(',', '.')).join(' / '))}">${esc(price)} €</td><td class="menu__order">${adds}</td></tr>`;
+        }).join('\n              ');
         return `<div class="menu__cat" id="cat-${c.id}" role="tabpanel" aria-labelledby="tab-${c.id}" data-photo="${esc(c.photo.src)}" data-alt="${esc(c.photo.alt)}" data-alt-en="${esc(c.photo.altEn || c.photo.alt)}" data-w="${c.photo.w}" data-h="${c.photo.h}" data-pos="${esc(c.photo.pos)}">
           <h3 class="menu__cat-title" data-en="${esc(c.nameEn || c.name)}">${esc(c.name)}</h3>
           <table class="menu__table">
@@ -59,10 +69,14 @@ export default defineConfig({
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
+      // two pages: the site, and the screen the shop keeps open on a tablet for the orders
+      input: { main: resolve(here, 'site/index.html'), tablet: resolve(here, 'site/tablet.html') },
       output: {
         manualChunks: (id) => {
           if (id.includes('node_modules/three')) return 'three';
           if (id.includes('node_modules/gsap') || id.includes('node_modules/lenis')) return 'motion';
+          if (id.includes('@firebase/auth') || id.includes('node_modules/firebase/auth')) return 'firebase-auth';
+          if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) return 'firebase';
         }
       }
     }

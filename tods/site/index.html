@@ -57,7 +57,7 @@
     <div class="bar__end">
       <button type="button" class="pill pill--soft lang" data-lang-toggle aria-label="Switch to English" data-en-aria="Αλλαγή σε ελληνικά"><span data-en="ΕΛ">EN</span></button>
       <button type="button" class="pill pill--soft bar__toggle" aria-expanded="false" aria-controls="bar-nav" data-en="Menu">Μενού</button>
-      <a class="pill pill--pink bar__cta" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener" data-en="Directions">Οδηγίες</a>
+      <a class="pill pill--pink bar__cta" href="#katalogos" data-en="Order">Παράγγειλε</a>
     </div>
   </header>
 
@@ -138,18 +138,22 @@
             <li class="story__step">
               <h3 data-en="Chocolate &amp; hazelnut">Σοκολάτα &amp; φουντούκι</h3>
               <p data-en="Melted chocolate poured over the top, with crunchy hazelnut.">Σοκολάτα που στάζει από παντού και φουντούκι που κάνει κραντς.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:0:0"><span aria-hidden="true">+</span> <span data-en="Add one">Βάλε ένα</span> · <span data-price-of="cookies:0:0"></span></button>
             </li>
             <li class="story__step">
               <h3>Lotus</h3>
               <p data-en="Biscuit cream, crumble and a whole biscuit on top.">Κρέμα Lotus, τρίμμα Lotus κι από πάνω ένα ολόκληρο Lotus. Ναι, πολύ Lotus.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:1:0"><span aria-hidden="true">+</span> <span data-en="Add one">Βάλε ένα</span> · <span data-price-of="cookies:1:0"></span></button>
             </li>
             <li class="story__step">
               <h3>Red velvet</h3>
               <p data-en="Red dough, white chocolate, cream cheese frosting and red crumble.">Βελούδινη κόκκινη ζύμη, κομμάτια λευκής σοκολάτας, κρέμα τυριού κι από πάνω κόκκινο τρίμμα.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:2:0"><span aria-hidden="true">+</span> <span data-en="Add one">Βάλε ένα</span> · <span data-price-of="cookies:2:0"></span></button>
             </li>
             <li class="story__step">
               <h3 data-en="In your box">Και στο κουτί!</h3>
               <p data-en="Take them home in a Cookie Club box, for you or as a gift.">Πάρ' τα σπίτι στο ροζ κουτί του Cookie Club. Για σένα, για την παρέα ή για δώρο που δεν ξεχνιέται.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:12:0"><span aria-hidden="true">+</span> <span data-en="Add a box">Βάλε ένα κουτί</span> · <span data-price-of="cookies:12:0"></span></button>
             </li>
           </ol>
         </div>
@@ -249,8 +253,8 @@
         </ul>
         <p class="ticket__total"><span data-en="Total">Σύνολο</span><strong data-ticket-total>3,20 €</strong></p>
         <p class="ticket__actions">
-          <button type="button" class="pill pill--choc" data-copy data-en="Copy order">Αντέγραψε την παραγγελία</button>
-          <a class="pill pill--line" href="https://ig.me/m/todscoffee.spot" target="_blank" rel="noopener" data-en="Send on Instagram">Στείλ' τη στο Instagram</a>
+          <button type="button" class="pill pill--choc" data-add-built data-en="Add to my order">Βάλ' το στην παραγγελία</button>
+          <a class="pill pill--line" href="https://ig.me/m/todscoffee.spot" target="_blank" rel="noopener" data-en="Or send it on Instagram">Ή στείλ' το στο Instagram</a>
         </p>
         <p class="ticket__note" data-copy-note aria-live="polite"></p>
       </div>
@@ -386,6 +390,80 @@
     <p class="foot__word" aria-hidden="true">TOD'S</p>
     <p class="foot__legal">© <span data-year>2026</span> Tod's Cookie Club · Coffee Spot · <span data-en="Kamena Vourla">Καμένα Βούρλα</span></p>
   </footer>
+
+  <!-- ───────── ΠΑΡΑΓΓΕΛΙΑ: το καλάθι και η φόρμα ───────── -->
+  <button type="button" class="cartbtn" data-cart-open hidden aria-haspopup="dialog" aria-controls="order">
+    <span class="cartbtn__count" data-cart-count>0</span>
+    <span class="cartbtn__label" data-en="Your order">Η παραγγελία σου</span>
+    <span class="cartbtn__status" data-cart-status></span>
+    <span class="cartbtn__total" data-cart-total>0,00 €</span>
+  </button>
+  <p class="carttoast" data-cart-toast role="status" aria-live="polite"></p>
+
+  <div class="order" id="order" role="dialog" aria-modal="true" aria-labelledby="order-title" hidden>
+    <div class="order__backdrop" data-cart-close></div>
+    <section class="order__panel" tabindex="-1" data-lenis-prevent>
+      <header class="order__head">
+        <h2 id="order-title" class="order__title" data-en="Your order">Η παραγγελία σου</h2>
+        <button type="button" class="order__close" data-cart-close aria-label="Κλείσιμο" data-en-aria="Close"><span aria-hidden="true">×</span></button>
+      </header>
+      <p class="order__note order__note--demo" data-order-demo hidden data-en="Test mode: for now this order only reaches a tablet open in this same browser.">Δοκιμαστική λειτουργία: προς το παρόν η παραγγελία φτάνει μόνο σε tablet ανοιχτό σε αυτόν τον browser.</p>
+      <p class="order__note order__note--closed" data-order-closed hidden data-en="We're not taking online orders right now. Come by, we're here!">Αυτή τη στιγμή δεν παίρνουμε online παραγγελίες. Πέρνα από το μαγαζί, εδώ είμαστε!</p>
+
+      <div class="order__step" data-step="cart">
+        <ul class="order__items" data-cart-items></ul>
+        <p class="order__empty" data-cart-empty data-en="Nothing here yet. Add a cookie or build your freddo.">Τίποτα ακόμα. Βάλε ένα cookie ή φτιάξε τον freddo σου.</p>
+        <form class="order__form" data-order-form novalidate>
+          <div class="ofield">
+            <label for="o-name" data-en="Your name">Το όνομά σου</label>
+            <input id="o-name" name="name" autocomplete="given-name" maxlength="40" required>
+          </div>
+          <div class="ofield">
+            <label for="o-phone" data-en="Mobile">Κινητό</label>
+            <input id="o-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required>
+          </div>
+          <fieldset class="ofield ofield--chips">
+            <legend data-en="Where">Πού</legend>
+            <label><input type="radio" name="where" value="togo" checked><span data-en="To go">Για πακέτο</span></label>
+            <label><input type="radio" name="where" value="here"><span data-en="At a table">Στο τραπέζι</span></label>
+          </fieldset>
+          <div class="ofield" data-table-field hidden>
+            <label for="o-table" data-en="Table number (if you're already sitting)">Τραπέζι (αν κάθεσαι ήδη)</label>
+            <input id="o-table" name="table" inputmode="numeric" maxlength="4">
+          </div>
+          <div class="ofield">
+            <label for="o-when" data-en="When">Πότε</label>
+            <select id="o-when" name="when" data-when></select>
+          </div>
+          <div class="ofield">
+            <label for="o-notes" data-en="Anything else? (optional)">Κάτι ακόμα; (προαιρετικό)</label>
+            <textarea id="o-notes" name="notes" rows="2" maxlength="300"></textarea>
+          </div>
+          <p class="order__pay" data-en="You pay at the counter when you pick it up, cash or card.">Πληρώνεις στο ταμείο όταν την παραλάβεις, μετρητά ή κάρτα.</p>
+          <p class="order__error" data-order-error role="alert"></p>
+          <button type="submit" class="pill pill--choc pill--big order__send" data-order-send>
+            <span data-send-label><span data-en="Send my order">Στείλε την παραγγελία</span> · <span data-cart-total>0,00 €</span></span>
+            <span data-sending hidden></span>
+          </button>
+        </form>
+      </div>
+
+      <div class="order__step order__step--done" data-step="done" hidden>
+        <p class="order__ok" data-en="Sent! We're on it.">Στάλθηκε! Το αναλάβαμε.</p>
+        <p class="order__code" data-order-code>#</p>
+        <p class="order__codehint" data-en="Say this code at the counter.">Πες αυτόν τον κωδικό στον πάγκο.</p>
+        <ol class="order__track" data-order-track>
+          <li data-en="Sent">Στάλθηκε</li>
+          <li data-en="Being made">Ετοιμάζεται</li>
+          <li data-en="Ready to pick up">Έτοιμη για παραλαβή</li>
+        </ol>
+        <p class="order__note order__note--closed" data-order-cancelled hidden></p>
+        <ul class="order__done" data-done-items></ul>
+        <p class="order__keep" data-en="Keep this page open: we'll tell you here when it's ready.">Κράτα τη σελίδα ανοιχτή: θα σου πούμε εδώ όταν είναι έτοιμη.</p>
+        <button type="button" class="pill pill--line" data-order-new data-en="Start a new order">Νέα παραγγελία</button>
+      </div>
+    </section>
+  </div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

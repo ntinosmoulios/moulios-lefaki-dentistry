@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tod's · Παραγγελίες</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#331a10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tod's παραγγελίες">
+  <link rel="icon" href="./images/favicon.svg" type="image/svg+xml">
+</head>
+<body class="tb">
+  <!-- σύνδεση του μαγαζιού (μόνο όταν είναι συνδεδεμένο το Firebase) -->
+  <div class="tb-gate" data-login hidden>
+    <form class="tb-card tb-login" data-login-form>
+      <p class="tb-logo">TOD'S <small>παραγγελίες</small></p>
+      <h2>Σύνδεση μαγαζιού</h2>
+      <label for="tb-email">Email</label>
+      <input id="tb-email" name="email" type="email" autocomplete="username" required>
+      <label for="tb-pass">Κωδικός</label>
+      <input id="tb-pass" name="password" type="password" autocomplete="current-password" required>
+      <p class="tb-error" data-login-error role="alert"></p>
+      <button type="submit" class="tb-btn tb-btn--go">Σύνδεση</button>
+    </form>
+  </div>
+
+  <header class="tb-bar">
+    <h1 class="tb-logo">TOD'S <small>παραγγελίες</small></h1>
+    <ul class="tb-counts" aria-label="Παραγγελίες τώρα">
+      <li><b data-count="new">0</b> νέες</li>
+      <li><b data-count="preparing">0</b> ετοιμάζονται</li>
+      <li><b data-count="ready">0</b> έτοιμες</li>
+    </ul>
+    <div class="tb-tools">
+      <span class="tb-clock" data-clock></span>
+      <button type="button" class="tb-switch" data-shop aria-pressed="true"><span class="tb-switch__dot" aria-hidden="true"></span><span data-shop-label>Δεχόμαστε παραγγελίες</span></button>
+      <button type="button" class="tb-tool" data-sound aria-pressed="true">Ήχος: ναι</button>
+      <button type="button" class="tb-tool" data-full>Πλήρης οθόνη</button>
+      <button type="button" class="tb-tool" data-logout hidden>Έξοδος</button>
+    </div>
+  </header>
+
+  <!-- ένα πάτημα στην αρχή: ανοίγει τον ήχο και κρατάει την οθόνη αναμμένη (οι παραγγελίες φαίνονται ήδη) -->
+  <div class="tb-start" data-start hidden>
+    <p><b>Καλή βάρδια!</b> Πάτα «Ξεκίνα» για να ακούς «ντινγκ» σε κάθε νέα παραγγελία και να μένει η οθόνη αναμμένη.</p>
+    <button type="button" class="tb-btn" data-start-btn>Ξεκίνα</button>
+  </div>
+
+  <p class="tb-banner" data-demo hidden>Δοκιμαστική λειτουργία: εδώ φτάνουν μόνο παραγγελίες από τη σελίδα ανοιχτή σε αυτόν τον browser. Για να έρχονται από τα κινητά των πελατών, συνδέστε το Firebase (δείτε ORDERS.md).</p>
+  <p class="tb-banner tb-banner--alert" data-offline hidden>Χωρίς σύνδεση στο internet. Οι νέες παραγγελίες θα εμφανιστούν μόλις επανέλθει.</p>
+  <p class="tb-banner tb-banner--alert" data-denied hidden>Αυτός ο λογαριασμός δεν έχει πρόσβαση στις παραγγελίες. Ελέγξτε το email στους κανόνες του Firebase (ORDERS.md).</p>
+
+  <main class="tb-board">
+    <section class="tb-col" aria-labelledby="col-new">
+      <h2 id="col-new" class="tb-col__title">Νέες</h2>
+      <div class="tb-list" data-list="new"></div>
+      <p class="tb-empty">Καμία νέα παραγγελία. Θα ακούσεις «ντινγκ» μόλις έρθει.</p>
+    </section>
+    <section class="tb-col" aria-labelledby="col-preparing">
+      <h2 id="col-preparing" class="tb-col__title">Ετοιμάζονται</h2>
+      <div class="tb-list" data-list="preparing"></div>
+      <p class="tb-empty">Τίποτα στον πάγκο.</p>
+    </section>
+    <section class="tb-col" aria-labelledby="col-ready">
+      <h2 id="col-ready" class="tb-col__title">Έτοιμες για παραλαβή</h2>
+      <div class="tb-list" data-list="ready"></div>
+      <p class="tb-empty">Καμία δεν περιμένει.</p>
+    </section>
+  </main>
+
+  <details class="tb-history">
+    <summary>Παραδόθηκαν σήμερα: <b data-done-count>0</b> · <b data-done-total>0,00 €</b></summary>
+    <div class="tb-list tb-list--done" data-list="done"></div>
+  </details>
+
+  <script type="module" src="/src/tablet/main.js"></script>
+</body>
+</html>

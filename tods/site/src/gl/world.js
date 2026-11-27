@@ -21,7 +21,6 @@ const TAU = Math.PI * 2;
 
 // the story: one beat per screen of scroll
 export const WORDS = ['SOFT', 'CHOCO', 'LOTUS', 'VELVET', 'BOX'];
-const FLAVOUR = [null, 'choco', 'caramel', 'velvet', 'velvet'];
 const BEATS = WORDS.length;
 
 // what each drink looks like, in the vessel it is served in
@@ -174,44 +173,42 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   });
   const chipDummy = new THREE.Object3D();
 
-  // which topping is on, and turning it into red velvet
-  const tint = { dough: new THREE.Color('#ffffff'), chunk: new THREE.Color('#3b1d10') };
-  let flavour;
-  let spin = 0, spinTarget = 0, spinLocked = false;
+  // the toppings change with the scroll itself (no timed pops): each one comes down from above
+  // and settles as its beat begins, and lifts away just before the next one arrives. The cookie
+  // turns with the scroll and blushes into red velvet the same way, so nothing jumps.
+  const HAND = 0.05; // the hand-over, as a share of the story (about a quarter of a screen)
+  const TOPPINGS = ['choco', 'caramel', 'velvet'];
+  const WHITE = new THREE.Color('#ffffff'), VELVET = new THREE.Color('#8f3434');
+  const DARK_CHUNK = new THREE.Color('#3b1d10'), WHITE_CHUNK = new THREE.Color('#f3ead9');
+  let spin = 0, spinTarget = 0, spinBase = 0, wasInStory = false;
   const squash = { y: 1 };
-  const showFlavour = (name, now = false) => {
-    if (name === flavour) return;
-    const prev = flavour ? tops[flavour] : null;
-    flavour = name;
-    const dur = now || reduce ? 0 : 1;
-    if (prev) {
-      gsap.killTweensOf(prev.scale); gsap.killTweensOf(prev.position);
-      if (dur) {
-        gsap.to(prev.position, { y: 0.5, duration: 0.3, ease: 'power2.in' });
-        gsap.to(prev.scale, { x: 0.001, y: 0.001, z: 0.001, duration: 0.3, ease: 'power2.in', onComplete: () => { prev.visible = false; } });
-      } else prev.visible = false;
-    }
-    const covered = name === 'caramel' || name === 'velvet';
-    const land = () => { cookie.topChunks.forEach((m) => { m.visible = !covered; }); };
-    if (name) {
+  const placeToppings = (sp, on) => {
+    let covered = 0, velvet = 0, land = 0;
+    TOPPINGS.forEach((name, i) => {
+      const k = i + 1, lo = k / BEATS, hi = (k + 1) / BEATS;
+      // the next topping starts coming down while the last one sinks into the cookie, so the cookie
+      // is never bare at the seam between two beats
+      const inK = on ? smooth(lo - 0.015, lo + HAND, sp) : 0;
+      const outK = k === TOPPINGS.length ? 0 : smooth(hi - 0.03, hi + 0.012, sp); // velvet goes into the box
+      const amount = inK * (1 - outK);
       const t = tops[name];
-      t.visible = true;
-      gsap.killTweensOf(t.scale); gsap.killTweensOf(t.position);
-      if (dur) {
-        gsap.fromTo(t.position, { y: 1.8 }, { y: 0, duration: 0.8, ease: 'bounce.out', delay: 0.2, onStart: () => gsap.delayedCall(0.28, land) });
-        gsap.fromTo(t.scale, { x: 0.7, y: 0.7, z: 0.7 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'back.out(2)', delay: 0.2 });
-        gsap.fromTo(squash, { y: 0.9 }, { y: 1, duration: 0.9, ease: 'elastic.out(1, 0.4)', delay: 0.5 });
-        spinTarget += TAU;
-      } else { t.position.y = 0; t.scale.setScalar(1); land(); }
-    } else land();
-    const velvet = name === 'velvet';
-    const d = new THREE.Color(velvet ? '#8f3434' : '#ffffff'), c = new THREE.Color(velvet ? '#f3ead9' : '#3b1d10');
-    if (dur) {
-      gsap.to(tint.dough, { r: d.r, g: d.g, b: d.b, duration: 0.9, ease: 'power2.inOut' });
-      gsap.to(tint.chunk, { r: c.r, g: c.g, b: c.b, duration: 0.9, ease: 'power2.inOut' });
-    } else { tint.dough.copy(d); tint.chunk.copy(c); }
+      t.visible = amount > 0.002;
+      if (name !== 'choco') covered = Math.max(covered, amount);
+      if (name === 'velvet') velvet = amount;
+      land = Math.max(land, on ? smooth(lo + HAND * 0.7, lo + HAND, sp) * (1 - smooth(lo + HAND, lo + HAND * 1.7, sp)) : 0);
+      if (!t.visible) return;
+      const arriving = 1 - inK;
+      t.position.y = 1.7 * Math.pow(arriving, 1.6) - 0.12 * outK;
+      t.rotation.y = 0.8 * arriving - 0.5 * outK;
+      t.scale.setScalar(Math.max(0.001, (1 - 0.3 * arriving) * (1 - outK)));
+    });
+    // the chocolate chunks on the top sink out of sight under a spread or frosting
+    cookie.topChunks.forEach((m) => { m.position.y = -0.08 * smooth(0, 0.7, covered); });
+    tint.dough.copy(WHITE).lerp(VELVET, velvet);
+    tint.chunk.copy(DARK_CHUNK).lerp(WHITE_CHUNK, velvet);
+    squash.y = 1 - 0.06 * Math.sin(Math.PI * land);
   };
-  showFlavour(null, true);
+  const tint = { dough: new THREE.Color('#ffffff'), chunk: new THREE.Color('#3b1d10') };
 
   // ── the cup, in «Φτιάξε τον freddo σου» ──
   const cupRig = new THREE.Group(), cupTilt = new THREE.Group(), cupTurn = new THREE.Group();
@@ -336,7 +333,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     drag.x = e.clientX;
     drag.v = dx * 0.012;
     if (drag.target === 'cup') cupTurn.rotation.y += drag.v;
-    else { spin += drag.v; spinTarget += drag.v; }
+    else { spin += drag.v; spinTarget += drag.v; spinBase += drag.v; }
   };
   const onUp = () => { drag.on = false; };
   Object.values(anchors).forEach((el) => {
@@ -496,7 +493,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     }
     const inStory = p >= 0.999;
     const beat = inStory ? Math.min(BEATS - 1, Math.floor(sp * BEATS)) : -1;
-    showFlavour(beat >= 1 ? FLAVOUR[beat] : null);
+    placeToppings(sp, inStory);
     const brk = live && beat === 0 ? smooth(0.025, 0.12, sp) * (1 - smooth(0.155, 0.195, sp)) : 0;
     cookie.setBreak(brk);
     const k1 = live && inStory ? smooth(0.8, 0.845, sp) : 0; // the box comes up
@@ -525,13 +522,13 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     cTilt.rotation.x = lerp(0.5, 0.56, e) + (reduce ? 0 : pointer.sy * 0.22 * calm) + Math.sin(Math.PI * p) * 0.3 + 0.32 * k4;
     cTilt.rotation.z = reduce ? 0 : -pointer.sx * 0.1 * calm + Math.sin(Math.PI * p) * 0.12;
     cTilt.rotation.y = -0.55 * k4;
-    // spinning: slowly in the first screen, square to the camera while it breaks and while it is boxed
-    const lock = inStory && (beat === 0 || beat === 4);
-    if (lock && !spinLocked) { spinTarget = Math.round(spinTarget / TAU) * TAU; spinLocked = true; }
-    if (!lock) spinLocked = false;
+    // turning: slowly by itself in the first screen; in the story it turns with the scroll, square
+    // to the camera while it breaks (beat one) and when it goes into the box (beat five)
+    if (inStory && !wasInStory) spinBase = Math.round(spin / TAU) * TAU;
+    wasInStory = inStory;
     if (!drag.on) {
       if (!inStory) spinTarget += dt * 0.35;
-      else if (!lock) spinTarget += dt * 0.15;
+      else spinTarget = spinBase + TAU * 2 * easeInOut(clamp((sp - 0.2) / 0.6));
     }
     spin += (spinTarget - spin) * Math.min(1, dt * 3.2 + (reduce ? 1 : 0));
     cTurn.rotation.y = spin;

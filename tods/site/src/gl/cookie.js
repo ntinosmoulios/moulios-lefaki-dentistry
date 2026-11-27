@@ -83,8 +83,11 @@ function cutOutline() {
 }
 
 // the soft inside where the cookie breaks: crumb, a darker crust at the edge, and chocolate
-const CRUMB = new THREE.Color('#e3aa5c'), CRUMB_LIGHT = new THREE.Color('#f6d28e'), CRUST = new THREE.Color('#9c5f2c'), CHOC = new THREE.Color('#341709');
-export const BLOBS = [[0.42, 0.28, 0.25], [-0.22, 0.36, 0.26], [-0.66, 0.2, 0.17], [0.05, 0.14, 0.15], [0.76, 0.17, 0.12], [0.2, 0.48, 0.11]];
+const CRUMB = new THREE.Color('#d9a35f'), CRUMB_LIGHT = new THREE.Color('#efc98a'), CRUST = new THREE.Color('#9c5f2c'), STAIN = new THREE.Color('#7a4a26');
+export const BLOBS = [[0.42, 0.29, 0.13], [-0.2, 0.37, 0.14], [-0.62, 0.21, 0.1], [0.06, 0.16, 0.1], [0.72, 0.18, 0.08], [0.2, 0.47, 0.075], [-0.4, 0.12, 0.07]];
+// how the break is torn: a rough surface, the same for both halves so they fit back together
+export const tearAt = (z, y) => 0.075 * noise(z * 2.1 + 3.3, y * 2.4, 8.1) + 0.034 * noise(z * 5.3, y * 6.1, 2.2) + 0.014 * noise(z * 13, y * 15, 5.5);
+
 function cutFace(side) {
   const outline = cutOutline();
   let zmin = Infinity, zmax = -Infinity;
@@ -109,15 +112,16 @@ function cutFace(side) {
       const y = lerp(lo, hi, j / M);
       const edge = Math.min(y - lo, hi - y, (z - zmin) * 0.6, (zmax - z) * 0.6); // distance to the crust, roughly
       const inside = smooth(0.0, 0.06, edge);
-      let chocK = 0;
-      const wob2 = 1 + 0.28 * noise(z * 7, y * 7, 1.7);
-      for (const [bz, by, br] of BLOBS) chocK = Math.max(chocK, 1 - smooth(br * 0.84 * wob2, br * wob2, Math.hypot(z - bz, (y - by) * 1.25)));
-      chocK *= inside;
+      // melted chocolate has soaked into the crumb round each piece
+      let stain = 0;
+      const wob2 = 1 + 0.25 * noise(z * 7, y * 7, 1.7);
+      for (const [bz, by, br] of BLOBS) stain = Math.max(stain, 1 - smooth(br * 0.7 * wob2, br * 1.45 * wob2, Math.hypot(z - bz, (y - by) * 1.2)));
+      stain *= inside;
       const n = noise(z * 9, y * 9, 3.3) * 0.5 + 0.5;
-      c.copy(CRUMB).lerp(CRUMB_LIGHT, n * 0.6).lerp(CRUST, 1 - smooth(0.0, 0.045, edge)).lerp(CHOC, chocK);
-      // crumb pockets sink in, the chocolate swells out a little
-      const relief = inside * (-0.012 * Math.max(0, noise(z * 14, y * 14, 7.1)) + 0.014 * chocK);
-      positions.push(-side * relief, y, z);
+      c.copy(CRUMB).lerp(CRUMB_LIGHT, n * 0.55).lerp(CRUST, 1 - smooth(0.0, 0.045, edge)).lerp(STAIN, stain * 0.55);
+      // torn, not cut: the surface rises and dips (the crust round the edge stays put)
+      const x = inside * tearAt(z, y) - side * inside * 0.006 * Math.max(0, noise(z * 22, y * 22, 7.1));
+      positions.push(x, y, z);
       colors.push(c.r, c.g, c.b);
     }
   }
@@ -132,6 +136,28 @@ function cutFace(side) {
   geo.setIndex(index);
   geo.computeVertexNormals();
   return geo;
+}
+
+// pieces of melted chocolate sitting in the break: soft, glossy, slightly slumped domes
+function moltenFor(side) {
+  const parts = [];
+  BLOBS.forEach(([bz, by, br], i) => {
+    const g = mergeVertices(new THREE.IcosahedronGeometry(1, 4));
+    const n = simplex3(11.3 + i * 3.7);
+    const pos = g.attributes.position;
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k);
+      const f = 1 + 0.2 * n(x * 1.2, y * 1.2, z * 1.2) + 0.05 * n(x * 3.5, y * 3.5, z * 3.5);
+      // flattened towards the break, sagging a little downwards like something warm
+      const sag = y < 0 ? 1.12 : 0.92;
+      pos.setXYZ(k, x * f * 0.5, y * f * sag, z * f * 1.15);
+    }
+    g.scale(br, br, br);
+    g.translate(tearAt(bz, by) - side * br * 0.08, by, bz);
+    g.computeVertexNormals();
+    parts.push(g);
+  });
+  return mergeGeometries(parts);
 }
 
 // rounded, irregular chunks of dark chocolate
@@ -221,17 +247,15 @@ function doughMaterial({ crumb = false, lite = false } = {}) {
         // the soft inside: an airy crumb with little pockets, pulled into streaks where it tore,
         // a moist darker centre and glossy pools of melted chocolate
         float crumbK = (1.0 - uCrack) * (1.0 - choc);
-        vec2 P = tn_cellular(vec2(vObj.z * 15.0, vObj.y * 19.0) + tn_snoise(vObj * 6.0) * 0.35);
-        float pocket = (1.0 - smoothstep(0.0, 0.34, P.x)) * crumbK;
+        vec2 P = tn_cellular(vec2(vObj.z * 30.0, vObj.y * 34.0) + tn_snoise(vObj * 9.0) * 0.4);
+        float pocket = (1.0 - smoothstep(0.0, 0.24, P.x)) * crumbK * smoothstep(-0.2, 0.5, tn_snoise(vObj * 4.0));
         float rim = smoothstep(0.34, 0.5, P.x) * (1.0 - smoothstep(0.5, 0.7, P.x)) * crumbK;
-        float streak = tn_snoise(vec3(vObj.z * 34.0, vObj.y * 7.0, 2.0)) * crumbK;
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.72, 0.56, 0.4), pocket);
+        float streak = tn_snoise(vec3(vObj.z * 22.0, vObj.y * 9.0, 2.0)) * crumbK;
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.8, 0.66, 0.5), pocket);
         diffuseColor.rgb *= 1.0 + 0.1 * rim + 0.07 * streak;
         float core = crumbK * (1.0 - smoothstep(0.05, 0.42, length(vec2(vObj.z * 0.8, vObj.y - 0.26))));
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.96, 0.84, 0.64), core * 0.5);
-        // a warm glow where the chocolate has melted into the crumb
-        float bleed = (1.0 - uCrack) * (1.0 - choc) * smoothstep(0.32, 0.12, dot(vColor.rgb, vec3(0.3333)) - 0.25);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.45, 0.24, 0.1), bleed * 0.35);
+
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.065, 0.025), choc * 0.6);
         #ifdef TN_LITE
         float sugar = 0.0;
@@ -241,14 +265,14 @@ function doughMaterial({ crumb = false, lite = false } = {}) {
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, 0.22, sugar * 0.7);
         roughnessFactor = mix(roughnessFactor, 0.14, choc);
-        roughnessFactor = mix(roughnessFactor, 0.62, core);`)
+        roughnessFactor = mix(roughnessFactor, 0.5, core);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         #ifdef TN_LITE
         float hb = 0.5 * tn_snoise(vObj * 8.0) + 0.42 * tn_snoise(vObj * 19.0) - crack * 2.6 + toast * 0.5;
         #else
         float hb = 0.5 * tn_snoise(vObj * 8.0) + 0.38 * tn_snoise(vObj * 14.0) + 0.24 * tn_snoise(vObj * 31.0) + 0.12 * tn_snoise(vObj * 70.0) - crack * 2.6 + toast * 0.5;
         #endif
-        hb += -pocket * 2.4 + streak * 0.5 + choc * 0.6;
+        hb += -pocket * 1.4 + streak * 0.7;
         normal = tn_perturb(-vViewPosition, normal, vec2(dFdx(hb), dFdy(hb)) * uBump * 0.045, faceDirection);`);
   };
   return mat;
@@ -447,7 +471,8 @@ export function cookieKit({ lite = false } = {}) {
     dough: doughMaterial({ lite }),
     crumb: doughMaterial({ crumb: true, lite }),
     chocolate: new THREE.MeshPhysicalMaterial({ color: '#3b1d10', roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25, sheen: 0.3, sheenColor: new THREE.Color('#7a4a33'), envMapIntensity: 1.0 }),
-    strand: new THREE.MeshPhysicalMaterial({ color: '#40200f', roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.15, envMapIntensity: 1.1 }),
+    strand: new THREE.MeshPhysicalMaterial({ color: '#3a1b0c', roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.2 }),
+    molten: new THREE.MeshPhysicalMaterial({ color: '#2f1508', roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06, sheen: 0.25, sheenColor: new THREE.Color('#8a5638'), envMapIntensity: 1.25 }),
     nut: new THREE.MeshStandardMaterial({ color: '#b98049', roughness: 0.62 }),
     caramel: new THREE.MeshPhysicalMaterial({ color: '#93582f', roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#d9a273'), envMapIntensity: 1.0 }),
     crumbs: new THREE.MeshStandardMaterial({ color: '#8a4f24', roughness: 0.95 }),
@@ -456,7 +481,7 @@ export function cookieKit({ lite = false } = {}) {
     velvet: new THREE.MeshStandardMaterial({ color: '#8a2531', roughness: 1 })
   };
 
-  const halves = [1, -1].map((side) => ({ side, body: bodyHalf(side), cut: cutFace(side), chunks: chunksFor(side, side > 0 ? 3 : 8) }));
+  const halves = [1, -1].map((side) => ({ side, body: bodyHalf(side), cut: cutFace(side), molten: moltenFor(side), chunks: chunksFor(side, side > 0 ? 3 : 8) }));
 
   // the toppings, built once and shared
   const top = {};
@@ -501,6 +526,10 @@ export function cookieKit({ lite = false } = {}) {
       const cut = new THREE.Mesh(h.cut, mats.crumb);
       cut.visible = false; // only seen when the cookie is broken
       g.add(cut);
+      const molten = new THREE.Mesh(h.molten, mats.molten);
+      molten.visible = false;
+      g.add(molten);
+      cut.userData.molten = molten;
       const tc = new THREE.Mesh(h.chunks.top, chunkMat);
       topChunks.push(tc);
       g.add(tc);
@@ -516,7 +545,7 @@ export function cookieKit({ lite = false } = {}) {
       m.frustumCulled = false;
       root.add(m);
       const [bz, by, br] = BLOBS[b];
-      return { m, geo, base: Float32Array.from(geo.attributes.position.array), z: bz, y: by, r: Math.min(0.06, br * 0.62), droop: 0.12 + b * 0.025 };
+      return { m, geo, base: Float32Array.from(geo.attributes.position.array), z: bz, y: by, tip: tearAt(bz, by), br, r: Math.min(0.055, br * 0.5), droop: 0.14 + b * 0.03, ph: b * 1.7 };
     });
     const toppings = new THREE.Group();
     root.add(toppings);
@@ -530,27 +559,32 @@ export function cookieKit({ lite = false } = {}) {
         g.rotation.set(0, side * turn, side * -0.08 * open);
         g.updateMatrix();
         cut.visible = open > 0.001;
+        cut.userData.molten.visible = cut.visible;
       });
       strands.forEach((st) => {
         const show = open > 0.02 && open < 0.9;
         st.m.visible = show;
         if (!show) return;
         // the same point of the break on each half
-        A.set(0, st.y, st.z).applyMatrix4(parts[0].g.matrix);
-        B.set(0, st.y, st.z).applyMatrix4(parts[1].g.matrix);
+        A.set(st.tip - st.br * 0.38, st.y, st.z).applyMatrix4(parts[0].g.matrix);
+        B.set(st.tip + st.br * 0.38, st.y, st.z).applyMatrix4(parts[1].g.matrix);
         D.subVectors(B, A);
         const len = D.length();
         D.normalize();
         U.crossVectors(D, UP).normalize();
         W.crossVectors(U, D).normalize();
-        const thin = Math.max(0.07, 0.55 - open * 0.6);
-        const sag = st.droop * len + 0.05 * open;
+        const thin = Math.max(0.16, 0.62 - open * 0.55);
+        const sag = st.droop * len + 0.06 * open;
         const arr = st.geo.attributes.position.array, base = st.base;
         for (let v = 0; v < arr.length; v += 3) {
           const t = base[v + 1] + 0.5; // 0 … 1 along the strand
           const k = thin + (1 - thin) * Math.pow(Math.abs(2 * t - 1), 2.4);
           C.lerpVectors(A, B, t);
           C.y -= sag * 4 * t * (1 - t);
+          // not a perfect line: warm chocolate twists a little as it stretches
+          const w = Math.sin(Math.PI * t) * len * 0.035;
+          C.x += U.x * w * Math.sin(t * 9 + st.ph); C.z += U.z * w * Math.sin(t * 9 + st.ph);
+          C.y += w * 0.6 * Math.sin(t * 6.5 + st.ph * 1.3);
           const rr = st.r * k;
           arr[v] = C.x + (U.x * base[v] + W.x * base[v + 2] * 0.8) * rr;
           arr[v + 1] = C.y + (U.y * base[v] + W.y * base[v + 2] * 0.8) * rr;

@@ -1,4 +1,4 @@
-import { DRINKS, SUGAR, MILK, COOKIE, euro } from '../data/menu.js';
+import { DRINKS, SUGAR, MILK, COOKIE, euro, orderLine } from '../data/menu.js';
 
 // «Φτιάξε τον freddo σου»: reads the form, writes the ticket (in Greek or English),
 // tells the 3D cup what to show.
@@ -92,8 +92,19 @@ export function initBuilder(i18n) {
   i18n?.onChange(() => { render(); if (note) note.textContent = ''; });
   render();
 
+  // the drink as lines for the order basket (the shop reads Greek; the English is for the visitor)
+  const items = () => {
+    const d = DRINKS[state.drink];
+    const el = [SUGAR[state.sugar][d.gender]], en = [SUGAR[state.sugar].en];
+    if (state.milk !== 'none' && (state.milk !== d.milkDefault || !needsMilk(state.drink))) { el.push(MILK[state.milk].phrase); en.push(MILK[state.milk].phraseEn); }
+    const out = [{ key: `drink:${state.drink}:${state.sugar}:${state.milk}`, name: d.name, nameEn: d.nameEn, detail: el.join(', '), detailEn: en.join(', '), price: describe(state).price }];
+    if (state.cookie) out.push(orderLine('cookies', 0, 0));
+    return out.filter(Boolean);
+  };
+
   return {
     get state() { return state; },
+    items,
     subscribe(fn) { listeners.add(fn); fn(state, 'init'); return () => listeners.delete(fn); }
   };
 }

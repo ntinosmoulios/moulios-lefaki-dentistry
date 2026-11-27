@@ -12,6 +12,7 @@ import { initI18n } from './ui/i18n.js';
 import { initFx } from './ui/fx.js';
 import { initTicker } from './ui/ticker.js';
 import { initStory } from './ui/story.js';
+import { initOrdering } from './order/ui.js';
 
 gsap.registerPlugin(ScrollTrigger);
 // a phone's address bar sliding in and out must not re-measure the page mid-scroll
@@ -53,6 +54,7 @@ initReveals({ gsap, ScrollTrigger, reduce });
 initTicker({ gsap, reduce });
 initNav();
 initClock(i18n);
+initOrdering({ i18n, builder, lenis });
 i18n.onChange(() => ScrollTrigger.refresh());
 window.__todsReady = true;
 

@@ -3,8 +3,8 @@
 // linked with ?lang=en.
 const KEY = 'tods-lang';
 const TITLES = {
-  el: "Tod's Coffee Spot | Freddo, cookies και bubble tea στα Καμένα Βούρλα",
-  en: "Tod's Coffee Spot | Freddo, cookies and bubble tea in Kamena Vourla"
+  el: "Tod's Cookie Club | Soft cookies, freddo και bubble tea στα Καμένα Βούρλα",
+  en: "Tod's Cookie Club | Soft cookies, freddo and bubble tea in Kamena Vourla"
 };
 
 export function initI18n() {

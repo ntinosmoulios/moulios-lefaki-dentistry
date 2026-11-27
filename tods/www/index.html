@@ -38,9 +38,12 @@
     "sameAs": ["https://www.instagram.com/todscoffee.spot/", "https://www.facebook.com/TODScafe.bistro/"]
   }
   </script>
-  <script type="module" crossorigin src="./assets/index-DHM7Q714.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/motion-_lFhBMJG.js">
-  <link rel="stylesheet" crossorigin href="./assets/index-BR6sNqvE.css">
+  <script type="module" crossorigin src="./assets/main-e9xJE0no.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/backend-GcJGe7d5.js">
+  <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-DK3Fl9T5.js">
+  <link rel="modulepreload" crossorigin href="./assets/firebase-BWVDsTWX.js">
+  <link rel="modulepreload" crossorigin href="./assets/motion-DASBtKQT.js">
+  <link rel="stylesheet" crossorigin href="./assets/main-D0O-wluD.css">
 </head>
 <body>
   <a class="skip" href="#main" data-en="Skip to content">Μετάβαση στο περιεχόμενο</a>
@@ -60,7 +63,7 @@
     <div class="bar__end">
       <button type="button" class="pill pill--soft lang" data-lang-toggle aria-label="Switch to English" data-en-aria="Αλλαγή σε ελληνικά"><span data-en="ΕΛ">EN</span></button>
       <button type="button" class="pill pill--soft bar__toggle" aria-expanded="false" aria-controls="bar-nav" data-en="Menu">Μενού</button>
-      <a class="pill pill--pink bar__cta" href="https://www.google.com/maps/dir/?api=1&amp;destination=%CE%93%CE%B5%CF%81%CE%B1%CF%83%CE%AF%CE%BC%CE%BF%CF%85%20%CE%92%CE%B1%CF%83%CE%B9%CE%BB%CE%B5%CE%B9%CE%AC%CE%B4%CE%B7%205%2C%20%CE%9A%CE%B1%CE%BC%CE%AD%CE%BD%CE%B1%20%CE%92%CE%BF%CF%8D%CF%81%CE%BB%CE%B1" target="_blank" rel="noopener" data-en="Directions">Οδηγίες</a>
+      <a class="pill pill--pink bar__cta" href="#katalogos" data-en="Order">Παράγγειλε</a>
     </div>
   </header>
 
@@ -141,18 +144,22 @@
             <li class="story__step">
               <h3 data-en="Chocolate &amp; hazelnut">Σοκολάτα &amp; φουντούκι</h3>
               <p data-en="Melted chocolate poured over the top, with crunchy hazelnut.">Σοκολάτα που στάζει από παντού και φουντούκι που κάνει κραντς.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:0:0"><span aria-hidden="true">+</span> <span data-en="Add one">Βάλε ένα</span> · <span data-price-of="cookies:0:0"></span></button>
             </li>
             <li class="story__step">
               <h3>Lotus</h3>
               <p data-en="Biscuit cream, crumble and a whole biscuit on top.">Κρέμα Lotus, τρίμμα Lotus κι από πάνω ένα ολόκληρο Lotus. Ναι, πολύ Lotus.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:1:0"><span aria-hidden="true">+</span> <span data-en="Add one">Βάλε ένα</span> · <span data-price-of="cookies:1:0"></span></button>
             </li>
             <li class="story__step">
               <h3>Red velvet</h3>
               <p data-en="Red dough, white chocolate, cream cheese frosting and red crumble.">Βελούδινη κόκκινη ζύμη, κομμάτια λευκής σοκολάτας, κρέμα τυριού κι από πάνω κόκκινο τρίμμα.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:2:0"><span aria-hidden="true">+</span> <span data-en="Add one">Βάλε ένα</span> · <span data-price-of="cookies:2:0"></span></button>
             </li>
             <li class="story__step">
               <h3 data-en="In your box">Και στο κουτί!</h3>
               <p data-en="Take them home in a Cookie Club box, for you or as a gift.">Πάρ' τα σπίτι στο ροζ κουτί του Cookie Club. Για σένα, για την παρέα ή για δώρο που δεν ξεχνιέται.</p>
+              <button type="button" class="pill pill--choc story__add" data-add-item="cookies:12:0"><span aria-hidden="true">+</span> <span data-en="Add a box">Βάλε ένα κουτί</span> · <span data-price-of="cookies:12:0"></span></button>
             </li>
           </ol>
         </div>
@@ -252,8 +259,8 @@
         </ul>
         <p class="ticket__total"><span data-en="Total">Σύνολο</span><strong data-ticket-total>3,20 €</strong></p>
         <p class="ticket__actions">
-          <button type="button" class="pill pill--choc" data-copy data-en="Copy order">Αντέγραψε την παραγγελία</button>
-          <a class="pill pill--line" href="https://ig.me/m/todscoffee.spot" target="_blank" rel="noopener" data-en="Send on Instagram">Στείλ' τη στο Instagram</a>
+          <button type="button" class="pill pill--choc" data-add-built data-en="Add to my order">Βάλ' το στην παραγγελία</button>
+          <a class="pill pill--line" href="https://ig.me/m/todscoffee.spot" target="_blank" rel="noopener" data-en="Or send it on Instagram">Ή στείλ' το στο Instagram</a>
         </p>
         <p class="ticket__note" data-copy-note aria-live="polite"></p>
       </div>
@@ -307,19 +314,19 @@
           <h3 class="menu__cat-title" data-en="Cookie Club">Cookie Club</h3>
           <table class="menu__table">
             <tbody>
-              <tr><th scope="row"><span class="menu__name" data-en="Chocolate &amp; hazelnut">Σοκολάτα &amp; φουντούκι</span><span class="menu__note" data-en="soft cookie with melted chocolate">soft cookie με λιωμένη σοκολάτα</span></th><td data-en="€3.00">3,00 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Lotus">Lotus</span><span class="menu__note" data-en="biscuit cream, crumble, a Lotus biscuit">κρέμα μπισκότου, τρίμμα, μπισκότο Lotus</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Red velvet">Red velvet</span><span class="menu__note" data-en="cream cheese frosting, red crumble">κρέμα τυριού, κόκκινο τρίμμα</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Tiramisu">Tiramisu</span><span class="menu__note" data-en="cream and cocoa">κρέμα και κακάο</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Happy hippo">Happy hippo</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Strawberry Oreo">Strawberry Oreo</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Salted caramel">Salted caramel</span><span class="menu__note" data-en="with Lay’s crisps">με πατατάκια Lay’s</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Cream &amp; jam">Κρέμα &amp; μαρμελάδα</span></th><td data-en="€3.00">3,00 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Cookie with ice cream">Cookie με παγωτό</span></th><td data-en="€4.50">4,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Brookie">Brookie</span><span class="menu__note" data-en="half brownie, half cookie">μισό brownie, μισό cookie</span></th><td data-en="€3.20">3,20 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Cake bomb">Cake bomb</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Cinnamon roll">Cinnamon roll</span><span class="menu__note" data-en="with icing">με γλάσο</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Cookie box">Cookie box</span><span class="menu__note" data-en="six cookies in a Cookie Club box">έξι cookies στο κουτί του Cookie Club</span></th><td data-en="€16.00">16,00 €</td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Chocolate &amp; hazelnut">Σοκολάτα &amp; φουντούκι</span><span class="menu__note" data-en="soft cookie with melted chocolate">soft cookie με λιωμένη σοκολάτα</span></th><td data-en="€3.00">3,00 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:0:0" aria-label="Βάλε Σοκολάτα &amp; φουντούκι στην παραγγελία" data-en-aria="Add Chocolate &amp; hazelnut to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Lotus">Lotus</span><span class="menu__note" data-en="biscuit cream, crumble, a Lotus biscuit">κρέμα μπισκότου, τρίμμα, μπισκότο Lotus</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:1:0" aria-label="Βάλε Lotus στην παραγγελία" data-en-aria="Add Lotus to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Red velvet">Red velvet</span><span class="menu__note" data-en="cream cheese frosting, red crumble">κρέμα τυριού, κόκκινο τρίμμα</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:2:0" aria-label="Βάλε Red velvet στην παραγγελία" data-en-aria="Add Red velvet to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Tiramisu">Tiramisu</span><span class="menu__note" data-en="cream and cocoa">κρέμα και κακάο</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:3:0" aria-label="Βάλε Tiramisu στην παραγγελία" data-en-aria="Add Tiramisu to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Happy hippo">Happy hippo</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:4:0" aria-label="Βάλε Happy hippo στην παραγγελία" data-en-aria="Add Happy hippo to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Strawberry Oreo">Strawberry Oreo</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:5:0" aria-label="Βάλε Strawberry Oreo στην παραγγελία" data-en-aria="Add Strawberry Oreo to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Salted caramel">Salted caramel</span><span class="menu__note" data-en="with Lay’s crisps">με πατατάκια Lay’s</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:6:0" aria-label="Βάλε Salted caramel στην παραγγελία" data-en-aria="Add Salted caramel to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Cream &amp; jam">Κρέμα &amp; μαρμελάδα</span></th><td data-en="€3.00">3,00 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:7:0" aria-label="Βάλε Κρέμα &amp; μαρμελάδα στην παραγγελία" data-en-aria="Add Cream &amp; jam to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Cookie with ice cream">Cookie με παγωτό</span></th><td data-en="€4.50">4,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:8:0" aria-label="Βάλε Cookie με παγωτό στην παραγγελία" data-en-aria="Add Cookie with ice cream to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Brookie">Brookie</span><span class="menu__note" data-en="half brownie, half cookie">μισό brownie, μισό cookie</span></th><td data-en="€3.20">3,20 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:9:0" aria-label="Βάλε Brookie στην παραγγελία" data-en-aria="Add Brookie to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Cake bomb">Cake bomb</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:10:0" aria-label="Βάλε Cake bomb στην παραγγελία" data-en-aria="Add Cake bomb to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Cinnamon roll">Cinnamon roll</span><span class="menu__note" data-en="with icing">με γλάσο</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:11:0" aria-label="Βάλε Cinnamon roll στην παραγγελία" data-en-aria="Add Cinnamon roll to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Cookie box">Cookie box</span><span class="menu__note" data-en="six cookies in a Cookie Club box">έξι cookies στο κουτί του Cookie Club</span></th><td data-en="€16.00">16,00 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="cookies:12:0" aria-label="Βάλε Cookie box στην παραγγελία" data-en-aria="Add Cookie box to your order"><span aria-hidden="true">+</span></button></td></tr>
             </tbody>
           </table>
         </div>
@@ -327,14 +334,14 @@
           <h3 class="menu__cat-title" data-en="Coffee">Καφές</h3>
           <table class="menu__table">
             <tbody>
-              <tr><th scope="row"><span class="menu__name" data-en="Espresso">Espresso</span><span class="menu__note" data-en="single or double">μονός ή διπλός</span></th><td data-en="€2.00 / €2.50">2,00 / 2,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Espresso macchiato">Espresso macchiato</span><span class="menu__note" data-en="with a little milk foam">με λίγο αφρόγαλα</span></th><td data-en="€2.50">2,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Cappuccino">Cappuccino</span><span class="menu__note" data-en="double espresso, milk foam">διπλό espresso, αφρόγαλα</span></th><td data-en="€3.00">3,00 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Latte">Latte</span><span class="menu__note" data-en="double espresso, hot milk">διπλό espresso, ζεστό γάλα</span></th><td data-en="€3.20">3,20 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Flat white">Flat white</span><span class="menu__note" data-en="double ristretto, silky milk">διπλό ristretto, βελούδινο γάλα</span></th><td data-en="€3.30">3,30 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Americano">Americano</span></th><td data-en="€2.50">2,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Greek coffee">Ελληνικός</span><span class="menu__note" data-en="single or double">μονός ή διπλός</span></th><td data-en="€2.00 / €2.50">2,00 / 2,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Hot Nescafé">Nescafé ζεστό</span></th><td data-en="€2.50">2,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Espresso">Espresso</span><span class="menu__note" data-en="single or double">μονός ή διπλός</span></th><td data-en="€2.00 / €2.50">2,00 / 2,50 €</td><td class="menu__order"><button type="button" class="menu__add menu__add--size" data-add-item="kafes:0:0" aria-label="Βάλε Espresso μονός στην παραγγελία" data-en-aria="Add Espresso single to your order"><span aria-hidden="true">+</span><span data-en="Single">Μονός</span></button><button type="button" class="menu__add menu__add--size" data-add-item="kafes:0:1" aria-label="Βάλε Espresso διπλός στην παραγγελία" data-en-aria="Add Espresso double to your order"><span aria-hidden="true">+</span><span data-en="Double">Διπλός</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Espresso macchiato">Espresso macchiato</span><span class="menu__note" data-en="with a little milk foam">με λίγο αφρόγαλα</span></th><td data-en="€2.50">2,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kafes:1:0" aria-label="Βάλε Espresso macchiato στην παραγγελία" data-en-aria="Add Espresso macchiato to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Cappuccino">Cappuccino</span><span class="menu__note" data-en="double espresso, milk foam">διπλό espresso, αφρόγαλα</span></th><td data-en="€3.00">3,00 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kafes:2:0" aria-label="Βάλε Cappuccino στην παραγγελία" data-en-aria="Add Cappuccino to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Latte">Latte</span><span class="menu__note" data-en="double espresso, hot milk">διπλό espresso, ζεστό γάλα</span></th><td data-en="€3.20">3,20 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kafes:3:0" aria-label="Βάλε Latte στην παραγγελία" data-en-aria="Add Latte to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Flat white">Flat white</span><span class="menu__note" data-en="double ristretto, silky milk">διπλό ristretto, βελούδινο γάλα</span></th><td data-en="€3.30">3,30 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kafes:4:0" aria-label="Βάλε Flat white στην παραγγελία" data-en-aria="Add Flat white to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Americano">Americano</span></th><td data-en="€2.50">2,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kafes:5:0" aria-label="Βάλε Americano στην παραγγελία" data-en-aria="Add Americano to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Greek coffee">Ελληνικός</span><span class="menu__note" data-en="single or double">μονός ή διπλός</span></th><td data-en="€2.00 / €2.50">2,00 / 2,50 €</td><td class="menu__order"><button type="button" class="menu__add menu__add--size" data-add-item="kafes:6:0" aria-label="Βάλε Ελληνικός μονός στην παραγγελία" data-en-aria="Add Greek coffee single to your order"><span aria-hidden="true">+</span><span data-en="Single">Μονός</span></button><button type="button" class="menu__add menu__add--size" data-add-item="kafes:6:1" aria-label="Βάλε Ελληνικός διπλός στην παραγγελία" data-en-aria="Add Greek coffee double to your order"><span aria-hidden="true">+</span><span data-en="Double">Διπλός</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Hot Nescafé">Nescafé ζεστό</span></th><td data-en="€2.50">2,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kafes:7:0" aria-label="Βάλε Nescafé ζεστό στην παραγγελία" data-en-aria="Add Hot Nescafé to your order"><span aria-hidden="true">+</span></button></td></tr>
             </tbody>
           </table>
         </div>
@@ -342,12 +349,12 @@
           <h3 class="menu__cat-title" data-en="Iced coffee">Κρύος καφές</h3>
           <table class="menu__table">
             <tbody>
-              <tr><th scope="row"><span class="menu__name" data-en="Freddo espresso">Freddo espresso</span><span class="menu__note" data-en="double espresso shaken with ice">διπλό espresso χτυπημένο με πάγο</span></th><td data-en="€2.80">2,80 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Freddo cappuccino">Freddo cappuccino</span><span class="menu__note" data-en="topped with cold milk foam">με κρύο αφρόγαλα από πάνω</span></th><td data-en="€3.20">3,20 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Frappé">Frappé</span><span class="menu__note" data-en="with or without milk">με ή χωρίς γάλα</span></th><td data-en="€2.70">2,70 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Iced latte">Iced latte</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Iced latte with syrup">Iced latte με σιρόπι</span><span class="menu__note" data-en="vanilla, caramel or hazelnut">βανίλια, καραμέλα ή φουντούκι</span></th><td data-en="€3.90">3,90 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Oat or almond milk">Γάλα βρώμης ή αμυγδάλου</span><span class="menu__note" data-en="in any coffee">σε όποιον καφέ θέλεις</span></th><td data-en="+€0.40">+0,40 €</td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Freddo espresso">Freddo espresso</span><span class="menu__note" data-en="double espresso shaken with ice">διπλό espresso χτυπημένο με πάγο</span></th><td data-en="€2.80">2,80 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kryos:0:0" aria-label="Βάλε Freddo espresso στην παραγγελία" data-en-aria="Add Freddo espresso to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Freddo cappuccino">Freddo cappuccino</span><span class="menu__note" data-en="topped with cold milk foam">με κρύο αφρόγαλα από πάνω</span></th><td data-en="€3.20">3,20 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kryos:1:0" aria-label="Βάλε Freddo cappuccino στην παραγγελία" data-en-aria="Add Freddo cappuccino to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Frappé">Frappé</span><span class="menu__note" data-en="with or without milk">με ή χωρίς γάλα</span></th><td data-en="€2.70">2,70 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kryos:2:0" aria-label="Βάλε Frappé στην παραγγελία" data-en-aria="Add Frappé to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Iced latte">Iced latte</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kryos:3:0" aria-label="Βάλε Iced latte στην παραγγελία" data-en-aria="Add Iced latte to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Iced latte with syrup">Iced latte με σιρόπι</span><span class="menu__note" data-en="vanilla, caramel or hazelnut">βανίλια, καραμέλα ή φουντούκι</span></th><td data-en="€3.90">3,90 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="kryos:4:0" aria-label="Βάλε Iced latte με σιρόπι στην παραγγελία" data-en-aria="Add Iced latte with syrup to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Oat or almond milk">Γάλα βρώμης ή αμυγδάλου</span><span class="menu__note" data-en="in any coffee">σε όποιον καφέ θέλεις</span></th><td data-en="+€0.40">+0,40 €</td><td class="menu__order"></td></tr>
             </tbody>
           </table>
         </div>
@@ -355,10 +362,10 @@
           <h3 class="menu__cat-title" data-en="Bubble tea">Bubble tea</h3>
           <table class="menu__table">
             <tbody>
-              <tr><th scope="row"><span class="menu__name" data-en="Peach red tea">Peach red tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Papaya red tea">Papaya red tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Lemon black tea">Lemon black tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Passion fruit green tea">Passion fruit green tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Peach red tea">Peach red tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="bubble:0:0" aria-label="Βάλε Peach red tea στην παραγγελία" data-en-aria="Add Peach red tea to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Papaya red tea">Papaya red tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="bubble:1:0" aria-label="Βάλε Papaya red tea στην παραγγελία" data-en-aria="Add Papaya red tea to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Lemon black tea">Lemon black tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="bubble:2:0" aria-label="Βάλε Lemon black tea στην παραγγελία" data-en-aria="Add Lemon black tea to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Passion fruit green tea">Passion fruit green tea</span><span class="menu__note" data-en="with popping pearls, 275 ml">με popping pearls, 275 ml</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="bubble:3:0" aria-label="Βάλε Passion fruit green tea στην παραγγελία" data-en-aria="Add Passion fruit green tea to your order"><span aria-hidden="true">+</span></button></td></tr>
             </tbody>
           </table>
         </div>
@@ -366,12 +373,12 @@
           <h3 class="menu__cat-title" data-en="Chocolate &amp; juices">Σοκολάτες &amp; χυμοί</h3>
           <table class="menu__table">
             <tbody>
-              <tr><th scope="row"><span class="menu__name" data-en="Chocolate">Σοκολάτα</span><span class="menu__note" data-en="hot or iced, milk or white">ζεστή ή κρύα, γάλακτος ή λευκή</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Flavoured chocolate">Σοκολάτα με γεύση</span><span class="menu__note" data-en="hazelnut, caramel or strawberry">φουντούκι, καραμέλα ή φράουλα</span></th><td data-en="€3.90">3,90 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Tea">Τσάι</span><span class="menu__note" data-en="hot, several kinds">ζεστό, διάφορες ποικιλίες</span></th><td data-en="€2.50">2,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Fresh orange juice">Φρέσκος χυμός πορτοκάλι</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Mixed juice">Ανάμεικτος χυμός</span><span class="menu__note" data-en="seasonal fruit">φρούτα εποχής</span></th><td data-en="€4.00">4,00 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Milkshake">Milkshake</span><span class="menu__note" data-en="vanilla, chocolate or strawberry">βανίλια, σοκολάτα ή φράουλα</span></th><td data-en="€4.50">4,50 €</td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Chocolate">Σοκολάτα</span><span class="menu__note" data-en="hot or iced, milk or white">ζεστή ή κρύα, γάλακτος ή λευκή</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="rofimata:0:0" aria-label="Βάλε Σοκολάτα στην παραγγελία" data-en-aria="Add Chocolate to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Flavoured chocolate">Σοκολάτα με γεύση</span><span class="menu__note" data-en="hazelnut, caramel or strawberry">φουντούκι, καραμέλα ή φράουλα</span></th><td data-en="€3.90">3,90 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="rofimata:1:0" aria-label="Βάλε Σοκολάτα με γεύση στην παραγγελία" data-en-aria="Add Flavoured chocolate to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Tea">Τσάι</span><span class="menu__note" data-en="hot, several kinds">ζεστό, διάφορες ποικιλίες</span></th><td data-en="€2.50">2,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="rofimata:2:0" aria-label="Βάλε Τσάι στην παραγγελία" data-en-aria="Add Tea to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Fresh orange juice">Φρέσκος χυμός πορτοκάλι</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="rofimata:3:0" aria-label="Βάλε Φρέσκος χυμός πορτοκάλι στην παραγγελία" data-en-aria="Add Fresh orange juice to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Mixed juice">Ανάμεικτος χυμός</span><span class="menu__note" data-en="seasonal fruit">φρούτα εποχής</span></th><td data-en="€4.00">4,00 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="rofimata:4:0" aria-label="Βάλε Ανάμεικτος χυμός στην παραγγελία" data-en-aria="Add Mixed juice to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Milkshake">Milkshake</span><span class="menu__note" data-en="vanilla, chocolate or strawberry">βανίλια, σοκολάτα ή φράουλα</span></th><td data-en="€4.50">4,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="rofimata:5:0" aria-label="Βάλε Milkshake στην παραγγελία" data-en-aria="Add Milkshake to your order"><span aria-hidden="true">+</span></button></td></tr>
             </tbody>
           </table>
         </div>
@@ -379,11 +386,11 @@
           <h3 class="menu__cat-title" data-en="Toasties &amp; savoury">Τοστ &amp; αλμυρά</h3>
           <table class="menu__table">
             <tbody>
-              <tr><th scope="row"><span class="menu__name" data-en="Toastie">Τοστ</span><span class="menu__note" data-en="ham and cheese">ζαμπόν και τυρί</span></th><td data-en="€2.50">2,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Turkey toastie">Τοστ γαλοπούλα</span><span class="menu__note" data-en="turkey, cheese, tomato">γαλοπούλα, τυρί, ντομάτα</span></th><td data-en="€3.00">3,00 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Bacon toastie">Τοστ μπέικον</span><span class="menu__note" data-en="bacon, cheese">μπέικον, τυρί</span></th><td data-en="€3.50">3,50 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Butter croissant">Κρουασάν βουτύρου</span></th><td data-en="€2.20">2,20 €</td></tr>
-              <tr><th scope="row"><span class="menu__name" data-en="Filled croissant">Κρουασάν γεμιστό</span><span class="menu__note" data-en="praline or custard">πραλίνα ή κρέμα</span></th><td data-en="€2.80">2,80 €</td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Toastie">Τοστ</span><span class="menu__note" data-en="ham and cheese">ζαμπόν και τυρί</span></th><td data-en="€2.50">2,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="almyra:0:0" aria-label="Βάλε Τοστ στην παραγγελία" data-en-aria="Add Toastie to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Turkey toastie">Τοστ γαλοπούλα</span><span class="menu__note" data-en="turkey, cheese, tomato">γαλοπούλα, τυρί, ντομάτα</span></th><td data-en="€3.00">3,00 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="almyra:1:0" aria-label="Βάλε Τοστ γαλοπούλα στην παραγγελία" data-en-aria="Add Turkey toastie to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Bacon toastie">Τοστ μπέικον</span><span class="menu__note" data-en="bacon, cheese">μπέικον, τυρί</span></th><td data-en="€3.50">3,50 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="almyra:2:0" aria-label="Βάλε Τοστ μπέικον στην παραγγελία" data-en-aria="Add Bacon toastie to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Butter croissant">Κρουασάν βουτύρου</span></th><td data-en="€2.20">2,20 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="almyra:3:0" aria-label="Βάλε Κρουασάν βουτύρου στην παραγγελία" data-en-aria="Add Butter croissant to your order"><span aria-hidden="true">+</span></button></td></tr>
+              <tr><th scope="row"><span class="menu__name" data-en="Filled croissant">Κρουασάν γεμιστό</span><span class="menu__note" data-en="praline or custard">πραλίνα ή κρέμα</span></th><td data-en="€2.80">2,80 €</td><td class="menu__order"><button type="button" class="menu__add" data-add-item="almyra:4:0" aria-label="Βάλε Κρουασάν γεμιστό στην παραγγελία" data-en-aria="Add Filled croissant to your order"><span aria-hidden="true">+</span></button></td></tr>
             </tbody>
           </table>
         </div>
@@ -482,6 +489,80 @@
     <p class="foot__word" aria-hidden="true">TOD'S</p>
     <p class="foot__legal">© <span data-year>2026</span> Tod's Cookie Club · Coffee Spot · <span data-en="Kamena Vourla">Καμένα Βούρλα</span></p>
   </footer>
+
+  <!-- ───────── ΠΑΡΑΓΓΕΛΙΑ: το καλάθι και η φόρμα ───────── -->
+  <button type="button" class="cartbtn" data-cart-open hidden aria-haspopup="dialog" aria-controls="order">
+    <span class="cartbtn__count" data-cart-count>0</span>
+    <span class="cartbtn__label" data-en="Your order">Η παραγγελία σου</span>
+    <span class="cartbtn__status" data-cart-status></span>
+    <span class="cartbtn__total" data-cart-total>0,00 €</span>
+  </button>
+  <p class="carttoast" data-cart-toast role="status" aria-live="polite"></p>
+
+  <div class="order" id="order" role="dialog" aria-modal="true" aria-labelledby="order-title" hidden>
+    <div class="order__backdrop" data-cart-close></div>
+    <section class="order__panel" tabindex="-1" data-lenis-prevent>
+      <header class="order__head">
+        <h2 id="order-title" class="order__title" data-en="Your order">Η παραγγελία σου</h2>
+        <button type="button" class="order__close" data-cart-close aria-label="Κλείσιμο" data-en-aria="Close"><span aria-hidden="true">×</span></button>
+      </header>
+      <p class="order__note order__note--demo" data-order-demo hidden data-en="Test mode: for now this order only reaches a tablet open in this same browser.">Δοκιμαστική λειτουργία: προς το παρόν η παραγγελία φτάνει μόνο σε tablet ανοιχτό σε αυτόν τον browser.</p>
+      <p class="order__note order__note--closed" data-order-closed hidden data-en="We're not taking online orders right now. Come by, we're here!">Αυτή τη στιγμή δεν παίρνουμε online παραγγελίες. Πέρνα από το μαγαζί, εδώ είμαστε!</p>
+
+      <div class="order__step" data-step="cart">
+        <ul class="order__items" data-cart-items></ul>
+        <p class="order__empty" data-cart-empty data-en="Nothing here yet. Add a cookie or build your freddo.">Τίποτα ακόμα. Βάλε ένα cookie ή φτιάξε τον freddo σου.</p>
+        <form class="order__form" data-order-form novalidate>
+          <div class="ofield">
+            <label for="o-name" data-en="Your name">Το όνομά σου</label>
+            <input id="o-name" name="name" autocomplete="given-name" maxlength="40" required>
+          </div>
+          <div class="ofield">
+            <label for="o-phone" data-en="Mobile">Κινητό</label>
+            <input id="o-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" required>
+          </div>
+          <fieldset class="ofield ofield--chips">
+            <legend data-en="Where">Πού</legend>
+            <label><input type="radio" name="where" value="togo" checked><span data-en="To go">Για πακέτο</span></label>
+            <label><input type="radio" name="where" value="here"><span data-en="At a table">Στο τραπέζι</span></label>
+          </fieldset>
+          <div class="ofield" data-table-field hidden>
+            <label for="o-table" data-en="Table number (if you're already sitting)">Τραπέζι (αν κάθεσαι ήδη)</label>
+            <input id="o-table" name="table" inputmode="numeric" maxlength="4">
+          </div>
+          <div class="ofield">
+            <label for="o-when" data-en="When">Πότε</label>
+            <select id="o-when" name="when" data-when></select>
+          </div>
+          <div class="ofield">
+            <label for="o-notes" data-en="Anything else? (optional)">Κάτι ακόμα; (προαιρετικό)</label>
+            <textarea id="o-notes" name="notes" rows="2" maxlength="300"></textarea>
+          </div>
+          <p class="order__pay" data-en="You pay at the counter when you pick it up, cash or card.">Πληρώνεις στο ταμείο όταν την παραλάβεις, μετρητά ή κάρτα.</p>
+          <p class="order__error" data-order-error role="alert"></p>
+          <button type="submit" class="pill pill--choc pill--big order__send" data-order-send>
+            <span data-send-label><span data-en="Send my order">Στείλε την παραγγελία</span> · <span data-cart-total>0,00 €</span></span>
+            <span data-sending hidden></span>
+          </button>
+        </form>
+      </div>
+
+      <div class="order__step order__step--done" data-step="done" hidden>
+        <p class="order__ok" data-en="Sent! We're on it.">Στάλθηκε! Το αναλάβαμε.</p>
+        <p class="order__code" data-order-code>#</p>
+        <p class="order__codehint" data-en="Say this code at the counter.">Πες αυτόν τον κωδικό στον πάγκο.</p>
+        <ol class="order__track" data-order-track>
+          <li data-en="Sent">Στάλθηκε</li>
+          <li data-en="Being made">Ετοιμάζεται</li>
+          <li data-en="Ready to pick up">Έτοιμη για παραλαβή</li>
+        </ol>
+        <p class="order__note order__note--closed" data-order-cancelled hidden></p>
+        <ul class="order__done" data-done-items></ul>
+        <p class="order__keep" data-en="Keep this page open: we'll tell you here when it's ready.">Κράτα τη σελίδα ανοιχτή: θα σου πούμε εδώ όταν είναι έτοιμη.</p>
+        <button type="button" class="pill pill--line" data-order-new data-en="Start a new order">Νέα παραγγελία</button>
+      </div>
+    </section>
+  </div>
 
 </body>
 </html>
