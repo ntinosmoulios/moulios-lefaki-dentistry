@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tod's · Τα νούμερα</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#331a10">
+  <link rel="icon" href="./images/favicon.svg" type="image/svg+xml">
+  <script type="module" crossorigin src="./assets/reports-BUNC1yqU.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/backend-CqSYm2tH.js">
+  <link rel="stylesheet" crossorigin href="./assets/reports-DgG9OHgP.css">
+  <link rel="stylesheet" crossorigin href="./assets/tablet-sYzoxW9L.css">
+</head>
+<body class="tb rp">
+  <!-- σύνδεση του μαγαζιού (μόνο όταν είναι συνδεδεμένο το Firebase): ο ίδιος λογαριασμός με το tablet -->
+  <div class="tb-gate" data-login hidden>
+    <form class="tb-card tb-login" data-login-form>
+      <p class="tb-logo">TOD'S <small>τα νούμερα</small></p>
+      <h2>Σύνδεση μαγαζιού</h2>
+      <label for="rp-email">Email</label>
+      <input id="rp-email" name="email" type="email" autocomplete="username" required>
+      <label for="rp-pass">Κωδικός</label>
+      <input id="rp-pass" name="password" type="password" autocomplete="current-password" required>
+      <p class="tb-error" data-login-error role="alert"></p>
+      <button type="submit" class="tb-btn tb-btn--go">Σύνδεση</button>
+    </form>
+  </div>
+
+  <header class="tb-bar">
+    <h1 class="tb-logo">TOD'S <small>τα νούμερα</small></h1>
+    <nav class="rp-month" aria-label="Μήνας">
+      <button type="button" class="tb-tool rp-step" data-month="-1" aria-label="Προηγούμενος μήνας">‹</button>
+      <p class="rp-month__name" data-month-name aria-live="polite"></p>
+      <button type="button" class="tb-tool rp-step" data-month="1" aria-label="Επόμενος μήνας">›</button>
+    </nav>
+    <div class="tb-tools">
+      <button type="button" class="tb-tool" data-export>Εξαγωγή για Excel</button>
+      <a class="tb-tool rp-back" href="./tablet.html">Παραγγελίες</a>
+      <button type="button" class="tb-tool" data-logout hidden>Έξοδος</button>
+    </div>
+  </header>
+
+  <div class="tb-banner rp-demo" data-demo hidden>
+    <p data-demo-text>Δοκιμαστική λειτουργία: εδώ μετράνε μόνο οι δοκιμαστικές παραγγελίες αυτού του browser. Δες πώς θα μοιάζει η σελίδα με ένα δείγμα δύο μηνών.</p>
+    <button type="button" class="tb-btn" data-sample>Δείξε με δείγμα</button>
+  </div>
+
+  <main class="rp-main" data-board>
+    <section class="rp-kpis" aria-label="Ο μήνας με μια ματιά">
+      <article class="rp-kpi rp-kpi--hero">
+        <h2 class="rp-kpi__label">Τζίρος από online παραγγελίες</h2>
+        <p class="rp-kpi__value" data-kpi="revenue">0 €</p>
+        <p class="rp-kpi__delta" data-delta="revenue"></p>
+      </article>
+      <article class="rp-kpi">
+        <h2 class="rp-kpi__label">Παραγγελίες</h2>
+        <p class="rp-kpi__value" data-kpi="orders">0</p>
+        <p class="rp-kpi__delta" data-delta="orders"></p>
+      </article>
+      <article class="rp-kpi">
+        <h2 class="rp-kpi__label">Μέση παραγγελία</h2>
+        <p class="rp-kpi__value" data-kpi="avg">0 €</p>
+        <p class="rp-kpi__delta" data-delta="avg"></p>
+      </article>
+      <article class="rp-kpi">
+        <h2 class="rp-kpi__label">Μικτό κέρδος (εκτίμηση)</h2>
+        <p class="rp-kpi__value" data-kpi="profit">0 €</p>
+        <p class="rp-kpi__note"><label for="rp-cost">με κόστος υλικών</label> <input id="rp-cost" class="rp-cost" type="number" min="0" max="90" step="1" inputmode="numeric" value="35" data-cost> %</p>
+      </article>
+    </section>
+
+    <section class="rp-card rp-card--wide" aria-labelledby="rp-days-title">
+      <header class="rp-card__head">
+        <h2 id="rp-days-title">Τζίρος ανά μέρα</h2>
+        <p class="rp-card__sub" data-days-sub></p>
+      </header>
+      <div class="rp-chart" data-chart="days"></div>
+      <details class="rp-table"><summary>Ο πίνακας</summary><table data-table="days"></table></details>
+    </section>
+
+    <div class="rp-grid">
+      <section class="rp-card" aria-labelledby="rp-src-title">
+        <header class="rp-card__head">
+          <h2 id="rp-src-title">Από πού έρχονται</h2>
+          <p class="rp-card__sub">τζίρος ανά πηγή</p>
+        </header>
+        <ul class="rp-rows" data-rows="sources"></ul>
+        <h3 class="rp-card__h3">Πακέτο ή τραπέζι</h3>
+        <ul class="rp-rows" data-rows="where"></ul>
+      </section>
+
+      <section class="rp-card" aria-labelledby="rp-top-title">
+        <header class="rp-card__head">
+          <h2 id="rp-top-title">Τι πουλάει περισσότερο</h2>
+          <p class="rp-card__sub">κομμάτια · τζίρος</p>
+        </header>
+        <ul class="rp-rows" data-rows="products"></ul>
+      </section>
+
+      <section class="rp-card" aria-labelledby="rp-hours-title">
+        <header class="rp-card__head">
+          <h2 id="rp-hours-title">Ώρες αιχμής</h2>
+          <p class="rp-card__sub">παραγγελίες ανά ώρα της μέρας</p>
+        </header>
+        <div class="rp-chart rp-chart--short" data-chart="hours"></div>
+        <details class="rp-table"><summary>Ο πίνακας</summary><table data-table="hours"></table></details>
+      </section>
+
+      <section class="rp-card" aria-labelledby="rp-week-title">
+        <header class="rp-card__head">
+          <h2 id="rp-week-title">Μέρες της εβδομάδας</h2>
+          <p class="rp-card__sub">μέσος όρος παραγγελιών τη μέρα</p>
+        </header>
+        <div class="rp-chart rp-chart--short" data-chart="week"></div>
+        <details class="rp-table"><summary>Ο πίνακας</summary><table data-table="week"></table></details>
+      </section>
+    </div>
+
+    <p class="rp-foot">Μετράνε όλες οι online παραγγελίες του μήνα εκτός από τις ακυρωμένες: από τη σελίδα, από το link του Instagram και όσες γράφτηκαν στο tablet από μήνυμα ή τηλέφωνο. Τα ποσά είναι με ΦΠΑ. Το μικτό κέρδος είναι εκτίμηση: τζίρος μείον το κόστος υλικών που γράφεις, χωρίς ενοίκιο, μισθούς και φόρους.</p>
+  </main>
+
+  <div class="rp-tip" data-tip role="status" hidden></div>
+
+</body>
+</html>

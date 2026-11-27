@@ -10,6 +10,7 @@ import { FIREBASE, EMULATOR } from './config.js';
 //   submitOrder(order) → { id }        watchOrder(id, cb)        watchShop(cb)
 //   signIn(email, pw)  onAuth(cb)       signOut()
 //   watchToday(cb)     setStatus(id, s) setShopOpen(open)
+//   listRange(from, to) → the orders made between two moments (ms), for «Τα νούμερα»
 
 export const STATUSES = ['new', 'preparing', 'ready', 'done', 'cancelled'];
 const millis = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : typeof t === 'number' ? t : Date.now());
@@ -60,13 +61,17 @@ async function firebaseBackend(staff) {
       return fs.onSnapshot(q, { includeMetadataChanges: false }, (snap) => cb(snap.docs.map(fromDoc), snap), onError);
     },
     setStatus(id, status) { return fs.updateDoc(fs.doc(db, 'orders', id), { status, updatedAt: fs.serverTimestamp() }); },
+    async listRange(from, to) {
+      const q = fs.query(orders, fs.where('createdAt', '>=', fs.Timestamp.fromMillis(from)), fs.where('createdAt', '<', fs.Timestamp.fromMillis(to)), fs.orderBy('createdAt'));
+      return (await fs.getDocs(q)).docs.map(fromDoc);
+    },
     setShopOpen(open) { return fs.setDoc(shopDoc, { open, updatedAt: fs.serverTimestamp() }, { merge: true }); }
   };
 }
 
 // ── demo: this browser only ──
 function demoBackend() {
-  const KEY = 'tods-demo-orders', SHOP = 'tods-demo-shop';
+  const KEY = 'tods-demo-orders', SHOP = 'tods-demo-shop', SAMPLE = 'tods-demo-sample';
   const channel = 'BroadcastChannel' in window ? new BroadcastChannel('tods-orders') : null;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };
   const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(-200))); } catch { /* full or private */ } };
@@ -100,7 +105,16 @@ function demoBackend() {
       return listen(() => cb(read().filter((o) => o.createdAt >= since).sort((a, b) => b.createdAt - a.createdAt)));
     },
     async setStatus(id, status) { write(read().map((o) => (o.id === id ? { ...o, status, updatedAt: Date.now() } : o))); changed(); },
-    async setShopOpen(open) { try { localStorage.setItem(SHOP, open ? 'open' : 'closed'); } catch { /* private */ } changed(); }
+    async setShopOpen(open) { try { localStorage.setItem(SHOP, open ? 'open' : 'closed'); } catch { /* private */ } changed(); },
+    // «Τα νούμερα»: the test orders of this browser, and (only if asked for) a made-up month of
+    // sample orders to see what the page looks like; the sample never reaches the tablet
+    async listRange(from, to) {
+      let sample = [];
+      try { sample = JSON.parse(localStorage.getItem(SAMPLE) || '[]'); } catch { /* none */ }
+      return [...read(), ...sample].filter((o) => o.createdAt >= from && o.createdAt < to).sort((a, b) => a.createdAt - b.createdAt);
+    },
+    hasSample() { try { return !!localStorage.getItem(SAMPLE); } catch { return false; } },
+    setSample(list) { try { if (list) localStorage.setItem(SAMPLE, JSON.stringify(list)); else localStorage.removeItem(SAMPLE); } catch { /* full or private */ } }
   };
 }
 

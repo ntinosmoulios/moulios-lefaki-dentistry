@@ -36,6 +36,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .tb-clock { font-weight: 900; font-size: 1.3rem; font-variant-numeric: tabular-nums; margin-right: 6px; }
 .tb-tool, .tb-switch { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--choc-2); color: var(--white); font-weight: 800; cursor: pointer; }
 .tb-tool:hover { background: #5d3825; }
+.tb-tool--link { display: inline-flex; align-items: center; text-decoration: none; }
 .tb-switch { display: inline-flex; align-items: center; gap: 10px; background: var(--pink); color: var(--choc); }
 .tb-switch__dot { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); }
 .tb-switch.is-off { background: var(--white); }

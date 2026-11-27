@@ -69,8 +69,8 @@ export default defineConfig({
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
-      // two pages: the site, and the screen the shop keeps open on a tablet for the orders
-      input: { main: resolve(here, 'site/index.html'), tablet: resolve(here, 'site/tablet.html') },
+      // three pages: the site, the screen the shop keeps open on a tablet for the orders, and the owner's numbers
+      input: { main: resolve(here, 'site/index.html'), tablet: resolve(here, 'site/tablet.html'), reports: resolve(here, 'site/reports.html') },
       output: {
         manualChunks: (id) => {
           if (id.includes('node_modules/three')) return 'three';

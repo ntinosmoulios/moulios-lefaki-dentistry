@@ -1,0 +1,105 @@
+/* Tod's · «Τα νούμερα»: the owner's monthly view of the online orders (a phone, a tablet or a computer).
+   The base (fonts, colours, top bar, sign-in) comes from the tablet's sheet. Charts: one hue for the
+   bars, the highest picked out in chocolate, hairline grid, values on hover and in the tables. */
+.rp { --bar: #a8714f; --bar-hover: #8c5a3c; --grid: #efe3dc; }
+
+.rp-month { display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.rp-month__name { min-width: 10ch; text-align: center; font-size: 1.15rem; font-weight: 900; }
+.rp-step { width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
+.rp-step:disabled { opacity: 0.35; cursor: default; }
+.rp-back { display: inline-flex; align-items: center; text-decoration: none; }
+
+.rp-demo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; }
+.rp-demo.is-sample { background: var(--navy); color: var(--white); }
+.rp-demo .tb-btn { min-height: 48px; font-size: 1rem; flex: none; }
+.rp-demo.is-sample .tb-btn { background: var(--pink); color: var(--choc); }
+
+.rp-main { display: grid; gap: 14px; padding: 16px 20px 28px; transition: opacity 0.25s var(--ease); }
+.rp-main.is-loading { opacity: 0.55; } /* the last picture waits, dimmed, for the next month */
+
+/* the four numbers */
+.rp-kpis { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 14px; }
+.rp-kpi { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 18px 20px; border-radius: 24px; background: var(--white); }
+.rp-kpi__label { font-size: 0.95rem; font-weight: 800; color: var(--soft); }
+.rp-kpi__value { font-size: 2.1rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
+.rp-kpi__delta { min-height: 1.3em; font-size: 0.95rem; font-weight: 800; color: var(--soft); }
+.rp-kpi__delta.is-up { color: var(--ok); }
+.rp-kpi__delta.is-down { color: var(--late); }
+.rp-kpi__note { font-size: 0.95rem; font-weight: 700; color: var(--soft); }
+.rp-cost { width: 64px; min-height: 36px; padding: 0 6px; border: 0; border-radius: 10px; background: var(--pink-pale); font-weight: 900; text-align: center; }
+.rp-kpi--hero { background: var(--choc); color: var(--white); }
+.rp-kpi--hero .rp-kpi__label { color: var(--pink); }
+.rp-kpi--hero .rp-kpi__value { font-size: clamp(3rem, 2rem + 2.4vw, 4rem); }
+.rp-kpi--hero .rp-kpi__delta { color: #eadbd2; }
+.rp-kpi--hero .rp-kpi__delta.is-up { color: #9fe3bb; }
+.rp-kpi--hero .rp-kpi__delta.is-down { color: #ffb8c8; }
+
+/* cards */
+.rp-card { min-width: 0; padding: 18px 20px 16px; border-radius: 24px; background: var(--white); }
+.rp-card__head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
+.rp-card__head h2 { font-size: 1.2rem; font-weight: 900; letter-spacing: -0.02em; }
+.rp-card__sub { font-size: 0.9rem; font-weight: 700; color: var(--soft); }
+.rp-card__h3 { margin: 18px 0 10px; font-size: 1rem; font-weight: 900; }
+.rp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+
+/* columns: thin bars (24px at most) from one baseline, 4px round tops, a 2px gap of air between them */
+.rp-chart { position: relative; padding-top: 20px; }
+.rp-plot { position: relative; height: 230px; margin-left: 58px; }
+.rp-chart--short .rp-plot { height: 150px; margin-left: 40px; }
+.rp-tick { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--grid); } /* taste-skill-ignore: a chart's gridline, a solid recessive hairline */
+.rp-tick em { position: absolute; right: calc(100% + 8px); top: -0.65em; font-size: 0.8rem; font-style: normal; font-weight: 700; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-bars { position: absolute; inset: 0; display: flex; align-items: stretch; }
+.rp-bar { position: relative; display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; min-width: 0; padding: 0; border: 0; background: transparent; cursor: default; }
+.rp-bar i { display: block; width: min(24px, calc(100% - 2px)); height: var(--h); border-radius: 4px 4px 0 0; background: var(--bar); transition: background-color 0.15s; }
+.rp-bar.is-max i { background: var(--choc); }
+.rp-bar:hover i, .rp-bar:focus-visible i { background: var(--bar-hover); }
+.rp-bar.is-max:hover i, .rp-bar.is-max:focus-visible i { background: var(--choc-2); }
+.rp-bar:focus-visible { outline: 2px solid var(--pink-strong); outline-offset: -2px; border-radius: 6px; }
+.rp-bar.is-off i { visibility: hidden; } /* the days still to come */
+.rp-bar__val { position: absolute; bottom: calc(var(--h) + 4px); left: 50%; transform: translateX(-50%); font-size: 0.8rem; font-weight: 900; white-space: nowrap; }
+.rp-xaxis { display: flex; margin: 6px 0 0 58px; }
+.rp-chart--short .rp-xaxis { margin-left: 40px; }
+.rp-xaxis span { flex: 1 1 0; min-width: 0; font-size: 0.78rem; font-weight: 700; color: var(--soft); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* ranked rows: a name, a 12px bar on one baseline (round at its end), the figures printed beside */
+.rp-rows { display: grid; gap: 10px; }
+.rp-row { display: grid; grid-template-columns: minmax(0, 12rem) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-weight: 800; }
+.rp-row__name { overflow-wrap: anywhere; line-height: 1.2; }
+.rp-row__track { height: 12px; }
+.rp-row__track i { display: block; width: var(--w); min-width: 3px; height: 100%; border-radius: 0 4px 4px 0; background: var(--bar); }
+.rp-row__fig { font-size: 0.95rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* the same numbers as a table */
+.rp-table { margin-top: 12px; }
+.rp-table[hidden] { display: none; }
+.rp-table summary { cursor: pointer; font-size: 0.95rem; font-weight: 800; color: var(--soft); }
+.rp-table table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.rp-table th, .rp-table td { padding: 6px 10px; text-align: right; }
+.rp-table th:first-child { text-align: left; }
+.rp-table thead th { font-weight: 800; color: var(--soft); }
+.rp-table tbody tr:nth-child(odd) { background: var(--ground); }
+
+.rp-empty { padding: 28px 0; text-align: center; font-weight: 700; color: var(--soft); }
+.rp-foot { max-width: 82ch; padding: 0 4px; font-size: 0.9rem; font-weight: 700; color: var(--soft); }
+
+/* the value under the pointer (or the keyboard): the value leads, the label follows */
+.rp-tip { position: fixed; left: 0; top: 0; z-index: 30; display: grid; gap: 2px; max-width: 260px; padding: 10px 12px; border-radius: 14px; background: var(--choc); color: var(--white); font-size: 0.9rem; font-weight: 700; pointer-events: none; }
+.rp-tip strong { font-size: 1.05rem; font-weight: 900; }
+.rp-tip span { color: #eadbd2; }
+
+@media (max-width: 1000px) {
+  .rp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rp-kpi--hero, .rp-kpi:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 820px) {
+  .rp-main { padding: 12px 12px 24px; }
+  .rp-grid { grid-template-columns: 1fr; }
+  .rp-kpi { padding: 16px; }
+  .rp-kpi__value { font-size: 1.7rem; }
+  .rp-card { padding: 16px 14px 14px; }
+  .rp-plot { height: 190px; margin-left: 50px; }
+  .rp-xaxis { margin-left: 50px; }
+  .rp-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .rp-row__track { grid-column: 1 / -1; grid-row: 2; }
+  .rp-month { order: 3; width: 100%; justify-content: space-between; margin-right: 0; }
+}
