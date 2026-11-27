@@ -19,8 +19,7 @@ export const FIREBASE = null;
 //   appId: '1:1234567890:web:abcdef'
 // };
 
-// Ώρα που κλείνει η κουζίνα για online παραγγελίες (για τις ώρες παραλαβής που προτείνονται).
-export const LAST_ORDER = '23:30';
+// Οι ώρες που δέχεται η σελίδα online παραγγελίες βγαίνουν από το ωράριο: src/data/hours.js.
 
 // Για δοκιμές με τους τοπικούς Firebase emulators (μόνο για προγραμματιστές): ανοίξτε τη σελίδα με ?emu
 export const EMULATOR = new URLSearchParams(location.search).has('emu')

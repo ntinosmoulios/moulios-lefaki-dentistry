@@ -27,6 +27,8 @@
   --choc-2: #4b2a1b;
   --caramel: #f3c08a;
   --navy: #1f2557; /* the Cookie Club print */
+  --open: #2b9a5a; /* the «open now» dot: green, amber when closing soon, rose when closed */
+  --open-ring: rgba(43, 154, 90, 0.2);
   --white: #ffffff;
   /* read by the 3D */
   --brown: #331a10;
@@ -98,6 +100,12 @@ main > *:not(.hero), .foot { position: relative; z-index: 1; }
 .pill--line:hover { background: var(--choc); color: var(--white); }
 .pill--ghost-light { background: transparent; color: var(--white); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.45); } /* taste-skill-ignore: outline of a secondary button */
 .pill--ghost-light:hover { background: var(--white); color: var(--choc); }
+
+/* «Ανοιχτά τώρα»: a white chip with a dot that says open, closing soon or closed */
+.status { display: inline-flex; align-items: center; gap: 10px; min-height: 38px; padding: 0 16px 0 13px; border-radius: 999px; background: var(--white); color: var(--choc); font-size: var(--fs-s); font-weight: 800; line-height: 1.2; }
+.status__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--open); outline: 4px solid var(--open-ring); transition: background-color 0.4s, outline-color 0.4s; }
+.status[data-state="soon"] { --open: #d98a16; --open-ring: rgba(217, 138, 22, 0.22); }
+.status[data-state="closed"] { --open: #c23b5e; --open-ring: rgba(194, 59, 94, 0.18); }
 .link { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; text-decoration-color: var(--pink-strong); }
 .lead { font-size: var(--fs-lead); line-height: 1.45; font-weight: 500; max-width: 32ch; }
 
@@ -155,6 +163,7 @@ html.gl-inset .stage:not(.has-still):not(:has(> #gl)) .stage__fallback { visibil
 .hero__drift { display: inline-block; }
 .hero__stage { position: absolute; z-index: 1; left: 63%; transform: translateX(-50%); top: 76px; bottom: 0; width: min(54vw, 820px); }
 .hero__copy { grid-column: 1 / span 6; grid-row: 3; position: relative; z-index: 2; }
+.hero__status { margin-top: 18px; background: var(--pink-pale); }
 .hero__title { font-size: var(--fs-h1); }
 .hero__title .line { display: block; }
 .hero__lead { margin-top: 22px; font-size: var(--fs-lead); line-height: 1.45; max-width: 30ch; color: var(--ink); }
@@ -293,12 +302,17 @@ html.gl-ready .story.is-live .story__word { visibility: hidden; }
 /* ───────── flavours: the counter, from Instagram ───────── */
 .flavours { padding: var(--space) var(--margin) 0; }
 .flavours__head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end; }
-.flavours__head h2 { grid-column: 1 / span 6; }
-.flavours__head .lead { grid-column: 8 / span 5; }
+.flavours__head h2 { grid-column: 1 / span 6; grid-row: 1 / span 2; }
+.flavours__head .lead { grid-column: 8 / span 5; grid-row: 1; }
+.pick { grid-column: 8 / span 5; grid-row: 2; justify-self: start; width: 100%; max-width: 480px; margin-top: 26px; padding: 22px 22px 20px 26px; border-radius: 30px; background: var(--pink); color: var(--choc); }
+.pick__name { font-size: var(--fs-h3); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; }
+.pick__desc { margin-top: 6px; font-weight: 700; color: rgba(51, 26, 16, 0.78); }
+.pick__foot { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pick__price { font-size: var(--fs-h3); font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .flavours__grid { margin-top: 48px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(230px, 23vw, 350px); grid-auto-flow: dense; gap: 10px; }
 .flavour { position: relative; overflow: hidden; border-radius: 30px; margin: 0; background: var(--pink-pale); }
-.flavour img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: transform 1.2s var(--ease-out); }
-.flavour:hover img { transform: scale(1.07); }
+.flavour img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.02); transition: scale 1.2s var(--ease-out); }
+.flavour:hover img { scale: 1.05; } /* the scroll moves the transform; the hover adds its own scale on top */
 .flavour--wide { grid-column: span 2; }
 .flavour--tall { grid-row: span 2; }
 .flavour__name { position: absolute; z-index: 1; left: 14px; bottom: 14px; margin: 0; padding: 11px 17px; border-radius: 999px; background: var(--white); color: var(--choc); font-weight: 900; line-height: 1.1; }
@@ -351,6 +365,7 @@ html.gl-ready .story.is-live .story__word { visibility: hidden; }
 .card--choc { background: var(--choc); color: var(--white); padding: 0; }
 .card__k { font-size: var(--fs-b); font-weight: 800; color: var(--ink-soft); }
 .card--pink .card__k { color: var(--choc); }
+.card__status { margin-top: 14px; }
 .card__v { margin-top: 6px; font-size: var(--fs-h3); font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
 .card__link { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 26px; font-size: var(--fs-h3); font-weight: 900; text-decoration: none; letter-spacing: -0.02em; }
 .card__link span:last-child { transition: transform 0.4s var(--spring); }
@@ -465,6 +480,9 @@ html.order-open .cartbtn, html.order-open .carttoast { opacity: 0; pointer-event
 .foot__info { text-align: right; font-weight: 700; color: rgba(255, 255, 255, 0.8); }
 .foot__info .link { color: var(--white); }
 .foot__word { margin-top: clamp(24px, 4vw, 60px); font-weight: 900; font-size: min(27vw, 30rem); line-height: 0.78; letter-spacing: -0.07em; color: var(--pink); text-align: center; white-space: nowrap; }
+.foot__word span { display: inline-block; transform-origin: 50% 92%; }
+.foot__word span.is-squish { animation: squish 0.8s var(--ease-out); }
+@keyframes squish { 22% { transform: scale(1.14, 0.8); } 48% { transform: scale(0.94, 1.09); } 72% { transform: scale(1.03, 0.97); } }
 .foot__legal { margin-top: 18px; font-size: var(--fs-xs); font-weight: 700; color: rgba(255, 255, 255, 0.6); text-align: center; }
 
 /* ───────── extras: ruler, sparks, tilt, floating letters ───────── */
@@ -529,13 +547,16 @@ html.js:not(.reduce):not(.no-motion) .hero__drift > span { opacity: 0; transform
   .story__beats button { min-height: 40px; padding: 0 12px; font-size: 0.875rem; }
   .story.is-live .story__beats { gap: 5px; }
   .story.is-live .story__title { top: 22px; left: 20px; }
-  .story.is-live .story__steps { left: 20px; right: 20px; bottom: 26px; width: auto; }
+  .story.is-live .story__steps { left: 20px; right: 20px; bottom: 26px; width: auto; transition: bottom 0.4s var(--ease-out); }
+  html.has-cart .story.is-live .story__steps { bottom: 96px; }
+  html.has-cart .foot { padding-bottom: 104px; }
   .story.is-live .story__step h3 { font-size: clamp(1.9rem, 1.2rem + 3vw, 2.6rem); }
   .story.is-live .story__step p { font-size: var(--fs-b); }
   .story.is-live .story__word { font-size: 22vw; top: 40%; }
 
   .flavours__head { display: block; }
   .flavours__head .lead { margin-top: 18px; }
+  .pick { max-width: none; margin-top: 22px; }
   .flavours__grid { margin-top: 32px; grid-template-columns: 1fr 1fr; grid-auto-rows: 46vw; gap: 8px; }
   .flavour { border-radius: 24px; }
   .flavour__name { left: 10px; bottom: 10px; padding: 9px 13px; font-size: var(--fs-s); }

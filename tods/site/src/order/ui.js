@@ -1,6 +1,6 @@
 import { createCart } from './cart.js';
 import { getBackend, orderCode } from './backend.js';
-import { LAST_ORDER } from './config.js';
+import { HOURS, shopState, pickupTimes } from '../data/hours.js';
 import { orderLine, euro } from '../data/menu.js';
 
 // Ordering on the site: «+» on the menu, the cookie story and the freddo builder put things in the
@@ -13,14 +13,20 @@ const T = {
     needName: 'Γράψε το όνομά σου, να ξέρουμε ποιον φωνάζουμε.', needPhone: 'Βάλε ένα κινητό, για να σε πάρουμε αν χρειαστεί.',
     empty: 'Η παραγγελία είναι ακόμα άδεια.', failed: 'Κάτι δεν πήγε καλά και δεν στάλθηκε. Δοκίμασε ξανά σε λίγο.',
     sending: 'Στέλνεται…', tracking: (s) => ({ new: 'Στάλθηκε', preparing: 'Ετοιμάζεται', ready: 'Έτοιμη!', done: 'Παραδόθηκε', cancelled: 'Ακυρώθηκε' }[s] || ''),
-    cancelled: 'Η παραγγελία ακυρώθηκε από το μαγαζί. Πέρνα από τον πάγκο να σου πούμε τι έγινε.', less: 'Ένα λιγότερο', more: 'Ένα ακόμα'
+    cancelled: 'Η παραγγελία ακυρώθηκε από το μαγαζί. Πέρνα από τον πάγκο να σου πούμε τι έγινε.', less: 'Ένα λιγότερο', more: 'Ένα ακόμα',
+    hours: (a, b) => `Τώρα είμαστε κλειστά. Online παραγγελίες δεχόμαστε κάθε μέρα από τις ${a} ως τις ${b}.`,
+    late: (b, until) => `Οι online παραγγελίες για σήμερα έκλεισαν στις ${b}. Πέρνα από τον πάγκο, είμαστε εδώ ως ${until}!`,
+    midnight: 'τα μεσάνυχτα', at: (x) => `τις ${x}`
   },
   en: {
     added: (n) => `Added to your order: ${n}`, asap: 'As soon as possible (about 10′)', at: (t) => `At ${t}`,
     needName: 'Your name, please, so we know who to call.', needPhone: 'A mobile number, in case we need to reach you.',
     empty: 'Your order is still empty.', failed: 'Something went wrong and it was not sent. Please try again in a moment.',
     sending: 'Sending…', tracking: (s) => ({ new: 'Sent', preparing: 'Being made', ready: 'Ready!', done: 'Picked up', cancelled: 'Cancelled' }[s] || ''),
-    cancelled: 'The shop cancelled this order. Come by the counter and we will sort it out.', less: 'One less', more: 'One more'
+    cancelled: 'The shop cancelled this order. Come by the counter and we will sort it out.', less: 'One less', more: 'One more',
+    hours: (a, b) => `We're closed right now. We take online orders every day from ${a} to ${b}.`,
+    late: (b, until) => `Online orders for today closed at ${b}. Come by the counter, we're here until ${until}!`,
+    midnight: 'midnight', at: (x) => x
   }
 };
 
@@ -41,7 +47,10 @@ export function initOrdering({ i18n, builder, lenis }) {
   const lang = () => (i18n?.lang === 'en' ? 'en' : 'el');
   const t = () => T[lang()];
   const money = (n) => euro(n, lang());
-  let backend = null, shopOpen = true, watching = null, active = loadActive();
+  const hoursNote = root.querySelector('[data-order-hours]');
+  // shopOpen: the switch on the shop's tablet; inHours: the hours in src/data/hours.js (time in Greece)
+  let backend = null, shopOpen = true, inHours = true, watching = null, active = loadActive();
+  const canSend = () => shopOpen && inHours;
 
   // ── what is in the basket ──
   const nameOf = (i) => (lang() === 'en' ? i.nameEn || i.name : i.name);
@@ -76,6 +85,8 @@ export function initOrdering({ i18n, builder, lenis }) {
   const updateButton = () => {
     const tracking = active && !['done', 'cancelled'].includes(active.status);
     btn.hidden = cart.count() === 0 && !tracking;
+    // the page makes room for the basket bar (on a phone it sits over the bottom of the screen)
+    document.documentElement.classList.toggle('has-cart', !btn.hidden);
     btn.classList.toggle('is-tracking', !!tracking && cart.count() === 0);
     const status = btn.querySelector('[data-cart-status]');
     if (status) status.textContent = tracking ? `#${active.code} · ${t().tracking(active.status || 'new')}` : '';
@@ -118,16 +129,20 @@ export function initOrdering({ i18n, builder, lenis }) {
     const keep = whenSel.value;
     whenSel.innerHTML = '';
     const opt = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; whenSel.append(o); };
-    opt('asap', t().asap);
-    const [lh, lm] = LAST_ORDER.split(':').map(Number);
-    const last = new Date(); last.setHours(lh, lm, 0, 0);
-    const d = new Date(Date.now() + 20 * 60000);
-    d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0);
-    for (let n = 0; n < 10 && d <= last; n++, d.setMinutes(d.getMinutes() + 15)) {
-      const hhmm = d.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-      opt(hhmm, t().at(hhmm));
-    }
+    // pick-up times in Greek time (a visitor's phone may be set to another time zone)
+    const s = shopState();
+    if (s.ordering) opt('asap', t().asap);
+    pickupTimes().forEach((hm) => opt(hm, t().at(hm)));
     if ([...whenSel.options].some((o) => o.value === keep)) whenSel.value = keep;
+    // outside the hours for online orders: say when they are taken, and do not send
+    inHours = s.ordering;
+    const until = /^(24|00):00$/.test(HOURS.close) ? t().midnight : t().at(HOURS.close);
+    hoursNote.textContent = inHours ? '' : s.isOpen ? t().late(HOURS.lastOrder, until) : t().hours(HOURS.open, HOURS.lastOrder);
+    hoursNote.hidden = inHours;
+    root.querySelector('[data-order-closed]').hidden = shopOpen || !inHours;
+    whenSel.disabled = !inHours;
+    whenSel.closest('.ofield').hidden = !inHours; // no pick-up times to choose from
+    sendBtn.disabled = !canSend();
   };
   form.addEventListener('change', (e) => { if (e.target.name === 'where') tableField.hidden = e.target.value !== 'here'; });
 
@@ -175,8 +190,8 @@ export function initOrdering({ i18n, builder, lenis }) {
     root.querySelector('[data-order-demo]').hidden = backend.mode !== 'demo';
     backend.watchShop(({ open: isOpen }) => {
       shopOpen = isOpen;
-      root.querySelector('[data-order-closed]').hidden = isOpen;
-      sendBtn.disabled = !isOpen;
+      root.querySelector('[data-order-closed]').hidden = isOpen || !inHours;
+      sendBtn.disabled = !canSend();
     });
     if (active) track(active.id);
     return backend;
@@ -192,7 +207,8 @@ export function initOrdering({ i18n, builder, lenis }) {
     if (!cart.count()) { errorNote.textContent = t().empty; return; }
     if (name.length < 2) { errorNote.textContent = t().needName; form.name.focus(); return; }
     if (phone.replace(/\D/g, '').length < 10) { errorNote.textContent = t().needPhone; form.phone.focus(); return; }
-    if (!shopOpen) return;
+    fillWhen(); // the hours may have run out while the panel was open
+    if (!canSend()) return;
     const be = await connect();
     if (!be) { errorNote.textContent = t().failed; return; }
     const sendingNote = sendBtn.querySelector('[data-sending]'), sendLabel = sendBtn.querySelector('[data-send-label]');
@@ -222,7 +238,7 @@ export function initOrdering({ i18n, builder, lenis }) {
       console.warn('[Tod’s] order failed:', err);
       errorNote.textContent = t().failed;
     } finally {
-      sendBtn.disabled = !shopOpen;
+      sendBtn.disabled = !canSend();
       sendingNote.hidden = true; sendLabel.hidden = false;
       renderCart();
     }

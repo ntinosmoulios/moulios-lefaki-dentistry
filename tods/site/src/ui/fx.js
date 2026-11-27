@@ -4,6 +4,7 @@
 //  · a thin pink ruler at the foot of the screen that fills as you scroll (from Στίλβη)
 //  · section titles that float in letter by letter, big buttons that lean towards the
 //    pointer, prints that tilt in 3D and little sparks where you tap (from the dental clinic)
+//  · the counter photos settle into place as they scroll in; the TOD'S at the foot squishes
 export function initFx({ gsap, reduce }) {
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
@@ -59,6 +60,23 @@ export function initFx({ gsap, reduce }) {
     return () => tweens.forEach((t) => { t.scrollTrigger?.kill(); t.kill(); gsap.set(t.targets(), { clearProps: 'transform' }); });
   });
 
+  // ── the counter photos settle as they come up: each starts a little closer and higher and eases
+  // back into place by the time it reaches the middle of the screen (scroll-linked, transform only)
+  document.querySelectorAll('.flavour img').forEach((img) => {
+    gsap.fromTo(img, { scale: 1.16, yPercent: -5 }, {
+      scale: 1.02, yPercent: 0, ease: 'none',
+      scrollTrigger: { trigger: img.parentElement, start: 'top bottom', end: 'center 55%', scrub: 0.5 }
+    });
+  });
+
+  // ── the big TOD'S at the foot: a letter squishes like soft dough under the pointer or a tap ──
+  document.querySelectorAll('[data-squish] > span').forEach((letter) => {
+    const squish = () => letter.classList.add('is-squish');
+    letter.addEventListener('pointerenter', squish);
+    letter.addEventListener('pointerdown', squish);
+    letter.addEventListener('animationend', () => letter.classList.remove('is-squish'));
+  });
+
   if (!fine) return;
 
   // ── the big buttons lean towards the pointer ──
@@ -85,15 +103,18 @@ export function initFx({ gsap, reduce }) {
   });
 
   // ── sparks where you click ──
+  // (the canvas is only shown while sparks fly, so no layer sits over the page the rest of the time)
   const cv = document.createElement('canvas');
   cv.className = 'sparks';
   cv.setAttribute('aria-hidden', 'true');
+  cv.hidden = true;
   document.body.append(cv);
   const g = cv.getContext('2d');
   const sparks = [];
   const size = () => { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; };
   size(); addEventListener('resize', size);
   addEventListener('pointerdown', (e) => {
+    cv.hidden = false;
     for (let i = 0; i < 8; i++) sparks.push({ x: e.clientX, y: e.clientY, a: (i / 8) * Math.PI * 2 + 0.2, t: 0 });
   });
   gsap.ticker.add(() => {
@@ -112,7 +133,7 @@ export function initFx({ gsap, reduce }) {
       g.lineTo(s.x + Math.cos(s.a) * (d + len), s.y + Math.sin(s.a) * (d + len));
       g.stroke();
     }
-    if (!sparks.length) g.clearRect(0, 0, innerWidth, innerHeight);
+    if (!sparks.length) { g.clearRect(0, 0, innerWidth, innerHeight); cv.hidden = true; }
   });
 
 }

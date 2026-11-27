@@ -17,6 +17,8 @@
     (function () {
       var d = document.documentElement;
       d.classList.add('js');
+      // the page puts you back where you were itself, once everything is measured (main.js)
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reduce) d.classList.add('reduce');
       try {
@@ -81,6 +83,7 @@
           <a class="pill pill--choc pill--big" href="#cookies" data-en="Meet the cookies">Πάμε στα cookies</a>
           <a class="pill pill--line pill--big" href="#freddo" data-en="Build your freddo">Φτιάξε τον freddo σου</a>
         </p>
+        <p class="status hero__status" data-open-status data-reveal><span class="status__dot" aria-hidden="true"></span><span data-open-text>Κάθε μέρα 07:30 – 24:00</span></p>
       </div>
 
       <div class="hero__badge" aria-hidden="true">
@@ -103,7 +106,7 @@
             </g>
           </g>
         </svg>
-        <p class="hero__hint" data-en="Drag the cookie">Πιάσ' το και γύρνα το</p>
+        <p class="hero__hint" data-en="Spin it, tap it">Γύρνα το, πάτα το</p>
       </div>
     </section>
 
@@ -165,6 +168,14 @@
       <div class="flavours__head">
         <h2 id="flavours-title" data-float data-en="Fresh on the counter">Τι έχει σήμερα η βιτρίνα</h2>
         <p class="lead" data-reveal data-en="Something new every week. A few of your favourites, straight from our Instagram.">Κάθε βδομάδα κάτι καινούργιο. Εδώ μερικά απ' αυτά που εξαφανίζονται πρώτα, όπως τα ανεβάσαμε στο Instagram.</p>
+        <aside class="pick" data-pick data-reveal aria-labelledby="pick-name">
+          <p class="pick__name" id="pick-name" data-pick-name>Red velvet</p>
+          <p class="pick__desc"><span data-pick-day>Η πρόταση της ημέρας</span><span data-pick-desc></span></p>
+          <p class="pick__foot">
+            <span class="pick__price" data-pick-price></span>
+            <button type="button" class="pill pill--choc pick__add" data-pick-add data-add-item="cookies:2:0"><span aria-hidden="true">+</span> <span data-en="Add one">Βάλε ένα</span></button>
+          </p>
+        </aside>
       </div>
       <ul class="flavours__grid">
         <li class="flavour flavour--wide" data-reveal>
@@ -357,6 +368,7 @@
           <li class="card" data-reveal>
             <p class="card__k" data-en="Hours">Ωράριο</p>
             <p class="card__v" data-hours data-en="Every day 07:30 – 24:00">Κάθε μέρα 07:30 – 24:00</p>
+            <p class="status card__status" data-open-status><span class="status__dot" aria-hidden="true"></span><span data-open-text></span></p>
           </li>
           <li class="card" data-reveal>
             <p class="card__k" data-en="Local time">Ώρα τώρα στα Βούρλα</p>
@@ -387,7 +399,7 @@
         <p><a class="link" href="https://www.instagram.com/todscoffee.spot/" target="_blank" rel="noopener">Instagram</a> · <a class="link" href="https://www.facebook.com/TODScafe.bistro/" target="_blank" rel="noopener">Facebook</a></p>
       </div>
     </div>
-    <p class="foot__word" aria-hidden="true">TOD'S</p>
+    <p class="foot__word" aria-hidden="true" data-squish><span>T</span><span>O</span><span>D</span><span>'</span><span>S</span></p>
     <p class="foot__legal">© <span data-year>2026</span> Tod's Cookie Club · Coffee Spot · <span data-en="Kamena Vourla">Καμένα Βούρλα</span></p>
   </footer>
 
@@ -408,6 +420,7 @@
         <button type="button" class="order__close" data-cart-close aria-label="Κλείσιμο" data-en-aria="Close"><span aria-hidden="true">×</span></button>
       </header>
       <p class="order__note order__note--demo" data-order-demo hidden data-en="Test mode: for now this order only reaches a tablet open in this same browser.">Δοκιμαστική λειτουργία: προς το παρόν η παραγγελία φτάνει μόνο σε tablet ανοιχτό σε αυτόν τον browser.</p>
+      <p class="order__note order__note--closed" data-order-hours hidden></p>
       <p class="order__note order__note--closed" data-order-closed hidden data-en="We're not taking online orders right now. Come by, we're here!">Αυτή τη στιγμή δεν παίρνουμε online παραγγελίες. Πέρνα από το μαγαζί, εδώ είμαστε!</p>
 
       <div class="order__step" data-step="cart">

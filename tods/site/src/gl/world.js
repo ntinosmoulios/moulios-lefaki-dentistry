@@ -173,6 +173,66 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   });
   const chipDummy = new THREE.Object3D();
 
+  // a tap on the cookie in the first screen: it squashes like something soft, turns a little and
+  // sheds a handful of crumbs and chocolate bits that fall away (a spring and a little gravity)
+  const pop = { x: 0, v: 0 };
+  const CRUMBS = lowPower ? 9 : 16, BITS = lowPower ? 5 : 8;
+  const crumbMat = new THREE.MeshStandardMaterial({ color: '#d9a35f', roughness: 0.82 });
+  const flyers = [
+    { mesh: new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), crumbMat, CRUMBS), size: [0.034, 0.064] },
+    { mesh: new THREE.InstancedMesh(kit.chunks[1], kit.mats.chocolate, BITS), size: [0.045, 0.08] }
+  ].map((f) => {
+    f.mesh.frustumCulled = false;
+    f.mesh.visible = false;
+    cRig.add(f.mesh);
+    f.state = Array.from({ length: f.mesh.count }, () => ({ age: 1, life: 0, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), rv: new THREE.Vector3(), s: new THREE.Vector3() }));
+    return f;
+  });
+  const poke = () => {
+    if (reduce) return;
+    pop.v -= 3.4;
+    spinTarget += 0.85;
+    flyers.forEach((f) => f.state.forEach((c) => {
+      const a = Math.random() * TAU;
+      // from around the rim of the cookie as it is seen (a tilted disc), outwards and up
+      c.p.set(Math.cos(a) * (0.62 + Math.random() * 0.3), 0.12 + Math.sin(a) * 0.3, 0.35 + Math.random() * 0.2);
+      const out = 1.1 + Math.random() * 1.5;
+      c.v.set(Math.cos(a) * out, 1.9 + Math.random() * 1.7, 0.5 + Math.random() * 0.9);
+      c.r.set(Math.random() * TAU, Math.random() * TAU, 0);
+      c.rv.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, 0);
+      const k = f.size[0] + Math.random() * (f.size[1] - f.size[0]);
+      c.s.set(k * (0.7 + Math.random() * 0.6), k * (0.6 + Math.random() * 0.5), k * (0.7 + Math.random() * 0.6));
+      c.age = 0;
+      c.life = 0.9 + Math.random() * 0.6;
+    }));
+  };
+  const stepFlyers = (dt) => {
+    // the spring that squashes the cookie and lets it wobble back
+    pop.v += (-210 * pop.x - 10 * pop.v) * dt;
+    pop.x = clamp(pop.x + pop.v * dt, -0.28, 0.28);
+    flyers.forEach((f) => {
+      let any = false;
+      f.state.forEach((c, i) => {
+        if (c.age < c.life) {
+          c.age += dt;
+          c.v.y -= 7.5 * dt;
+          c.p.addScaledVector(c.v, dt);
+          c.r.x += c.rv.x * dt; c.r.y += c.rv.y * dt;
+          any = true;
+        }
+        const k = c.age < c.life ? 1 - smooth(c.life * 0.55, c.life, c.age) : 0;
+        chipDummy.position.copy(c.p);
+        chipDummy.rotation.copy(c.r);
+        chipDummy.scale.copy(c.s).multiplyScalar(Math.max(0.0001, k));
+        chipDummy.updateMatrix();
+        f.mesh.setMatrixAt(i, chipDummy.matrix);
+      });
+      f.mesh.visible = any;
+      if (any) f.mesh.instanceMatrix.needsUpdate = true;
+    });
+  };
+  const hit = { x: -1e4, y: -1e4, r: 0 }; // where the cookie was drawn last, on the screen
+
   // the toppings change with the scroll itself (no timed pops): each one comes down from above
   // and settles as its beat begins, and lifts away just before the next one arrives. The cookie
   // turns with the scroll and blushes into red velvet the same way, so nothing jumps.
@@ -325,8 +385,11 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   builder.subscribe((s, changed) => applyState(s, changed));
 
   // ── turning things by hand ──
-  const drag = { on: false, x: 0, v: 0, target: null };
-  const onDown = (e) => { drag.on = true; drag.x = e.clientX; drag.v = 0; drag.target = e.currentTarget === anchors.builder ? 'cup' : 'cookie'; };
+  const drag = { on: false, x: 0, v: 0, target: null, t0: 0, x0: 0, y0: 0 };
+  const onDown = (e) => {
+    drag.on = true; drag.x = e.clientX; drag.v = 0; drag.target = e.currentTarget === anchors.builder ? 'cup' : 'cookie';
+    drag.t0 = performance.now(); drag.x0 = e.clientX; drag.y0 = e.clientY;
+  };
   const onMove = (e) => {
     if (!drag.on) return;
     const dx = e.clientX - drag.x;
@@ -335,7 +398,16 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     if (drag.target === 'cup') cupTurn.rotation.y += drag.v;
     else { spin += drag.v; spinTarget += drag.v; spinBase += drag.v; }
   };
-  const onUp = () => { drag.on = false; };
+  const onUp = (e) => {
+    // a quick tap that did not turn it, on the cookie itself, in the first screen
+    if (drag.on && e.type === 'pointerup' && e.currentTarget === anchors.hero && performance.now() - drag.t0 < 320
+      && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) {
+      const r = (mode === 'inset' ? canvas : anchors.hero).getBoundingClientRect();
+      const x = e.clientX - (mode === 'inset' ? r.left : 0), y = e.clientY - (mode === 'inset' ? r.top : 0);
+      if (Math.hypot(x - hit.x, y - hit.y) < hit.r) poke();
+    }
+    drag.on = false;
+  };
   Object.values(anchors).forEach((el) => {
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);
@@ -533,14 +605,20 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     spin += (spinTarget - spin) * Math.min(1, dt * 3.2 + (reduce ? 1 : 0));
     cTurn.rotation.y = spin;
     cLift.position.y = -0.6 * k2;
-    cLift.scale.set(1 / Math.sqrt(squash.y), squash.y, 1 / Math.sqrt(squash.y));
+    // a tap squashes it on top of the little settle a topping gives it
+    stepFlyers(dt);
+    const sy = squash.y * (1 + pop.x);
+    cLift.scale.set(1 / Math.sqrt(sy), sy, 1 / Math.sqrt(sy));
+    const inHero = !inStory && p < 0.05 && cookieVis;
+    hit.x = cx; hit.y = cy; hit.r = inHero ? size * 0.6 : 0;
+    if (!inHero) flyers.forEach((f) => { f.mesh.visible = false; });
     box.group.visible = k1 > 0.001;
     if (box.group.visible) {
       box.group.position.y = lerp(-5.5, -0.95, easeInOut(k1));
       box.setLid(k3);
     }
 
-    // the soft shadow under the cookie
+    // the soft shadow under the cookie (a 3D contact shadow on the ground) taste-skill-ignore
     const shadeK = (1 - k1) * (inStory || p < 0.05 ? 1 : 0.5);
     cookieShade.visible = cookieVis && shadeK > 0.01;
     if (cookieShade.visible) {

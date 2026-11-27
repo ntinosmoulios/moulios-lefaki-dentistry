@@ -27,7 +27,7 @@ export function initTicker({ gsap, reduce }) {
   let lastW = innerWidth;
   addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) > 40) { lastW = innerWidth; fill(); } });
 
-  let x = 0, dir = 1, boost = 0, lastY = scrollY, onScreen = true;
+  let x = 0, dir = 1, speed = 0, boost = 0, lastY = scrollY, onScreen = true;
   new IntersectionObserver(([en]) => { onScreen = en.isIntersecting; }).observe(track);
   const setX = gsap.quickSetter(track, 'x', 'px');
   const base = innerWidth < 720 ? 48 : 70; // px per second
@@ -38,8 +38,10 @@ export function initTicker({ gsap, reduce }) {
     lastY = y;
     if (dy > 1) dir = 1; else if (dy < -1) dir = -1;
     boost += (Math.min(900, Math.abs(dy) / Math.max(dt, 0.001) * 0.35) - boost) * 0.08;
+    // the speed glides towards where it should be, so turning round is a smooth slow-down and back
+    speed += (dir * (base + boost) - speed) * Math.min(1, dt * 3);
     if (!onScreen || !setWidth) return;
-    x -= dir * (base + boost) * dt;
+    x -= speed * dt;
     if (x <= -setWidth) x += setWidth;
     if (x > 0) x -= setWidth;
     setX(x);
