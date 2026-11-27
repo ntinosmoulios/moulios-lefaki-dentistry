@@ -4,8 +4,9 @@
 //  αλλάξτε το και στα δύο και ανεβάστε τα ξανά. Δεν χρειάζεται τίποτα άλλο.
 // ─────────────────────────────────────────────────────────────────────────────
 window.TODS_CONFIG = {
-  // 1. Το firebaseConfig από το Firebase (οδηγίες: ORDERS.md). Παράδειγμα:
-  //    firebase: {
+  // Το firebaseConfig του project «todscoffee» (οδηγίες: ORDERS.md).
+  // Με null η σελίδα δεν δείχνει online παραγγελίες.
+  firebase: {
     apiKey: 'AIzaSyCMWp8wgM5gJjygCbPga0GOMQnyoSXMvvg',
     authDomain: 'todscoffee.firebaseapp.com',
     projectId: 'todscoffee',

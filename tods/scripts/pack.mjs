@@ -11,6 +11,8 @@ const here = resolve(import.meta.dirname, '..');
 const dist = join(here, 'dist');
 const vite = join(here, '..', 'node_modules', '.bin', 'vite');
 rmSync(dist, { recursive: true, force: true });
+// the settings file must be valid JavaScript, or every page quietly falls back
+new Function('window', readFileSync(join(here, 'site', 'public', 'tods-config.js'), 'utf8'))({});
 
 for (const target of ['site', 'admin']) {
   execFileSync(vite, ['build', '--config', join(here, 'vite.config.js'), '--logLevel', 'warn'], { stdio: 'inherit', env: { ...process.env, TODS_TARGET: target } });
