@@ -22,7 +22,8 @@ export const CATEGORIES = [
       ['Brookie', 'μισό brownie, μισό cookie', '3,20', '', 'half brownie, half cookie'],
       ['Cake bomb', '', '3,50', '', ''],
       ['Cinnamon roll', 'με γλάσο', '3,50', '', 'with icing'],
-      ['Cookie box', 'έξι cookies στο κουτί του Cookie Club', '16,00', '', 'six cookies in a Cookie Club box']
+      // χωρίς τιμή προς το παρόν: γράφει «ρώτα μας» και δεν παραγγέλνεται online (βάλτε την τιμή όταν οριστεί)
+      ['Cookie box', 'τα cookies σου στο κουτί του Cookie Club', '', '', 'your cookies in a Cookie Club box']
     ]
   },
   {

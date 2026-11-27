@@ -36,7 +36,7 @@
 | «Η πρόταση της ημέρας» | διαλέγεται μόνη της κάθε μέρα από τα cookies του `site/src/data/menu.js` (`site/src/ui/pick.js`) |
 | Τα βήματα της ιστορίας του cookie | `site/index.html` (ενότητα «COOKIE CLUB») και οι μεγάλες λέξεις στο `site/src/gl/world.js` (`WORDS`) |
 | Το 3D cookie και οι γεύσεις του | `site/src/gl/cookie.js` |
-| Το ροζ κουτί του Cookie Club | `site/src/gl/box.js` |
+| Το κουτί του Cookie Club (ροζ και μπλε) | `site/src/gl/box.js` |
 | Αγγλικά του καταλόγου | `site/src/data/menu.js` (4η και 5η θέση κάθε γραμμής) |
 | Φωτογραφίες | `site/public/images/` (ίδιο όνομα αρχείου = αλλάζει παντού) |
 | Χρώματα και γράμματα | `site/src/styles.css` (πάνω πάνω, στο `:root`) |

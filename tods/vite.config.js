@@ -43,7 +43,7 @@ function menuPlugin() {
             const ariaEn = `Add ${nameEn || name}${o.labelEn ? ' ' + o.labelEn.toLowerCase() : ''} to your order`;
             return `<button type="button" class="menu__add${o.label ? ' menu__add--size' : ''}" data-add-item="${c.id}:${i}:${v}" aria-label="${esc(aria)}" data-en-aria="${esc(ariaEn)}"><span aria-hidden="true">+</span>${label ? `<span data-en="${esc(o.labelEn)}">${label}</span>` : ''}</button>`;
           }).join('');
-          return `<tr><th scope="row"><span class="menu__name" data-en="${esc(nameEn || name)}">${esc(name)}</span>${note ? `<span class="menu__note" data-en="${esc(noteEn || note)}">${esc(note)}</span>` : ''}</th><td data-en="${esc(price.split('/').map((x) => x.trim().replace(/^(\+?)/, '$1€').replace(',', '.')).join(' / '))}">${esc(price)} €</td><td class="menu__order">${adds}</td></tr>`;
+          return `<tr><th scope="row"><span class="menu__name" data-en="${esc(nameEn || name)}">${esc(name)}</span>${note ? `<span class="menu__note" data-en="${esc(noteEn || note)}">${esc(note)}</span>` : ''}</th>${price ? `<td data-en="${esc(price.split('/').map((x) => x.trim().replace(/^(\+?)/, '$1€').replace(',', '.')).join(' / '))}">${esc(price)} €</td>` : '<td class="menu__ask" data-en="ask us">ρώτα μας</td>'}<td class="menu__order">${adds}</td></tr>`;
         }).join('\n              ');
         return `<div class="menu__cat" id="cat-${c.id}" role="tabpanel" aria-labelledby="tab-${c.id}" data-photo="${esc(c.photo.src)}" data-alt="${esc(c.photo.alt)}" data-alt-en="${esc(c.photo.altEn || c.photo.alt)}" data-w="${c.photo.w}" data-h="${c.photo.h}" data-pos="${esc(c.photo.pos)}">
           <h3 class="menu__cat-title" data-en="${esc(c.nameEn || c.name)}">${esc(c.name)}</h3>

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-// The pink Cookie Club box from Tod's "new era" photos: pink card, navy print, the round
+// The Cookie Club box from Tod's "new era" photos: pink card, blue print, the round
 // TODS COOKIE CLUB badge with waves and stars. Drawn here so it stays sharp at any size.
-export const NAVY = '#1f2557';
+// The blue is a little brighter than the print's navy: on a phone in daylight that navy, in the
+// shade of the box's sides, reads as black; this one reads as the blue it is.
+export const NAVY = '#2a3690';
 export const BOX_PINK = '#f7b7cf';
 const PINK_PRINT = '#f9a9c8';
 const CREAM = '#fff1e6';
@@ -128,9 +130,11 @@ export function makeBox(renderer, { W = 2.6, D = 2.6, H = 1.18 } = {}) {
   const T = 0.045;
   const card = new THREE.MeshStandardMaterial({ color: BOX_PINK, roughness: 0.82 });
   const inside = new THREE.MeshStandardMaterial({ color: '#fbd3e2', roughness: 0.9 });
-  const side = new THREE.MeshStandardMaterial({ map: sideTexture(renderer), roughness: 0.78 });
-  const lidTop = new THREE.MeshStandardMaterial({ map: lidTexture(renderer), roughness: 0.78 });
-  const skirt = new THREE.MeshStandardMaterial({ map: skirtTexture(renderer), roughness: 0.78 });
+  // the printed faces glow a touch with their own colours, so a side in shade stays blue and pink
+  const printed = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.7, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.13 });
+  const side = printed(sideTexture(renderer));
+  const lidTop = printed(lidTexture(renderer));
+  const skirt = printed(skirtTexture(renderer));
 
   const group = new THREE.Group();
   const base = new THREE.Group();
