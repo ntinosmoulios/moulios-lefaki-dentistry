@@ -4,7 +4,7 @@
 // Both carry tods-config.js at the top: paste the firebaseConfig there (in both) to turn on orders.
 // Run from the repository root: npm run pack:tods
 import { execFileSync } from 'node:child_process';
-import { cpSync, copyFileSync, existsSync, readdirSync, rmSync, writeFileSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 
 const here = resolve(import.meta.dirname, '..');
@@ -16,9 +16,20 @@ for (const target of ['site', 'admin']) {
   execFileSync(vite, ['build', '--config', join(here, 'vite.config.js'), '--logLevel', 'warn'], { stdio: 'inherit', env: { ...process.env, TODS_TARGET: target } });
 }
 
-// the admin needs no photographs, only the little icon
+// the admin needs no photographs, only its icons; each side keeps its own manifest and pages
 const adminImages = join(dist, 'admin', 'images');
-for (const f of readdirSync(adminImages)) if (f !== 'favicon.svg') rmSync(join(adminImages, f));
+for (const f of readdirSync(adminImages)) if (!/^(favicon\.svg|icon-.*\.png)$/.test(f)) rmSync(join(adminImages, f));
+for (const f of ['site.webmanifest', '404.html']) rmSync(join(dist, 'admin', f), { force: true });
+rmSync(join(dist, 'site', 'admin.webmanifest'), { force: true });
+
+// a shared link shows the picture only with a full address: SITE_URL=https://… npm run pack:tods
+const site = (process.env.SITE_URL || '').replace(/\/+$/, '');
+if (site) {
+  const page = join(dist, 'site', 'index.html');
+  writeFileSync(page, readFileSync(page, 'utf8')
+    .replace('content="./images/share.jpg"', `content="${site}/images/share.jpg"`)
+    .replace('<meta property="og:type"', `<meta property="og:url" content="${site}/">\n  <meta property="og:type"`));
+}
 // its address opens straight on the shop's screen
 copyFileSync(join(dist, 'admin', 'tablet.html'), join(dist, 'admin', 'index.html'));
 
