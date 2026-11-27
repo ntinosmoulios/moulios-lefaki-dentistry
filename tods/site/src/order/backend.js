@@ -74,6 +74,11 @@ function demoBackend() {
   const notify = () => listeners.forEach((fn) => fn());
   channel?.addEventListener('message', notify);
   addEventListener('storage', (e) => { if (e.key === KEY || e.key === SHOP) notify(); });
+  // a phone puts a tab it is not showing to sleep and may drop what was sent meanwhile: read the
+  // orders again whenever this tab comes back
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') notify(); });
+  addEventListener('pageshow', notify);
+  addEventListener('focus', notify);
   const changed = () => { notify(); channel?.postMessage('changed'); };
   const listen = (fn) => { listeners.add(fn); fn(); return () => listeners.delete(fn); };
   const shopOpen = () => { try { return localStorage.getItem(SHOP) !== 'closed'; } catch { return true; } };

@@ -15,12 +15,15 @@ export function initFx({ gsap, reduce }) {
   bar.innerHTML = '<span class="ruler__fill"></span>';
   document.body.append(bar);
   const fill = bar.firstChild;
-  const onScroll = () => {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    fill.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`;
-  };
+  // the page's length is measured when it changes, not on every scroll (reading it after the page
+  // has changed forces the browser to lay it out again in the middle of the scroll)
+  let max = 1;
+  const measure = () => { max = document.documentElement.scrollHeight - innerHeight; onScroll(); };
+  const onScroll = () => { fill.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`; };
   addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  addEventListener('resize', measure);
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(document.body);
+  measure();
 
   if (reduce) return;
 

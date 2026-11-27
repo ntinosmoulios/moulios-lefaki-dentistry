@@ -264,8 +264,11 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     });
     // the chocolate chunks on the top sink out of sight under a spread or frosting
     cookie.topChunks.forEach((m) => { m.position.y = -0.08 * smooth(0, 0.7, covered); });
-    tint.dough.copy(WHITE).lerp(VELVET, velvet);
-    tint.chunk.copy(DARK_CHUNK).lerp(WHITE_CHUNK, velvet);
+    // the blush comes mostly as the frosting lands, and the chunks go from dark to white chocolate
+    // through warm browns (a straight mix passes through a grey that looks like mould)
+    const vk = smooth(0.35, 0.9, velvet);
+    tint.dough.copy(WHITE).lerp(VELVET, vk);
+    tint.chunk.copy(DARK_CHUNK).lerpHSL(WHITE_CHUNK, vk);
     squash.y = 1 - 0.06 * Math.sin(Math.PI * land);
   };
   const tint = { dough: new THREE.Color('#ffffff'), chunk: new THREE.Color('#3b1d10') };
@@ -437,16 +440,25 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   insetQuery.addEventListener('change', () => setMode(insetQuery.matches || reduce ? 'inset' : 'overlay'));
 
   const vp = { w: 1, h: 1 };
+  // Setting a canvas's size clears it and makes a new buffer, even with the same numbers (a phone's
+  // address bar sliding in and out sends resize events all the time): only on a real change.
   const resize = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || (w === vp.w && h === vp.h)) return;
     vp.w = w; vp.h = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   };
-  window.addEventListener('resize', () => { resize(); panels.forEach((pn) => { pn.radius = radiusOf(pn.el); }); });
+  let sizeDirty = true;
+  if ('ResizeObserver' in window) new ResizeObserver(() => { sizeDirty = true; }).observe(canvas);
+  window.addEventListener('resize', () => {
+    sizeDirty = true;
+    if (mode === 'overlay') panels.forEach((pn) => { pn.radius = radiusOf(pn.el); });
+  });
   resize();
+  let lastScroll = 0;
+  window.addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
   // frame pacing: count late and early frames, step the resolution down or back up (rarely)
   const pace = { slow: 0, fast: 0, last: 0, prev: 0 };
   const adapt = (t) => {
@@ -454,9 +466,11 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     pace.prev = t;
     if (!(ms > 0 && ms < 250)) return;
     if (ms > 24) { pace.slow++; pace.fast = 0; } else if (ms < 13) { pace.fast++; pace.slow = Math.max(0, pace.slow - 1); } else { pace.slow = Math.max(0, pace.slow - 1); pace.fast = Math.max(0, pace.fast - 1); }
-    const step = (to) => { dpr = to; renderer.setPixelRatio(dpr); resize(); pace.last = t; pace.slow = 0; pace.fast = 0; };
+    // (setPixelRatio sizes the buffer once; going back up waits for a pause in the scrolling, so the
+    // new buffer is never made in the middle of a swipe)
+    const step = (to) => { dpr = to; renderer.setPixelRatio(dpr); pace.last = t; pace.slow = 0; pace.fast = 0; };
     if (pace.slow > 40 && dpr > minDpr && t - pace.last > 2) step(Math.max(minDpr, Math.round((dpr - 0.25) * 100) / 100));
-    else if (pace.fast > 300 && dpr < maxDpr && t - pace.last > 5) step(Math.min(maxDpr, Math.round((dpr + 0.25) * 100) / 100));
+    else if (pace.fast > 300 && dpr < maxDpr && t - pace.last > 5 && performance.now() - lastScroll > 600) step(Math.min(maxDpr, Math.round((dpr + 0.25) * 100) / 100));
   };
 
   const shown = (el) => {
@@ -472,21 +486,22 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     if (host && best !== host && shown(host) * 1.25 > area) return host; // no flapping at the seams
     return best;
   };
-  // When the canvas leaves a frame, the frame keeps a still of its last picture
+  // When the canvas leaves a frame, the frame keeps a still of its last picture: drawn into a 2D
+  // canvas right after the frame was rendered (a copy on the graphics card). An encoded image
+  // (toDataURL) stalled a phone for a fifth of a second at every move between frames.
   const keepStill = (el) => {
     try {
-      const url = canvas.toDataURL('image/webp', 0.86);
-      if (!url || url.length < 2000) return;
-      let img = el.querySelector('img.stage__still');
-      if (!img) {
-        img = document.createElement('img');
-        img.className = 'stage__still';
-        img.alt = '';
-        img.setAttribute('aria-hidden', 'true');
-        el.appendChild(img);
+      let still = el.querySelector('canvas.stage__still');
+      if (!still) {
+        still = document.createElement('canvas');
+        still.className = 'stage__still';
+        still.setAttribute('aria-hidden', 'true');
+        el.appendChild(still);
       }
-      img.width = canvas.clientWidth; img.height = canvas.clientHeight;
-      img.src = url;
+      if (still.width !== vp.w || still.height !== vp.h) { still.width = vp.w; still.height = vp.h; }
+      const g = still.getContext('2d');
+      g.clearRect(0, 0, vp.w, vp.h);
+      g.drawImage(canvas, 0, 0, vp.w, vp.h);
       el.classList.add('has-still');
     } catch (e) { /* a still is a nicety */ }
   };
@@ -500,7 +515,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
   };
   const visible = (r) => r.bottom > 0 && r.top < vp.h && r.width > 0;
 
-  let ready = false, idleCleared = false, lost = false, lastT = 0;
+  let ready = false, idleCleared = false, lost = false, lastT = 0, lastBrk = 0;
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; root.classList.remove('gl-ready'); });
   const none = new THREE.Color(0x000000);
   const offRect = { left: -9999, top: -9999, width: 0, height: 0, right: -9999, bottom: -9999 };
@@ -516,20 +531,20 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       const next = pickHost();
       if (next && next !== host) {
         if (host && ready && shown(host)) moveTo = next; // draw here once more, keep it as a still, then move
-        else { host = next; host.appendChild(canvas); }
+        else { host = next; host.appendChild(canvas); sizeDirty = true; }
       }
       if (!host || !shown(host)) {
         if (!idleCleared) { renderer.setClearColor(none, 0); renderer.clear(); idleCleared = true; }
         return;
       }
-      if (canvas.clientWidth !== vp.w || canvas.clientHeight !== vp.h) resize();
+      if (sizeDirty) { sizeDirty = false; resize(); }
       const full = { left: 0, top: 0, width: vp.w, height: vp.h, right: vp.w, bottom: vp.h };
       rh = host === anchors.hero ? full : offRect;
       rs = host === anchors.story ? full : offRect;
       rb = host === anchors.builder ? full : offRect;
       p = host === anchors.story ? 1 : 0;
     } else {
-      if (canvas.clientWidth !== vp.w || canvas.clientHeight !== vp.h) resize();
+      if (sizeDirty) { sizeDirty = false; resize(); }
       rh = anchors.hero.getBoundingClientRect();
       rs = anchors.story.getBoundingClientRect();
       rb = anchors.builder.getBoundingClientRect();
@@ -567,7 +582,7 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
     const beat = inStory ? Math.min(BEATS - 1, Math.floor(sp * BEATS)) : -1;
     placeToppings(sp, inStory);
     const brk = live && beat === 0 ? smooth(0.025, 0.12, sp) * (1 - smooth(0.155, 0.195, sp)) : 0;
-    cookie.setBreak(brk);
+    if (brk !== lastBrk) { cookie.setBreak(brk); lastBrk = brk; }
     const k1 = live && inStory ? smooth(0.8, 0.845, sp) : 0; // the box comes up
     const k2 = live && inStory ? smooth(0.835, 0.89, sp) : 0; // the cookie goes in
     const k3 = live && inStory ? smooth(0.885, 0.94, sp) : 0; // the lid shuts
@@ -704,18 +719,46 @@ export function createWorld({ canvas, builder, reduce, gsap }) {
       host = moveTo;
       moveTo = null;
       host.appendChild(canvas);
+      sizeDirty = true;
     }
   };
 
-  // compile the shaders first (in parallel where the browser can), so the first frames don't stall
+  // Before the first frame: every look compiled (in parallel where the browser can) and every
+  // picture sent to the graphics card. three does both the first time a thing is drawn, so a
+  // topping, a giant word, the box or a drink would otherwise stall the page the moment it appears.
   const compile = (sc) => (renderer.compileAsync ? renderer.compileAsync(sc, camera) : Promise.resolve(renderer.compile(sc, camera)));
-  // make sure every look of the cookie is compiled, not only the one on screen
-  Object.values(tops).forEach((tp) => { tp.visible = true; });
-  cookie.setBreak(0.5); box.group.visible = true;
+  const hidden = [];
+  scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+  cookie.setBreak(0.5);
+  // the pictures go up one or two at a time while the page has nothing else to do, so the
+  // uploads never add up to one long pause either
+  const upload = () => {
+    const queue = new Set();
+    const add = (v) => { if (v && v.isTexture && !v.isRenderTargetTexture) queue.add(v); };
+    scene.traverse((o) => {
+      const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of mats) {
+        for (const k of Object.keys(m)) add(m[k]);
+        if (m.uniforms) for (const u of Object.values(m.uniforms)) add(u && u.value);
+      }
+    });
+    const list = [...queue];
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(() => fn({ timeRemaining: () => 8 }), 60));
+    const next = (deadline) => {
+      do {
+        const tex = list.shift();
+        if (!tex) return;
+        try { renderer.initTexture(tex); } catch (e) { /* it goes up when first drawn, then */ }
+      } while (deadline.timeRemaining() > 8);
+      idle(next, { timeout: 800 });
+    };
+    idle(next, { timeout: 800 });
+  };
   compile(scene).catch(() => {}).finally(() => {
-    Object.values(tops).forEach((tp) => { tp.visible = false; });
-    cookie.setBreak(0); box.group.visible = false;
+    hidden.forEach((o) => { o.visible = false; });
+    cookie.setBreak(0);
     gsap.ticker.add(tick);
+    upload();
   });
 
   return { renderer, scene };

@@ -7,6 +7,17 @@ import { orderLine, euro } from '../data/menu.js';
 // basket; the basket opens as a panel with a short form; the order goes to the shop's tablet and
 // the customer watches it move: sent → being made → ready to pick up.
 const ACTIVE = 'tods-active-order';
+// Orders from people who came from Instagram (the link in the bio or a story, which Instagram tags
+// with utm_source=ig, a link ending in ?from=ig, or Instagram's own browser) say so on the shop's screen.
+const SOURCE = 'tods-source';
+function cameFromInstagram() {
+  const app = /Instagram/.test(navigator.userAgent);
+  try {
+    const q = new URLSearchParams(location.search);
+    if (app || q.get('from') === 'ig' || /^(ig|instagram)$/i.test(q.get('utm_source') || '')) sessionStorage.setItem(SOURCE, 'instagram-link');
+    return sessionStorage.getItem(SOURCE) === 'instagram-link';
+  } catch { return app; }
+}
 const T = {
   el: {
     added: (n) => `Μπήκε στην παραγγελία: ${n}`, asap: 'Το συντομότερο (περίπου 10′)', at: (t) => `Στις ${t}`,
@@ -16,6 +27,7 @@ const T = {
     cancelled: 'Η παραγγελία ακυρώθηκε από το μαγαζί. Πέρνα από τον πάγκο να σου πούμε τι έγινε.', less: 'Ένα λιγότερο', more: 'Ένα ακόμα',
     hours: (a, b) => `Τώρα είμαστε κλειστά. Online παραγγελίες δεχόμαστε κάθε μέρα από τις ${a} ως τις ${b}.`,
     late: (b, until) => `Οι online παραγγελίες για σήμερα έκλεισαν στις ${b}. Πέρνα από τον πάγκο, είμαστε εδώ ως ${until}!`,
+    demoHours: (a, b) => `Κανονικά τώρα δεν παίρνουμε online παραγγελίες (κάθε μέρα ${a} – ${b}). Επειδή είναι δοκιμαστική λειτουργία, μπορείς να στείλεις μία για δοκιμή.`,
     midnight: 'τα μεσάνυχτα', at: (x) => `τις ${x}`
   },
   en: {
@@ -26,6 +38,7 @@ const T = {
     cancelled: 'The shop cancelled this order. Come by the counter and we will sort it out.', less: 'One less', more: 'One more',
     hours: (a, b) => `We're closed right now. We take online orders every day from ${a} to ${b}.`,
     late: (b, until) => `Online orders for today closed at ${b}. Come by the counter, we're here until ${until}!`,
+    demoHours: (a, b) => `We don't take online orders right now (every day ${a} – ${b}). As this is test mode, you can still send one to try it.`,
     midnight: 'midnight', at: (x) => x
   }
 };
@@ -50,6 +63,7 @@ export function initOrdering({ i18n, builder, lenis }) {
   const hoursNote = root.querySelector('[data-order-hours]');
   // shopOpen: the switch on the shop's tablet; inHours: the hours in src/data/hours.js (time in Greece)
   let backend = null, shopOpen = true, inHours = true, watching = null, active = loadActive();
+  const source = cameFromInstagram() ? 'instagram-link' : 'web';
   const canSend = () => shopOpen && inHours;
 
   // ── what is in the basket ──
@@ -131,14 +145,18 @@ export function initOrdering({ i18n, builder, lenis }) {
     const opt = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; whenSel.append(o); };
     // pick-up times in Greek time (a visitor's phone may be set to another time zone)
     const s = shopState();
-    if (s.ordering) opt('asap', t().asap);
+    // in test mode (no Firebase yet) an order can be tried at any hour
+    const demo = backend?.mode === 'demo';
+    if (s.ordering || demo) opt('asap', t().asap);
     pickupTimes().forEach((hm) => opt(hm, t().at(hm)));
     if ([...whenSel.options].some((o) => o.value === keep)) whenSel.value = keep;
     // outside the hours for online orders: say when they are taken, and do not send
-    inHours = s.ordering;
+    inHours = s.ordering || demo;
     const until = /^(24|00):00$/.test(HOURS.close) ? t().midnight : t().at(HOURS.close);
-    hoursNote.textContent = inHours ? '' : s.isOpen ? t().late(HOURS.lastOrder, until) : t().hours(HOURS.open, HOURS.lastOrder);
-    hoursNote.hidden = inHours;
+    const note = s.ordering ? '' : demo ? t().demoHours(HOURS.open, HOURS.lastOrder) : s.isOpen ? t().late(HOURS.lastOrder, until) : t().hours(HOURS.open, HOURS.lastOrder);
+    hoursNote.textContent = note;
+    hoursNote.hidden = !note;
+    hoursNote.classList.toggle('order__note--closed', !demo); // in test mode it is only a remark
     root.querySelector('[data-order-closed]').hidden = shopOpen || !inHours;
     whenSel.disabled = !inHours;
     whenSel.closest('.ofield').hidden = !inHours; // no pick-up times to choose from
@@ -157,6 +175,7 @@ export function initOrdering({ i18n, builder, lenis }) {
     document.documentElement.classList.add('order-open');
     setTimeout(() => (root.querySelector('[data-step]:not([hidden]) input, [data-step]:not([hidden]) button') || panel).focus({ preventScroll: true }), 60);
     await connect();
+    fillWhen(); // now that it is known whether this is test mode
   };
   const close = () => {
     root.classList.remove('is-open');
@@ -223,7 +242,8 @@ export function initOrdering({ i18n, builder, lenis }) {
       table: fd.get('where') === 'here' ? String(fd.get('table') || '').trim().slice(0, 4) : '',
       when: String(fd.get('when') || 'asap'),
       notes: String(fd.get('notes') || '').trim().slice(0, 300),
-      lang: lang()
+      lang: lang(),
+      source
     };
     try {
       const { id } = await be.submitOrder(order);
@@ -250,6 +270,8 @@ export function initOrdering({ i18n, builder, lenis }) {
     const { cart: c, done } = steps();
     c.hidden = true; done.hidden = false;
     root.querySelector('[data-order-code]').textContent = `#${active.code}`;
+    // test mode: a way to see the order arrive on the shop's screen, in this same browser
+    root.querySelector('[data-order-try]').hidden = backend?.mode !== 'demo';
     const ul = root.querySelector('[data-done-items]');
     ul.innerHTML = '';
     for (const i of active.items || []) {

@@ -9,6 +9,7 @@
 :root {
   --ground: #fff6f8; --ink: #2b140c; --soft: #7b5c4d; --choc: #331a10; --choc-2: #4b2a1b;
   --pink: #ffb3cd; --pink-strong: #ff86b2; --pink-pale: #ffe6ef; --white: #ffffff; --late: #b3123f; --ok: #2f7a4f;
+  --navy: #1f2557; /* the Cookie Club print: the tag of an order from Instagram */
   --font: 'Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -17,7 +18,7 @@ html { background: var(--ground); -webkit-text-size-adjust: 100%; }
 body.tb { margin: 0; min-height: 100svh; color: var(--ink); font-family: var(--font); font-weight: 500; font-size: 17px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
 h1, h2, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
-button, input { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--pink-strong); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
@@ -68,6 +69,8 @@ button, input { font: inherit; color: inherit; }
 .tk__meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .tk__meta span { padding: 5px 12px; border-radius: 999px; background: var(--choc); color: var(--white); font-size: 0.9rem; font-weight: 800; }
 .tk__meta .tk__when { background: var(--pink); color: var(--choc); }
+.tk__meta .tk__src { background: var(--navy); color: var(--pink); }
+.tk__meta .tk__src--phone { background: var(--white); color: var(--choc); }
 .tk__items { margin-top: 12px; display: grid; gap: 6px; font-size: 1.12rem; }
 .tk__items li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; font-weight: 800; line-height: 1.25; }
 .tk__items b { font-weight: 900; color: var(--pink-strong); font-variant-numeric: tabular-nums; }
@@ -104,9 +107,54 @@ button, input { font: inherit; color: inherit; }
 .tb-error { min-height: 1.2em; color: var(--late); font-weight: 800; }
 .tb-btn--go { margin-top: 6px; }
 
+/* «+ Νέα παραγγελία»: an order that came by an Instagram message or a phone call */
+.tb-tool--add { background: var(--pink); color: var(--choc); }
+.tb-tool--add:hover { background: var(--pink-strong); }
+.tb-sheet { width: min(1120px, calc(100vw - 24px)); max-width: none; max-height: calc(100svh - 24px); padding: 0; border: 0; border-radius: 28px; background: var(--ground); color: var(--ink); overflow: auto; }
+.tb-sheet::backdrop { background: rgba(51, 26, 16, 0.6); }
+.tb-sheet__form { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: 'head head' 'menu side'; gap: 16px 22px; padding: 22px; }
+.tb-sheet__head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tb-sheet__head h2 { font-size: 1.7rem; font-weight: 900; letter-spacing: -0.03em; }
+.tb-sheet__head .tb-tool { background: var(--choc); }
+.tb-menu { grid-area: menu; min-width: 0; display: grid; gap: 12px; align-content: start; }
+.tb-menu__cats { display: flex; flex-wrap: wrap; gap: 8px; }
+.tb-cat { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--white); font-weight: 800; cursor: pointer; }
+.tb-cat[aria-pressed="true"] { background: var(--choc); color: var(--white); }
+.tb-menu__items { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; max-height: 56svh; overflow-y: auto; }
+.tb-item { display: grid; gap: 4px; justify-items: start; align-content: center; min-height: 72px; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--pink-pale); text-align: left; font-weight: 800; line-height: 1.2; cursor: pointer; transition: transform 0.2s var(--ease); }
+.tb-item:active { transform: scale(0.97); }
+.tb-item__price { color: var(--soft); font-variant-numeric: tabular-nums; }
+.tb-side { grid-area: side; min-width: 0; display: grid; gap: 14px; align-content: start; }
+.tb-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.tb-chips legend { float: left; width: 100%; margin-bottom: 6px; padding: 0; font-size: 0.95rem; font-weight: 800; color: var(--soft); }
+.tb-chip { position: relative; }
+.tb-chip input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.tb-chip span { display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 999px; background: var(--white); font-weight: 800; }
+.tb-chip input:checked + span { background: var(--choc); color: var(--white); }
+.tb-chip input:focus-visible + span { outline: 3px solid var(--pink-strong); outline-offset: 2px; }
+.tb-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.tb-field { display: grid; gap: 6px; min-width: 0; }
+.tb-field > span { font-size: 0.95rem; font-weight: 800; color: var(--soft); }
+.tb-field input, .tb-field select, .tb-field textarea, .tb-table { width: 100%; min-width: 0; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: var(--white); font-weight: 700; }
+.tb-field textarea { padding: 12px 16px; resize: vertical; }
+.tb-table { width: 84px; }
+.tb-basket { padding: 14px 16px; border-radius: 20px; background: var(--white); }
+.tb-basket h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 900; }
+.tb-basket ul { display: grid; gap: 8px; }
+.tb-basket li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; font-weight: 800; }
+.tb-line__qty { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.tb-line__qty button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--pink-pale); font-weight: 900; cursor: pointer; }
+.tb-line__price { min-width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
+.tb-basket__empty { color: var(--soft); font-weight: 700; }
+.tb-sheet__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tb-sheet__total { font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+
 /* a phone held by the staff: one column */
 @media (max-width: 820px) {
   .tb-board { grid-template-columns: 1fr; }
+  .tb-sheet__form { grid-template-columns: 1fr; grid-template-areas: 'head' 'menu' 'side'; padding: 16px; }
+  .tb-menu__items { max-height: 44svh; }
+  .tb-fields { grid-template-columns: 1fr; }
   .tb-counts { order: 3; width: 100%; }
   .tk__code { font-size: 1.7rem; }
 }

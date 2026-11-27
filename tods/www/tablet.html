@@ -10,9 +10,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Tod's παραγγελίες">
   <link rel="icon" href="./images/favicon.svg" type="image/svg+xml">
-  <script type="module" crossorigin src="./assets/tablet-CPgLa5JE.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/backend-Cvc0nmpw.js">
-  <link rel="stylesheet" crossorigin href="./assets/tablet-0zFxx_g_.css">
+  <script type="module" crossorigin src="./assets/tablet-DbyzxMWk.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/hours-KSf62-v4.js">
+  <link rel="stylesheet" crossorigin href="./assets/tablet-D_NEbSr6.css">
 </head>
 <body class="tb">
   <!-- σύνδεση του μαγαζιού (μόνο όταν είναι συνδεδεμένο το Firebase) -->
@@ -37,6 +37,7 @@
       <li><b data-count="ready">0</b> έτοιμες</li>
     </ul>
     <div class="tb-tools">
+      <button type="button" class="tb-tool tb-tool--add" data-add-open>+ Νέα παραγγελία</button>
       <span class="tb-clock" data-clock></span>
       <button type="button" class="tb-switch" data-shop aria-pressed="true"><span class="tb-switch__dot" aria-hidden="true"></span><span data-shop-label>Δεχόμαστε παραγγελίες</span></button>
       <button type="button" class="tb-tool" data-sound aria-pressed="true">Ήχος: ναι</button>
@@ -77,6 +78,51 @@
     <summary>Παραδόθηκαν σήμερα: <b data-done-count>0</b> · <b data-done-total>0,00 €</b></summary>
     <div class="tb-list tb-list--done" data-list="done"></div>
   </details>
+
+  <!-- μια παραγγελία που ήρθε με μήνυμα στο Instagram ή με τηλέφωνο: γράφεται εδώ και μπαίνει στις «Νέες» -->
+  <dialog class="tb-sheet" data-add aria-labelledby="add-title">
+    <form class="tb-sheet__form" data-add-form novalidate>
+      <header class="tb-sheet__head">
+        <h2 id="add-title">Νέα παραγγελία</h2>
+        <button type="button" class="tb-tool" data-add-close>Κλείσιμο</button>
+      </header>
+      <div class="tb-menu">
+        <div class="tb-menu__cats" data-add-cats aria-label="Κατηγορίες του καταλόγου"></div>
+        <div class="tb-menu__items" data-add-items></div>
+      </div>
+      <div class="tb-side">
+        <fieldset class="tb-chips">
+          <legend>Από πού ήρθε</legend>
+          <label class="tb-chip"><input type="radio" name="source" value="instagram" checked><span>Μήνυμα στο Instagram</span></label>
+          <label class="tb-chip"><input type="radio" name="source" value="phone"><span>Τηλέφωνο</span></label>
+        </fieldset>
+        <div class="tb-fields">
+          <label class="tb-field"><span>Όνομα ή @instagram</span><input name="name" maxlength="40" autocomplete="off" required></label>
+          <label class="tb-field"><span>Κινητό (αν το έχεις)</span><input name="phone" type="tel" inputmode="tel" maxlength="16" autocomplete="off"></label>
+        </div>
+        <div class="tb-basket">
+          <h3>Τι παρήγγειλε</h3>
+          <ul data-add-basket></ul>
+          <p class="tb-basket__empty" data-add-empty>Πάτα τα προϊόντα από τον κατάλογο.</p>
+        </div>
+        <div class="tb-fields">
+          <fieldset class="tb-chips">
+            <legend>Πού</legend>
+            <label class="tb-chip"><input type="radio" name="where" value="togo" checked><span>Πακέτο</span></label>
+            <label class="tb-chip"><input type="radio" name="where" value="here"><span>Τραπέζι</span></label>
+            <input class="tb-table" name="table" maxlength="4" inputmode="numeric" aria-label="Αριθμός τραπεζιού" hidden>
+          </fieldset>
+          <label class="tb-field"><span>Πότε</span><select name="when" data-add-when></select></label>
+        </div>
+        <label class="tb-field"><span>Σημειώσεις</span><textarea name="notes" maxlength="300" rows="2"></textarea></label>
+        <p class="tb-error" data-add-error role="alert"></p>
+        <footer class="tb-sheet__foot">
+          <span class="tb-sheet__total" data-add-total>0,00 €</span>
+          <button type="submit" class="tb-btn tb-btn--go">Βάλ' την στις νέες</button>
+        </footer>
+      </div>
+    </form>
+  </dialog>
 
 </body>
 </html>

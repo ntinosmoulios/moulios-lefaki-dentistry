@@ -1,6 +1,7 @@
 import './tablet.css';
-import { getBackend } from '../order/backend.js';
-import { euro } from '../data/menu.js';
+import { getBackend, orderCode } from '../order/backend.js';
+import { CATEGORIES, orderOptions, orderLine, euro } from '../data/menu.js';
+import { athensMinutes, hhmm } from '../data/hours.js';
 
 // The shop's screen: today's orders, live. New ones ring and glow; one big button moves each order
 // along (new → being made → ready → picked up). The switch at the top stops online orders when the
@@ -9,8 +10,11 @@ const $ = (s) => document.querySelector(s);
 const NEXT = { new: 'preparing', preparing: 'ready', ready: 'done' };
 const ACTION = { new: 'Ξεκίνα', preparing: 'Έτοιμη', ready: 'Παραδόθηκε', done: 'Επαναφορά' };
 const WHERE = { togo: 'Πακέτο', here: 'Στο τραπέζι' };
+// where an order came from, when not straight from the site
+const SOURCE = { instagram: 'Instagram μήνυμα', 'instagram-link': 'Από Instagram', phone: 'Τηλέφωνο' };
 
-const state = { orders: [], seen: new Set(), sound: true, audio: null, armed: false, shopOpen: true, backend: null, first: true };
+// (mine: the codes of orders written on this screen, which need no «ding»)
+const state = { orders: [], seen: new Set(), mine: new Set(), sound: true, audio: null, armed: false, shopOpen: true, backend: null, first: true };
 try { state.sound = localStorage.getItem('tods-tablet-sound') !== 'off'; } catch { /* private */ }
 
 init();
@@ -26,6 +30,7 @@ async function init() {
   const be = state.backend = await getBackend({ staff: true });
   $('[data-demo]').hidden = be.mode !== 'demo';
   bindTools(be);
+  bindAdd(be);
   if (be.mode === 'demo') { askToStart(); return; }
   $('[data-logout]').hidden = false;
   be.onAuth((user) => {
@@ -61,7 +66,7 @@ function listen() {
   const be = state.backend;
   unwatch = be.watchToday((orders) => {
     $('[data-denied]').hidden = true;
-    const fresh = orders.filter((o) => o.status === 'new' && !state.seen.has(o.id));
+    const fresh = orders.filter((o) => o.status === 'new' && !state.seen.has(o.id) && !state.mine.has(o.code));
     orders.forEach((o) => state.seen.add(o.id));
     state.orders = orders;
     render();
@@ -117,6 +122,12 @@ function card(o) {
   el.querySelector('.tk__age').textContent = age(o.createdAt);
   el.querySelector('.tk__where').textContent = where;
   el.querySelector('.tk__when').textContent = when;
+  if (SOURCE[o.source]) {
+    const tag = document.createElement('span');
+    tag.className = `tk__src tk__src--${o.source === 'phone' ? 'phone' : 'ig'}`;
+    tag.textContent = SOURCE[o.source];
+    el.querySelector('.tk__meta').prepend(tag);
+  }
   const ul = el.querySelector('.tk__items');
   for (const i of o.items || []) {
     const li = document.createElement('li');
@@ -149,6 +160,102 @@ async function move(o, status, btn) {
   btn.disabled = true;
   try { await state.backend.setStatus(o.id, status); }
   catch (err) { console.warn(err); btn.disabled = false; alert('Δεν άλλαξε. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.'); }
+}
+
+// ── «+ Νέα παραγγελία»: an order that came by an Instagram message or a phone call ──
+// The staff taps what was ordered from the menu; it joins the «Νέες» like any other, tagged with
+// where it came from, so every order of the day is on this one screen.
+function bindAdd(be) {
+  const dlg = $('[data-add]'), form = $('[data-add-form]');
+  if (!dlg || !form || !dlg.showModal) { $('[data-add-open]')?.remove(); return; }
+  const catsEl = $('[data-add-cats]'), itemsEl = $('[data-add-items]'), basketEl = $('[data-add-basket]'), err = $('[data-add-error]');
+  const basket = new Map(); // key → { line, qty }
+  let cat = CATEGORIES[0].id;
+  const total = () => Math.round([...basket.values()].reduce((s, e) => s + e.line.price * e.qty, 0) * 100) / 100;
+
+  const paintCats = () => catsEl.replaceChildren(...CATEGORIES.map((c) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'tb-cat'; b.textContent = c.name;
+    b.setAttribute('aria-pressed', String(c.id === cat));
+    b.onclick = () => { cat = c.id; paintCats(); paintItems(); };
+    return b;
+  }));
+  const paintItems = () => {
+    const c = CATEGORIES.find((x) => x.id === cat);
+    const out = [];
+    c.items.forEach((it, i) => orderOptions(it).forEach((opt, v) => {
+      const line = orderLine(cat, i, v);
+      if (!line) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tb-item';
+      b.innerHTML = '<span class="tb-item__name"></span><span class="tb-item__price"></span>';
+      b.firstChild.textContent = line.detail ? `${it[0]} · ${line.detail}` : it[0];
+      b.lastChild.textContent = euro(line.price);
+      b.onclick = () => { const e = basket.get(line.key) || { line, qty: 0 }; e.qty++; basket.set(line.key, e); paintBasket(); err.textContent = ''; };
+      out.push(b);
+    }));
+    itemsEl.replaceChildren(...out);
+  };
+  const paintBasket = () => {
+    basketEl.replaceChildren(...[...basket.values()].map((e) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="tb-line__name"></span><span class="tb-line__qty"><button type="button" aria-label="Ένα λιγότερο">−</button><b></b><button type="button" aria-label="Ένα ακόμα">+</button></span><span class="tb-line__price"></span>';
+      li.querySelector('.tb-line__name').textContent = e.line.detail ? `${e.line.name} · ${e.line.detail}` : e.line.name;
+      li.querySelector('b').textContent = e.qty;
+      li.querySelector('.tb-line__price').textContent = euro(e.line.price * e.qty);
+      const [minus, plus] = li.querySelectorAll('button');
+      minus.onclick = () => { e.qty--; if (e.qty <= 0) basket.delete(e.line.key); paintBasket(); };
+      plus.onclick = () => { e.qty++; paintBasket(); };
+      return li;
+    }));
+    $('[data-add-empty]').hidden = basket.size > 0;
+    $('[data-add-total]').textContent = euro(total());
+  };
+  // the staff can set any quarter hour, also outside the hours for online orders
+  const fillWhen = () => {
+    const sel = $('[data-add-when]');
+    const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+    const now = athensMinutes();
+    const times = Array.from({ length: 16 }, (_, n) => hhmm((Math.ceil((now + 15) / 15) * 15 + n * 15) % 1440));
+    sel.replaceChildren(opt('asap', 'Το συντομότερο'), ...times.map((t) => opt(t, `Στις ${t}`)));
+  };
+
+  form.addEventListener('change', (e) => { if (e.target.name === 'where') form.table.hidden = e.target.value !== 'here'; });
+  $('[data-add-open]').onclick = () => {
+    basket.clear(); form.reset(); form.table.hidden = true; err.textContent = '';
+    cat = CATEGORIES[0].id;
+    paintCats(); paintItems(); paintBasket(); fillWhen();
+    dlg.showModal();
+    // on a tablet straight to the name; on a phone it opens at the top, with the menu
+    if (!matchMedia('(max-width: 820px)').matches) form.name.focus();
+  };
+  $('[data-add-close]').onclick = () => dlg.close();
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const name = String(fd.get('name') || '').trim();
+    if (name.length < 2) { err.textContent = 'Γράψε το όνομα ή το @ του πελάτη.'; form.name.focus(); return; }
+    if (!basket.size) { err.textContent = 'Πάτα τουλάχιστον ένα προϊόν από τον κατάλογο.'; return; }
+    const here = fd.get('where') === 'here';
+    const order = {
+      code: orderCode(),
+      items: [...basket.values()].map((x) => ({ name: x.line.name, detail: x.line.detail || '', qty: x.qty, price: x.line.price })),
+      total: total(),
+      customer: { name: name.slice(0, 40), phone: String(fd.get('phone') || '').replace(/[^\d+]/g, '').slice(0, 16) },
+      where: here ? 'here' : 'togo',
+      table: here ? String(fd.get('table') || '').trim().slice(0, 4) : '',
+      when: String(fd.get('when') || 'asap'),
+      notes: String(fd.get('notes') || '').trim().slice(0, 300),
+      lang: 'el',
+      source: fd.get('source') === 'phone' ? 'phone' : 'instagram'
+    };
+    state.mine.add(order.code);
+    const btn = form.querySelector('[type=submit]');
+    btn.disabled = true;
+    try { await be.submitOrder(order); dlg.close(); }
+    catch (x) { console.warn(x); err.textContent = 'Δεν καταχωρήθηκε. Ελέγξτε τη σύνδεση και δοκιμάστε ξανά.'; }
+    finally { btn.disabled = false; }
+  });
 }
 
 // ── the tools at the top ──

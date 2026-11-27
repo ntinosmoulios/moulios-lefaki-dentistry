@@ -472,6 +472,8 @@ html.order-open .cartbtn, html.order-open .carttoast { opacity: 0; pointer-event
 .order__track li.is-now::before { background: var(--pink-strong); transform: scale(1.15); }
 .order__done { margin-top: 24px; display: grid; gap: 4px; font-weight: 700; }
 .order__keep { margin: 20px 0 18px; font-size: var(--fs-s); font-weight: 700; color: var(--ink-soft); }
+.order__try { margin: 0 0 18px; padding: 16px 18px; border-radius: 22px; background: var(--pink-pale); display: grid; gap: 12px; justify-items: start; font-size: var(--fs-s); font-weight: 700; }
+.order__try[hidden] { display: none; }
 
 /* ───────── footer ───────── */
 .foot { margin: var(--space) var(--inset) var(--inset); border-radius: var(--panel-r); background: var(--choc); color: var(--white); padding: clamp(40px, 5vw, 72px) calc(var(--margin) - var(--inset)) 24px; overflow: hidden; }
