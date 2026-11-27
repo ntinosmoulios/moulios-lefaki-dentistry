@@ -5,16 +5,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 window.TODS_CONFIG = {
   // 1. Το firebaseConfig από το Firebase (οδηγίες: ORDERS.md). Παράδειγμα:
-  //    firebase: { apiKey: 'AIza…', authDomain: 'tods-orders.firebaseapp.com', projectId: 'tods-orders',
-  //                storageBucket: 'tods-orders.firebasestorage.app', messagingSenderId: '123…', appId: '1:123…:web:abc…' },
-  //    Όσο είναι null, η σελίδα ΔΕΝ δείχνει online παραγγελίες, γιατί δεν θα έφταναν στο μαγαζί.
-  //    Δείχνει κανονικά τον κατάλογο και το «Στείλ' το στο Instagram».
-  firebase: {
-    apiKey: 'AIzaSyDzJCpE92GB92lfhCxm1BE3fuGiQtOEHt0',
-    authDomain: 'tods-orders.firebaseapp.com',
-    projectId: 'tods-orders',
-    storageBucket: 'tods-orders.firebasestorage.app',
-    messagingSenderId: '581767354894',
-    appId: '1:581767354894:web:ace395091ee2cf7566fa5f'
+  //    firebase: {
+    apiKey: 'AIzaSyCMWp8wgM5gJjygCbPga0GOMQnyoSXMvvg',
+    authDomain: 'todscoffee.firebaseapp.com',
+    projectId: 'todscoffee',
+    storageBucket: 'todscoffee.firebasestorage.app',
+    messagingSenderId: '262696511947',
+    appId: '1:262696511947:web:e4fa1a6b94473ed206ae4e'
   }
 };
