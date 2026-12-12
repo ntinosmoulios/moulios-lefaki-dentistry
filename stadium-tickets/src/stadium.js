@@ -4,7 +4,7 @@ import { Bowl, segsFor, sweep, cap, rng } from './geo.js';
 import { CORNER_NAMES } from './data.js';
 import { midPylons, facadeCores, aFrames, floodMasts, shellRoof, calatrava } from './features.js';
 import {
-  pitchTexture, ribbonTexture, screenTexture, facadeTextures, boxesTexture, letterMask, towerTextures, trussTexture,
+  pitchTexture, ribbonTexture, screenTexture, facadeTextures, boxesTexture, letterMask, towerTextures, trussTexture, letterCoverage, fanTexture,
 } from './textures.js';
 
 const SEAT_W = 0.5;
@@ -13,8 +13,7 @@ const AISLE = 1.2;
 function seatGeometry() {
   const pan = new THREE.BoxGeometry(0.45, 0.07, 0.4); pan.translate(0, 0.43, 0.03);
   const back = new THREE.BoxGeometry(0.45, 0.44, 0.06); back.rotateX(-0.14); back.translate(0, 0.68, -0.18);
-  const stem = new THREE.BoxGeometry(0.08, 0.4, 0.08); stem.translate(0, 0.2, -0.05);
-  return mergeGeometries([pan, back, stem]);
+  return mergeGeometries([pan, back]);
 }
 
 export function buildStadium(cfg) {
@@ -400,7 +399,8 @@ export function buildStadium(cfg) {
     const t = tiers[L.tier];
     if (!t || !t.segs.includes(segI)) return null;
     const cols = Math.round(bowl.len(segI, 0) / SEAT_W);
-    return { ...L, segI, tier: L.tier, cols, rows: t.rows, col: new THREE.Color(L.color), fn: letterMask(L.text, cols, t.rows, L.scale) };
+    const fn = letterCoverage(L.text, cols, t.rows, { scale: L.scale, rowPitch: Math.hypot(t.depth, t.riser), spacing: L.spacing ?? 0.16 });
+    return { ...L, segI, tier: L.tier, cols, rows: t.rows, col: new THREE.Color(L.color), fn };
   }).filter(Boolean);
 
   const baseCol = new THREE.Color(cfg.seat.base);
@@ -425,20 +425,22 @@ export function buildStadium(cfg) {
         const f = s.fa + (margin + (k + 0.5) * SEAT_W) / segLenAt(d);
         const p = bowl.point(s.seg, f, d);
         // colour: lettering, else base with variation
-        let col = null;
+        let cov = 0, col = null;
         for (const mk of masks) {
           if (mk.segI === s.seg && mk.tier === s.tier) {
-            const cx = Math.floor((1 - f) * mk.cols), cy = t.rows - 1 - row;
-            if (mk.fn(cx, cy)) col = mk.col;
+            const c2 = mk.fn(Math.floor((1 - f) * mk.cols), t.rows - 1 - row);
+            if (c2 > cov) { cov = c2; col = mk.col; }
           }
         }
         const v = 1 + (R() - 0.5) * cfg.seat.vary * 2;
         const secBase = cfg.seat.stripes ? stripeCols[s.stripe] : baseCol;
-        tmpCol.copy(col || secBase).multiplyScalar(v);
+        tmpCol.copy(secBase);
+        if (col) tmpCol.lerp(col, THREE.MathUtils.smoothstep(cov, 0.3, 0.7));
+        tmpCol.multiplyScalar(v);
         // availability, slightly clustered by row
         const free = R() < s.avail * (0.6 + 0.8 * Math.abs(Math.sin(row * 1.7 + s.id)));
         const seat = {
-          section: s, row: row + 1, num: count - k, x: p.x, y, z: p.z, nx: p.nx, nz: p.nz,
+          section: s, row: row + 1, num: count - k, d, x: p.x, y, z: p.z, nx: p.nx, nz: p.nz,
           free, price: rowPrice, color: tmpCol.clone(), index: seats.length,
         };
         s.seats.push(seat); seats.push(seat);
@@ -474,6 +476,32 @@ export function buildStadium(cfg) {
   seatMesh.computeBoundingSphere();
   group.add(seatMesh);
 
+  // ---------- match-day crowd on sold seats (toggled from the UI)
+  const fanTex = keep(fanTexture());
+  const sold = seats.filter((x) => !x.free);
+  const crowd = new THREE.InstancedMesh(keep(new THREE.PlaneGeometry(0.46, 0.72)),
+    keep(new THREE.MeshBasicMaterial({ map: fanTex, alphaTest: 0.5, side: THREE.DoubleSide, color: new THREE.Color(0.62, 0.62, 0.62) })), sold.length);
+  const shirts = (cfg.crowd || ['#f2c200', '#f2c200', '#f2c200', '#141414', '#141414', '#e9e9e9']).map((c2) => new THREE.Color(c2));
+  const skin = new THREE.Color();
+  sold.forEach((x, i) => {
+    x.crowdIndex = i;
+    const sc = 0.9 + R() * 0.2;
+    tmp.position.set(x.x - x.nx * 0.02, x.y + 0.78 * sc, x.z - x.nz * 0.02);
+    tmp.rotation.set(0, Math.atan2(-x.nx, -x.nz), 0);
+    tmp.scale.set(sc, sc, 1);
+    tmp.updateMatrix(); crowd.setMatrixAt(i, tmp.matrix);
+    crowd.setColorAt(i, skin.copy(shirts[Math.floor(R() * shirts.length)]).multiplyScalar(0.85 + R() * 0.3));
+  });
+  crowd.visible = false;
+  group.add(crowd);
+
+  // ---------- entrance gates (nearest one is shown for each seat)
+  const gates = [];
+  for (let i = 0; i < 8; i++) {
+    const fs = bowl.segs[i].type === 'arc' ? [0.5] : (cfg.pylons ? [0.25, 0.75] : [0.5]);
+    for (const f of fs) { const p = bowl.point(i, f, dFacade + 2); gates.push({ name: `Πύλη ${gates.length + 1}`, x: p.x, z: p.z }); }
+  }
+
   // ---------- section hit / highlight surfaces
   const accent = new THREE.Color(cfg.accent === '#ffffff' ? '#9fd8ff' : cfg.accent);
   for (const s of sections) {
@@ -481,6 +509,7 @@ export function buildStadium(cfg) {
     const g = sweep(bowl, [s.seg], [[t.d0 + 0.15, t.y0 + 1.05], [t.dBack - 0.1, t.yTop + 1.05]], { fRange: [s.fa + 0.002, s.fb - 0.002] });
     const mat = new THREE.MeshBasicMaterial({
       color: accent, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+      blending: THREE.AdditiveBlending,
     });
     keep(mat);
     const mesh = new THREE.Mesh(g, mat);
@@ -497,7 +526,7 @@ export function buildStadium(cfg) {
   };
 
   return {
-    group, bowl, tiers, sections, seats, seatMesh, roofMat, roofMats, dFacade, hFacade, roofHeight: H, dOut,
+    group, bowl, tiers, sections, seats, seatMesh, crowd, gates, roofMat, roofMats, dFacade, hFacade, roofHeight: H, dOut, roofInner: dIn,
     update: (dt, t) => animated.forEach((f) => f(dt, t)),
     dispose,
   };

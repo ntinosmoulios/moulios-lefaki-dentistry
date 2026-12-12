@@ -397,3 +397,52 @@ export function trussTexture() {
   for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { g.beginPath(); g.arc(i * step, j * step, 6, 0, Math.PI * 2); g.fill(); }
   return tex(c, { repeat: true });
 }
+
+// Seat lettering, done properly: the canvas is laid out in metres (one seat is
+// 0.5 m wide, one row ~0.88 m up the rake) so letters keep their true
+// proportions, letters get real spacing, and each seat reports how much of
+// its cell the glyph covers (0..1) so edges can be softened.
+export function letterCoverage(text, cols, rows, { scale = 0.8, rowPitch = 0.88, seatW = 0.5, weight = 900, spacing = 0.16 } = {}) {
+  const SS = 4;
+  const aspect = rowPitch / seatW;
+  const W = cols * SS, H = Math.round(rows * SS * aspect);
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff'; g.textBaseline = 'alphabetic';
+  const base = 200;
+  g.font = `${weight} ${base}px ${FONT}`;
+  const chars = [...text];
+  const widths = chars.map((ch) => g.measureText(ch).width);
+  const m = g.measureText(text);
+  const capH = m.actualBoundingBoxAscent || base * 0.72;
+  const gap = base * spacing;
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
+  const k = Math.min((W * scale) / total, (H * scale) / capH);
+  g.save();
+  g.translate((W - total * k) / 2, (H + capH * k) / 2);
+  g.scale(k, k);
+  let x = 0;
+  chars.forEach((ch, i) => { g.fillText(ch, x, 0); x += widths[i] + gap; });
+  g.restore();
+  const d = g.getImageData(0, 0, W, H).data;
+  const cellH = H / rows;
+  return (cx, cy) => {
+    if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) return 0;
+    let sum = 0, n = 0;
+    const y0 = Math.floor(cy * cellH), y1 = Math.floor((cy + 1) * cellH);
+    for (let yy = y0; yy < y1; yy++) for (let xx = cx * SS; xx < cx * SS + SS; xx++) { sum += d[(yy * W + xx) * 4]; n++; }
+    return n ? sum / (n * 255) : 0;
+  };
+}
+
+// Supporter silhouette (head + shoulders) for the match-day crowd
+export function fanTexture() {
+  const [c, g] = canvas(64, 96);
+  g.fillStyle = '#8a8580';
+  g.beginPath(); g.arc(32, 26, 13, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff';
+  g.beginPath(); g.moveTo(6, 96); g.quadraticCurveTo(8, 44, 32, 42); g.quadraticCurveTo(56, 44, 58, 96); g.closePath(); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}

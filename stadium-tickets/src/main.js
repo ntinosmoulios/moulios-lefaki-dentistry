@@ -3,96 +3,101 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { STADIUMS } from './data.js';
 import { buildStadium } from './stadium.js';
 import { buildCity } from './city.js';
-import { ease, damp } from './geo.js';
+import { damp } from './geo.js';
 import { FONT_COND } from './textures.js';
+import { DemoProvider } from './tickets.js';
 
 const $ = (id) => document.getElementById(id);
 const isMobile = matchMedia('(max-width: 900px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const UP = new THREE.Vector3(0, 1, 0);
 
 // ---------------------------------------------------------------- renderer
+// Resolution is what costs the most here (bloom + MSAA on a retina screen),
+// so it starts modest and adapts to the frame rate the device really gets.
 const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-const DPR = Math.min(window.devicePixelRatio, isMobile ? 1.75 : 2);
-renderer.setPixelRatio(DPR);
+const DPR_MAX = Math.min(window.devicePixelRatio, isMobile ? 1.3 : 1.5);
+const DPR_MIN = isMobile ? 0.7 : 0.85;
+let dpr = DPR_MAX;
+renderer.setPixelRatio(dpr);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-window.__maxTex = isMobile ? 2048 : renderer.capabilities.maxTextureSize;
+renderer.shadowMap.autoUpdate = false; // the stadium never moves: render shadows once
+window.__maxTex = isMobile ? 2048 : Math.min(4096, renderer.capabilities.maxTextureSize);
 
 const scene = new THREE.Scene();
 const FOG = new THREE.Fog('#0a0b11', 520, 2300);
 scene.fog = FOG;
 scene.background = new THREE.Color('#0a0b11');
 
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1, 9000);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1.5, 9000);
 
-const rt = new THREE.WebGLRenderTarget(innerWidth * DPR, innerHeight * DPR, { type: THREE.HalfFloatType, samples: isMobile ? 2 : 4 });
+const rt = new THREE.WebGLRenderTarget(innerWidth * dpr, innerHeight * dpr, { type: THREE.HalfFloatType, samples: isMobile ? 2 : 4 });
 const composer = new EffectComposer(renderer, rt);
-composer.setPixelRatio(DPR);
+composer.setPixelRatio(dpr);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.7, 0.55, 0.9);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.7, 0.55, 0.9);
+const bloomSetSize = bloom.setSize.bind(bloom);
+bloom.setSize = (w, h) => bloomSetSize(Math.ceil(w / 2), Math.ceil(h / 2)); // bloom at half resolution
 composer.addPass(bloom);
-// zoom blur driven by camera speed — sells the "fly in" moments
-const zoomBlur = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, strength: { value: 0 }, center: { value: new THREE.Vector2(0.5, 0.5) } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float strength; uniform vec2 center; varying vec2 vUv;
-    void main(){ vec2 d = vUv - center; vec4 c = vec4(0.0); float tot = 0.0;
-      for (int i = 0; i < 14; i++) { float t = float(i) / 13.0; float w = 1.0 - t * 0.6; c += texture2D(tDiffuse, vUv - d * strength * t) * w; tot += w; }
-      gl_FragColor = c / tot; }`,
-});
-zoomBlur.enabled = false;
-composer.addPass(zoomBlur);
 composer.addPass(new OutputPass());
 
+function applyDpr(v) {
+  dpr = v;
+  renderer.setPixelRatio(dpr);
+  composer.setPixelRatio(dpr);
+  composer.setSize(innerWidth, innerHeight);
+}
+
 // ---------------------------------------------------------------- lights
-const hemi = new THREE.HemisphereLight('#a9b8ff', '#2b1f1c', 0.55);
-scene.add(hemi);
+scene.add(new THREE.HemisphereLight('#a9b8ff', '#2b1f1c', 0.55));
 const key = new THREE.DirectionalLight('#fff4e6', 2.4);
 key.position.set(40, 220, 70);
 key.castShadow = true;
-key.shadow.mapSize.set(isMobile ? 2048 : 4096, isMobile ? 2048 : 4096);
-key.shadow.bias = -0.0004;
-key.shadow.normalBias = 0.04;
+key.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+key.shadow.bias = -0.0005;
+key.shadow.normalBias = 0.05;
 scene.add(key, key.target);
-// four "floodlight banks" washing each stand from across the pitch
-const washes = [];
 for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
   const l = new THREE.DirectionalLight('#fff1e0', 0.75);
   l.position.set(-x * 80, 60, -z * 80);
   l.target.position.set(x * 60, 0, z * 60);
-  scene.add(l, l.target); washes.push(l);
+  scene.add(l, l.target);
 }
 
 // ---------------------------------------------------------------- controls
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.dampingFactor = 0.06;
-controls.rotateSpeed = 0.55;
-controls.zoomSpeed = 0.8;
+controls.dampingFactor = 0.07;
+controls.rotateSpeed = 0.5;
+controls.zoomSpeed = 0.7;
 controls.enablePan = false;
-controls.autoRotateSpeed = 0.35;
+controls.autoRotateSpeed = 0.3;
 
 // ---------------------------------------------------------------- state
 const S = {
-  idx: 0, cfg: null, stadium: null, city: null,
+  idx: 0, cfg: null, stadium: null, city: null, provider: null,
   mode: 'intro', // intro | overview | section | seat
-  section: null, seat: null, hover: null, hoverSeat: null,
-  priceMap: false, drawer: false, qty: 1,
+  section: null, seat: null, hover: null, hoverSeat: null, group: null,
+  priceMap: false, drawer: false, crowd: false, qty: 1, qtyWanted: 1,
+  find: { qty: 2, max: 0, pref: 'center' },
+  hold: null,
   lastInteract: 0,
 };
 const lookTarget = new THREE.Vector3();
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2(9, 9);
 let pointerDirty = false;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const fmt = (v) => '€' + v.toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // ---------------------------------------------------------------- club switcher
 const clubsEl = $('clubs');
@@ -108,9 +113,7 @@ function placePill() {
   pill.style.left = btn.offsetLeft + 'px';
   pill.style.width = btn.offsetWidth + 'px';
   clubsEl.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i === S.idx));
-  btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
 }
-
 function setTheme(cfg) {
   const root = document.documentElement.style;
   root.setProperty('--accent', cfg.accent);
@@ -124,6 +127,8 @@ function setTheme(cfg) {
   $('hBar').style.background = cfg.match.homeColor;
   $('aBar').style.background = cfg.match.awayColor;
   $('when').textContent = `${cfg.match.date} · ${cfg.match.time} · Super League, ${cfg.match.round}η αγωνιστική`;
+  $('ultrasPref').textContent = cfg.sides[cfg.ultras];
+  $('reqNote').textContent = cfg.requirement || '';
   document.title = `Εισιτήρια · ${cfg.club} – ${cfg.venueGreek} (concept)`;
   placePill();
 }
@@ -140,16 +145,21 @@ async function loadStadium(i) {
   if (S.city) { scene.remove(S.city.group); S.city.dispose(); }
   S.stadium = buildStadium(cfg);
   S.city = buildCity(cfg, S.stadium, FOG);
+  S.provider = new DemoProvider(S.stadium, cfg);
   scene.add(S.city.group, S.stadium.group);
   const ext = cfg.bowl.hx + S.stadium.dOut + 10;
   const sc = key.shadow.camera;
   sc.left = -ext; sc.right = ext; sc.top = ext; sc.bottom = -ext; sc.near = 50; sc.far = 400;
   sc.updateProjectionMatrix();
-  S.section = null; S.seat = null; S.hover = null; S.hoverSeat = null;
+  renderer.shadowMap.needsUpdate = true;
+  S.section = null; S.seat = null; S.hover = null; S.hoverSeat = null; S.group = null;
+  S.stadium.crowd.visible = S.crowd;
+  const prices = S.stadium.sections.map((s) => s.maxPrice);
+  S.find.max = Math.max(...prices);
+  setupFinder();
   buildList();
   updatePriceLegend();
   applyPriceMap();
-  // warm up shaders so the first frame after the fade is smooth
   renderer.compile(scene, camera);
 }
 
@@ -157,156 +167,233 @@ let switching = false;
 async function switchStadium(i) {
   if (switching || i === S.idx) return;
   switching = true;
-  closeSheet();
+  closeSheet(); toggleFinder(false);
   $('fade').classList.remove('hide');
-  await wait(520);
+  await wait(450);
   await loadStadium(i);
   startIntro();
   $('fade').classList.add('hide');
   switching = false;
 }
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
 // ---------------------------------------------------------------- camera flights
+// Two kinds of move:
+//  * orbit: the camera circles a moving point of interest, zooming in log
+//    space. Used between the aerial view and the stands, it reads like a
+//    drone shot and never whips the view around.
+//  * path: arc-length-even cubic curve with the head turning at the right
+//    moment (look at the seat while approaching, then turn to the pitch).
+// Progress runs on wall-clock time so a slow frame never stretches a move.
 let flight = null;
-const _v = new THREE.Vector3();
+const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const smooth = (t, a, b) => { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const _m = new THREE.Matrix4();
+function quatLookAt(pos, target, out = new THREE.Quaternion()) {
+  _m.lookAt(pos, target, UP);
+  return out.setFromRotationMatrix(_m);
+}
+function beginFlight(f) {
+  controls.enabled = false; controls.autoRotate = false;
+  f.start = performance.now();
+  f.duration = reduceMotion ? 1 : f.duration * 1000 * (window.__slowmo || 1);
+  flight = f;
+}
+function flyOrbit(toPos, toTarget, { duration = 2.2, phiLate = 1, onDone } = {}) {
+  const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(lookTarget));
+  const s1 = new THREE.Spherical().setFromVector3(toPos.clone().sub(toTarget));
+  let dth = s1.theta - s0.theta;
+  dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+  beginFlight({ kind: 'orbit', t0: lookTarget.clone(), t1: toTarget.clone(), s0, s1, dth, duration, phiLate, onDone, toPos: toPos.clone() });
+}
+function flyPath(toPos, toTarget, { duration = 1.8, c1, c2, turn = 'track', onDone } = {}) {
+  const p0 = camera.position.clone(), p1 = toPos.clone();
+  c1 = c1 || p0.clone().lerp(p1, 1 / 3);
+  c2 = c2 || p0.clone().lerp(p1, 2 / 3);
+  const pts = [], cum = [0];
+  const P = (t, out = new THREE.Vector3()) => {
+    const u = 1 - t;
+    return out.set(0, 0, 0)
+      .addScaledVector(p0, u * u * u).addScaledVector(c1, 3 * u * u * t)
+      .addScaledVector(c2, 3 * u * t * t).addScaledVector(p1, t * t * t);
+  };
+  for (let k = 0; k <= 64; k++) { pts.push(P(k / 64)); if (k) cum.push(cum[k - 1] + pts[k].distanceTo(pts[k - 1])); }
+  beginFlight({
+    kind: 'path', pts, cum, len: cum[64], t0: lookTarget.clone(), t1: toTarget.clone(),
+    q0: camera.quaternion.clone(), q1: quatLookAt(p1, toTarget), turn, duration, onDone, toPos: p1,
+  });
+}
+const _qa = new THREE.Quaternion();
+function stepFlight(now) {
+  const f = flight;
+  const u = Math.min(1, (now - f.start) / f.duration);
+  const e = easeIO(u);
+  if (f.kind === 'orbit') {
+    lookTarget.lerpVectors(f.t0, f.t1, e);
+    const r = Math.exp(THREE.MathUtils.lerp(Math.log(f.s0.radius), Math.log(f.s1.radius), e));
+    const pe = f.phiLate >= 1 ? Math.pow(e, f.phiLate) : 1 - Math.pow(1 - e, 1 / f.phiLate);
+    const phi = THREE.MathUtils.lerp(f.s0.phi, f.s1.phi, pe);
+    camera.position.setFromSphericalCoords(r, phi, f.s0.theta + f.dth * e).add(lookTarget);
+    camera.lookAt(lookTarget);
+  } else {
+    const target = e * f.len;
+    let k = 1; while (k < 64 && f.cum[k] < target) k++;
+    const a = f.cum[k - 1], b = f.cum[k];
+    camera.position.lerpVectors(f.pts[k - 1], f.pts[k], b > a ? (target - a) / (b - a) : 0);
+    if (f.turn === 'late') {
+      quatLookAt(camera.position, f.t0, _qa);
+      camera.quaternion.slerpQuaternions(_qa, f.q1, smooth(u, 0.32, 1));
+    } else if (f.turn === 'early') {
+      quatLookAt(camera.position, f.t1, _qa);
+      camera.quaternion.slerpQuaternions(f.q0, _qa, smooth(u, 0, 0.55));
+    } else {
+      lookTarget.lerpVectors(f.t0, f.t1, e);
+      camera.lookAt(lookTarget);
+    }
+    if (f.turn !== 'track') lookTarget.lerpVectors(f.t0, f.t1, e);
+  }
+  if (u >= 1) {
+    camera.position.copy(f.toPos);
+    lookTarget.copy(f.t1);
+    camera.lookAt(lookTarget);
+    flight = null;
+    f.onDone && f.onDone();
+  }
+}
+
 function overviewPose() {
   const cfg = S.cfg;
-  const r = Math.max(cfg.bowl.hx, cfg.bowl.hz * 1.4) * (camera.aspect < 0.8 ? 6.6 : isMobile ? 5.2 : 4.3);
+  const r = Math.max(cfg.bowl.hx, cfg.bowl.hz * 1.4) * (camera.aspect < 0.8 ? 6.6 : isMobile ? 5.2 : 4.2);
   return { pos: new THREE.Vector3(r * 0.42, r * 0.78, r * 0.72), target: new THREE.Vector3(0, 4, 0) };
 }
-function flyTo(pos, target, { duration = 1.7, via = null, onDone = null, curve = ease.flight } = {}) {
-  if (reduceMotion) duration = 0.01;
-  controls.enabled = false;
-  controls.autoRotate = false;
-  flight = {
-    p0: camera.position.clone(), p1: pos.clone(), c: via ? via.clone() : camera.position.clone().lerp(pos, 0.5),
-    t0: lookTarget.clone(), t1: target.clone(), time: 0, duration, onDone, curve, last: camera.position.clone(),
-  };
-}
-function bezier(a, c, b, t, out) {
-  const u = 1 - t;
-  return out.set(
-    u * u * a.x + 2 * u * t * c.x + t * t * b.x,
-    u * u * a.y + 2 * u * t * c.y + t * t * b.y,
-    u * u * a.z + 2 * u * t * c.z + t * t * b.z,
-  );
+function setOverviewControls() {
+  controls.target.copy(lookTarget);
+  controls.minDistance = 140; controls.maxDistance = 900;
+  controls.minPolarAngle = 0.12; controls.maxPolarAngle = 1.32;
+  controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
+  controls.enabled = true; controls.update();
 }
 
 function startIntro() {
   S.mode = 'intro';
   const o = overviewPose();
-  camera.position.copy(o.pos).multiplyScalar(2.6).add(new THREE.Vector3(-400, 300, 200));
   lookTarget.set(0, 0, 0);
+  camera.position.copy(o.pos).multiplyScalar(2.4).applyAxisAngle(UP, -0.9);
   camera.lookAt(lookTarget);
-  flyTo(o.pos, o.target, {
-    duration: 3.2,
-    via: o.pos.clone().multiplyScalar(1.5).add(new THREE.Vector3(-150, 60, 200)),
-    curve: ease.inOutQuint,
-    onDone: () => enterOverview(true),
+  flyOrbit(o.pos, o.target, {
+    duration: 3.4,
+    onDone: () => { S.mode = 'overview'; setOverviewControls(); S.lastInteract = performance.now() - 4000; renderUI(); },
   });
   renderUI();
 }
 
-function enterOverview(fromIntro = false) {
-  const prev = S.mode;
-  S.mode = 'overview';
+function clearGroup() {
+  const g = S.group; S.group = null;
+  if (g) g.forEach(paintSeat);
+}
+
+function enterOverview() {
   if (S.section) setSectionHighlight(S.section, false);
-  S.section = null; S.seat = null; S.hoverSeat = null;
-  const done = () => {
-    controls.target.copy(lookTarget);
-    controls.minDistance = 140; controls.maxDistance = 900;
-    controls.minPolarAngle = 0.12; controls.maxPolarAngle = 1.32;
-    controls.minAzimuthAngle = -Infinity; controls.maxAzimuthAngle = Infinity;
-    controls.enabled = true; controls.update();
-    S.lastInteract = performance.now() - (fromIntro ? 5000 : 0);
-  };
-  if (fromIntro) { done(); renderUI(); return; }
+  const prevSeat = S.seat;
+  S.mode = 'overview'; S.section = null; S.seat = null; S.hoverSeat = null;
+  if (prevSeat) paintSeat(prevSeat);
+  clearGroup();
   const o = overviewPose();
-  // keep the current viewing direction so the camera doesn't spin around
-  const dir = _v.copy(camera.position).setY(0);
+  const dir = camera.position.clone().setY(0);
   if (dir.lengthSq() < 1) dir.set(o.pos.x, 0, o.pos.z);
   dir.normalize();
   const flat = Math.hypot(o.pos.x, o.pos.z);
   const pos = new THREE.Vector3(dir.x * flat, o.pos.y, dir.z * flat);
-  const via = camera.position.clone().lerp(pos, 0.35); via.y = Math.max(camera.position.y, pos.y) * 0.9 + 60;
-  if (prev === 'seat') via.copy(camera.position).add(new THREE.Vector3(0, 80, 0));
-  flyTo(pos, o.target, { duration: 1.9, via, onDone: done });
+  flyOrbit(pos, o.target, { duration: 2.3, phiLate: 0.55, onDone: setOverviewControls });
   renderUI();
 }
 
 function sectionPose(s) {
   const t = S.stadium.tiers[s.tier];
-  const dist = (t.dBack - t.d0) * 1.25 + (isMobile ? 46 : 32);
+  const dist = (t.dBack - t.d0) * 1.2 + (camera.aspect < 0.8 ? 52 : isMobile ? 44 : 30);
   const pos = s.center.clone().addScaledVector(s.normal, -dist);
-  pos.y = s.center.y + 6 + s.tier * 2;
+  pos.y = s.center.y + 5 + s.tier * 2;
   return { pos, target: s.center.clone().add(new THREE.Vector3(0, -0.5, 0)) };
+}
+function setSectionControls() {
+  controls.target.copy(lookTarget);
+  const off = camera.position.clone().sub(lookTarget);
+  const az = Math.atan2(off.x, off.z);
+  controls.minAzimuthAngle = az - 0.7; controls.maxAzimuthAngle = az + 0.7;
+  controls.minPolarAngle = 0.6; controls.maxPolarAngle = 1.6;
+  controls.minDistance = 14; controls.maxDistance = off.length() * 1.5;
+  controls.enabled = true; controls.update();
 }
 
 function enterSection(s) {
   const prev = S.mode;
+  const prevSeat = S.seat;
   if (S.section && S.section !== s) setSectionHighlight(S.section, false);
   S.mode = 'section'; S.section = s; S.seat = null; S.hoverSeat = null;
+  clearGroup();
+  if (prevSeat) paintSeat(prevSeat);
   setSectionHighlight(s, true);
   const { pos, target } = sectionPose(s);
-  let via;
-  if (prev === 'overview' || prev === 'intro') {
-    // drop in through the roof opening, above the pitch
-    via = new THREE.Vector3(pos.x * 0.85, Math.max(camera.position.y * 0.75, S.stadium.roofHeight + 70), pos.z * 0.85);
-  } else if (prev === 'seat') {
-    via = camera.position.clone().lerp(pos, 0.5).add(new THREE.Vector3(0, 6, 0));
+  if (prev === 'seat') {
+    flyPath(pos, target, {
+      duration: 1.6, turn: 'early', onDone: setSectionControls,
+      c1: camera.position.clone().add(new THREE.Vector3(0, 2.5, 0)),
+      c2: pos.clone().add(new THREE.Vector3(0, 3, 0)),
+    });
   } else {
-    via = camera.position.clone().lerp(pos, 0.5); via.y += 14;
+    flyOrbit(pos, target, { duration: prev === 'section' ? 1.8 : 2.5, phiLate: prev === 'section' ? 1 : 1.7, onDone: setSectionControls });
   }
-  flyTo(pos, target, {
-    duration: prev === 'section' ? 1.35 : 2.1,
-    via,
-    onDone: () => {
-      controls.target.copy(lookTarget);
-      const off = camera.position.clone().sub(lookTarget);
-      const az = Math.atan2(off.x, off.z);
-      controls.minAzimuthAngle = az - 0.75; controls.maxAzimuthAngle = az + 0.75;
-      controls.minPolarAngle = 0.6; controls.maxPolarAngle = 1.62;
-      controls.minDistance = 14; controls.maxDistance = off.length() * 1.6;
-      controls.enabled = true; controls.update();
-    },
-  });
   renderUI();
 }
 
-let look = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, base: new THREE.Vector3() };
-function enterSeat(seat) {
+const look = { yaw: 0, pitch: 0, tyaw: 0, tpitch: 0, base: new THREE.Vector3() };
+function enterSeat(seat, group = null) {
   if (!seat || !seat.free) return;
+  const from = S.mode;
+  if (S.section !== seat.section) {
+    if (S.section) setSectionHighlight(S.section, false);
+    S.section = seat.section;
+  }
   const prevSeat = S.seat;
-  S.mode = 'seat'; S.seat = seat; S.hoverSeat = null;
+  clearGroup();
+  S.mode = 'seat'; S.seat = seat; S.hoverSeat = null; S.group = group;
+  if (prevSeat && prevSeat !== seat) paintSeat(prevSeat);
   seat.section.seats.forEach(paintSeat);
   const eye = new THREE.Vector3(seat.x - seat.nx * 0.08, seat.y + 1.18, seat.z - seat.nz * 0.08);
   const target = new THREE.Vector3(seat.x * 0.1, 1.5, seat.z * 0.1);
   look.yaw = look.tyaw = 0; look.pitch = look.tpitch = 0;
-  const fromSeat = !!prevSeat;
-  const via = fromSeat
-    ? camera.position.clone().lerp(eye, 0.5).add(new THREE.Vector3(0, 0.6, 0))
-    : camera.position.clone().lerp(eye, 0.55).add(new THREE.Vector3(0, 3, 0));
-  flyTo(eye, target, {
-    duration: fromSeat ? 0.9 : 1.8,
-    via,
-    onDone: () => { look.base.copy(lookTarget); },
-  });
+  const done = () => { look.base.copy(target); };
+  if (from === 'seat' && prevSeat && prevSeat.section === seat.section) {
+    flyPath(eye, target, {
+      duration: 0.85, turn: 'track', onDone: done,
+      c1: camera.position.clone().lerp(eye, 0.3).add(new THREE.Vector3(0, 0.35, 0)),
+      c2: camera.position.clone().lerp(eye, 0.7).add(new THREE.Vector3(0, 0.35, 0)),
+    });
+  } else if (from === 'section') {
+    const n = new THREE.Vector3(seat.nx, 0, seat.nz);
+    flyPath(eye, target, {
+      duration: 2.0, turn: 'late', onDone: done,
+      c1: camera.position.clone().lerp(eye, 0.4).add(new THREE.Vector3(0, 6, 0)),
+      c2: eye.clone().add(new THREE.Vector3(0, 3, 0)).addScaledVector(n, 2),
+    });
+  } else {
+    // from the aerial view or another section: orbit down to the seat
+    flyOrbit(eye, target, { duration: 2.6, phiLate: 1.7, onDone: done });
+  }
   renderUI();
 }
 
 // ---------------------------------------------------------------- seat colouring
 const tmpC = new THREE.Color();
-const FREE = new THREE.Color('#ffffff');
+const WHITE = new THREE.Color('#ffffff');
+const accentCol = () => new THREE.Color(S.cfg.accent === '#ffffff' ? '#7fd6ff' : S.cfg.accent);
 function paintSeat(seat) {
   const mesh = S.stadium.seatMesh;
   const inSection = S.section && seat.section === S.section && S.mode === 'section';
-  if (S.seat === seat) tmpC.set(S.cfg.accent === '#ffffff' ? '#7fd6ff' : S.cfg.accent).multiplyScalar(3.2);
-  else if (S.hoverSeat === seat) tmpC.set('#ffffff').multiplyScalar(seat.free ? 3 : 0.9);
+  if (S.seat === seat || (S.group && S.group.includes(seat))) tmpC.copy(accentCol()).multiplyScalar(3);
+  else if (S.hoverSeat === seat) tmpC.set('#ffffff').multiplyScalar(seat.free ? 2.6 : 0.9);
   else if (inSection) {
-    if (seat.free) tmpC.copy(seat.color).lerp(FREE, 0.62).multiplyScalar(1.85);
-    else tmpC.copy(seat.color).multiplyScalar(0.3);
+    if (seat.free) tmpC.copy(seat.color).lerp(WHITE, 0.6).multiplyScalar(1.7);
+    else tmpC.copy(seat.color).multiplyScalar(0.32);
   } else tmpC.copy(seat.color);
   mesh.setColorAt(seat.index, tmpC);
   mesh.instanceColor.needsUpdate = true;
@@ -319,11 +406,13 @@ function setSectionHighlight(s, on) {
 }
 
 // ---------------------------------------------------------------- price map
-function priceColor(p, out) {
+function priceRange() {
   const secs = S.stadium.sections;
-  const lo = Math.min(...secs.map((s) => s.minPrice)), hi = Math.max(...secs.map((s) => s.maxPrice));
-  const t = (p - lo) / Math.max(1, hi - lo);
-  return out.setHSL(0.36 - t * 0.36, 0.85, 0.55);
+  return [Math.min(...secs.map((s) => s.minPrice)), Math.max(...secs.map((s) => s.maxPrice))];
+}
+function priceColor(p, out) {
+  const [lo, hi] = priceRange();
+  return out.setHSL(0.36 - ((p - lo) / Math.max(1, hi - lo)) * 0.36, 0.85, 0.55);
 }
 function applyPriceMap() {
   if (!S.stadium) return;
@@ -335,8 +424,7 @@ function applyPriceMap() {
   $('legend').style.display = S.priceMap && S.mode === 'overview' ? 'flex' : 'none';
 }
 function updatePriceLegend() {
-  const secs = S.stadium.sections;
-  const lo = Math.min(...secs.map((s) => s.minPrice)), hi = Math.max(...secs.map((s) => s.maxPrice));
+  const [lo, hi] = priceRange();
   $('lmin').textContent = `€${lo}`; $('lmax').textContent = `€${hi}`;
   $('lgrad').style.background = 'linear-gradient(90deg, hsl(130,85%,55%), hsl(65,85%,55%), hsl(0,85%,55%))';
 }
@@ -347,9 +435,8 @@ function buildList() {
   list.innerHTML = '';
   const groups = new Map();
   for (const s of S.stadium.sections) {
-    const k = s.stand;
-    if (!groups.has(k)) groups.set(k, []);
-    groups.get(k).push(s);
+    if (!groups.has(s.stand)) groups.set(s.stand, []);
+    groups.get(s.stand).push(s);
   }
   let total = 0;
   for (const [name, secs] of groups) {
@@ -362,7 +449,7 @@ function buildList() {
       b.innerHTML = `<b>${s.id}</b><span>${s.tierName}<small>${s.free} διαθέσιμες από ${s.seats.length}</small><span class="bar"><i style="width:${Math.max(3, pct)}%"></i></span></span><span class="p">€${s.minPrice}</span>`;
       b.onmouseenter = () => { S.listHover = s; };
       b.onmouseleave = () => { if (S.listHover === s) S.listHover = null; };
-      b.onclick = () => { if (s.free) { if (isMobile) toggleDrawer(false); enterSection(s); } };
+      b.onclick = () => { if (s.free && !flight) { if (isMobile) toggleDrawer(false); enterSection(s); } };
       list.appendChild(b);
     }
   }
@@ -370,44 +457,105 @@ function buildList() {
 }
 function toggleDrawer(v = !S.drawer) {
   S.drawer = v;
+  if (v) toggleFinder(false);
   $('drawer').classList.toggle('open', v);
   $('listBtn').classList.toggle('on', v);
 }
+
+// ---------------------------------------------------------------- best-seat finder
+function setupFinder() {
+  const [lo, hi] = priceRange();
+  const r = $('fMax');
+  r.min = lo; r.max = hi; r.step = 5; r.value = hi;
+  S.find.max = hi;
+  $('fMaxV').textContent = `€${hi}`;
+  $('fQty').textContent = S.find.qty;
+  $('fRes').innerHTML = '';
+}
+function toggleFinder(v = !$('finder').classList.contains('open')) {
+  $('finder').classList.toggle('open', v);
+  $('findBtn').classList.toggle('on', v);
+  if (v) { toggleDrawer(false); runFinder(); }
+}
+let finderTimer = 0;
+async function runFinder() {
+  const res = await S.provider.bestAvailable({ qty: S.find.qty, maxPrice: S.find.max, pref: S.find.pref });
+  const box = $('fRes');
+  if (!res.length) { box.innerHTML = '<p class="empty">Δεν βρέθηκαν συνεχόμενες θέσεις με αυτά τα κριτήρια.</p>'; return; }
+  box.innerHTML = '';
+  res.forEach((r, i) => {
+    const b = document.createElement('button');
+    b.className = 'pick';
+    const nums = r.seats.length > 1 ? `${r.seats[0].num}–${r.seats[r.seats.length - 1].num}` : r.seats[0].num;
+    b.innerHTML = `<span class="rank">${i + 1}</span><span class="pm"><b>Τμήμα ${r.section.id} · Σειρά ${r.row}</b><small>${r.section.stand} · ${r.section.tierName} · θέσεις ${nums}</small></span><span class="pp">€${r.price}<small>/θέση</small></span>`;
+    b.onmouseenter = () => { S.listHover = r.section; };
+    b.onmouseleave = () => { if (S.listHover === r.section) S.listHover = null; };
+    b.onclick = () => { if (flight) return; toggleFinder(false); S.listHover = null; enterSeat(r.seats[0], r.seats); };
+    box.appendChild(b);
+  });
+}
+$('findBtn').onclick = () => toggleFinder();
+$('fPlus').onclick = () => { S.find.qty = Math.min(6, S.find.qty + 1); $('fQty').textContent = S.find.qty; runFinder(); };
+$('fMinus').onclick = () => { S.find.qty = Math.max(1, S.find.qty - 1); $('fQty').textContent = S.find.qty; runFinder(); };
+$('fMax').oninput = (e) => {
+  S.find.max = +e.target.value; $('fMaxV').textContent = `€${S.find.max}`;
+  clearTimeout(finderTimer); finderTimer = setTimeout(runFinder, 120);
+};
+$('fPref').querySelectorAll('button').forEach((b) => {
+  b.onclick = () => {
+    S.find.pref = b.dataset.p;
+    $('fPref').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    runFinder();
+  };
+});
 
 // ---------------------------------------------------------------- UI text
 const ICON_BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>';
 let lastHeadline = '';
 function setHeadline(num, stand, sub) {
-  const key = num + '|' + stand + '|' + sub;
-  if (key === lastHeadline) return;
-  lastHeadline = key;
+  const k = num + '|' + stand + '|' + sub;
+  if (k === lastHeadline) return;
+  lastHeadline = k;
   const el = $('headline');
   el.classList.add('out');
   clearTimeout(setHeadline.t);
   setHeadline.t = setTimeout(() => {
     $('num').textContent = num; $('stand').innerHTML = stand; $('sub').textContent = sub;
     el.classList.remove('out');
-  }, 160);
+  }, 140);
 }
-function freeLine(s) {
-  return s.free ? `${s.free} θέσεις διαθέσιμες από €${s.minPrice}` : 'Εξαντλήθηκε';
+const freeLine = (s) => (s.free ? `${s.free} θέσεις διαθέσιμες από €${s.minPrice}` : 'Εξαντλήθηκε');
+
+function seatFacts(st) {
+  const D = Math.hypot(st.x, st.z);
+  const gates = S.stadium.gates;
+  let g = gates[0], gd = Infinity;
+  for (const x of gates) { const d = Math.hypot(x.x - st.x, x.z - st.z); if (d < gd) { gd = d; g = x; } }
+  const covered = st.d >= S.stadium.roofInner;
+  const ang = Math.round((Math.atan2(st.y + 1.2, D) * 180) / Math.PI);
+  return [
+    `${Math.round(D)} μ από τη σέντρα`,
+    `Κλίση θέας ${ang}°`,
+    covered ? 'Κάτω από στέγαστρο' : 'Ανοιχτή θέση',
+    `Είσοδος: ${g.name}`,
+  ];
 }
+
 function renderUI() {
   const cfg = S.cfg; const crumbs = $('crumbs');
   crumbs.innerHTML = '';
-  const crumb = (label, fn) => { const b = document.createElement('button'); b.className = 'crumb'; b.innerHTML = ICON_BACK + label; b.onclick = fn; crumbs.appendChild(b); };
+  const crumb = (label, fn) => { const b = document.createElement('button'); b.className = 'crumb'; b.innerHTML = ICON_BACK + label; b.onclick = () => { if (!flight) fn(); }; crumbs.appendChild(b); };
   const m = S.mode;
-  $('buy').style.display = m === 'seat' ? 'flex' : 'none';
-  $('seatnav').style.display = m === 'seat' ? 'flex' : 'none';
-  $('tools').style.display = m === 'seat' ? 'none' : 'flex';
+  document.body.dataset.mode = m;
   $('legend').style.display = S.priceMap && m === 'overview' ? 'flex' : 'none';
+  $('facts').innerHTML = '';
   if (m === 'overview' || m === 'intro') {
     const free = S.stadium.sections.reduce((a, s) => a + s.free, 0);
     const minP = Math.min(...S.stadium.sections.filter((s) => s.free).map((s) => s.minPrice));
     const h = S.hover;
     if (h) setHeadline(h.id, `${h.stand} <em>·</em> ${h.tierName}`, freeLine(h));
     else setHeadline(cfg.capacity.toLocaleString('el-GR'), `${cfg.venueGreek} <em>·</em> χωρητικότητα`, `${free.toLocaleString('el-GR')} διαθέσιμες θέσεις · από €${minP}`);
-    $('hint').textContent = isMobile ? '' : 'Επίλεξε ένα τμήμα στο γήπεδο ή από τη λίστα για να δεις τις διαθέσιμες θέσεις.';
+    $('hint').textContent = isMobile ? '' : 'Διάλεξε τμήμα στο γήπεδο, ή άφησέ μας να βρούμε τις καλύτερες θέσεις.';
     $('viewNote').textContent = '';
   } else if (m === 'section') {
     const s = S.section;
@@ -421,30 +569,40 @@ function renderUI() {
     const s = S.section, st = S.seat;
     crumb('Όλα τα τμήματα', () => enterOverview());
     crumb(`Τμήμα ${s.id}`, () => enterSection(s));
-    setHeadline(s.id, `Σειρά ${st.row} <em>·</em> Θέση ${st.num}`, `${s.stand} · ${s.tierName}`);
-    $('hint').textContent = isMobile ? '' : 'Σύρε για να κοιτάξεις γύρω. ← → για την επόμενη διαθέσιμη θέση.';
+    const g = S.group;
+    const seatsTxt = g && g.length > 1 ? `Θέσεις ${g[0].num}–${g[g.length - 1].num}` : `Θέση ${st.num}`;
+    setHeadline(s.id, `Σειρά ${st.row} <em>·</em> ${seatsTxt}`, `${s.stand} · ${s.tierName}`);
+    $('hint').textContent = isMobile ? '' : 'Σύρε για να κοιτάξεις γύρω · ← → επόμενη διαθέσιμη θέση';
     $('viewNote').textContent = `Θέα από σειρά ${st.row}, θέση ${st.num}`;
-    $('buyPrice').textContent = `€${st.price}`;
+    const total = g && g.length > 1 ? g.reduce((a, x) => a + x.price, 0) : st.price;
+    $('buyPrice').textContent = `€${total}`;
+    $('facts').innerHTML = seatFacts(st).map((f) => `<span>${f}</span>`).join('');
   }
 }
 
 // ---------------------------------------------------------------- hover tag
 const tag = $('tag');
+const _p = new THREE.Vector3();
 function showTag(worldPos, title, line, extra) {
-  const p = worldPos.clone().project(camera);
-  if (p.z > 1) { tag.classList.remove('show'); return; }
-  const x = (p.x * 0.5 + 0.5) * innerWidth, y = (-p.y * 0.5 + 0.5) * innerHeight - 12;
-  tag.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
-  tag.children[0].textContent = title;
-  tag.children[1].textContent = line;
-  tag.children[2].innerHTML = extra;
+  _p.copy(worldPos).project(camera);
+  if (_p.z > 1) { tag.classList.remove('show'); return; }
+  const x = (_p.x * 0.5 + 0.5) * innerWidth, y = (-_p.y * 0.5 + 0.5) * innerHeight - 12;
+  tag.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
+  if (tag.dataset.k !== title + line + extra) {
+    tag.dataset.k = title + line + extra;
+    tag.children[0].textContent = title;
+    tag.children[1].textContent = line;
+    tag.children[2].innerHTML = extra;
+  }
   tag.classList.add('show');
 }
 
 // ---------------------------------------------------------------- picking
+let hitMeshes = [];
 function pick() {
   raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(S.stadium.sections.map((s) => s.mesh), false);
+  if (hitMeshes.length !== S.stadium.sections.length) hitMeshes = S.stadium.sections.map((s) => s.mesh);
+  const hits = raycaster.intersectObjects(hitMeshes, false);
   return hits[0] || null;
 }
 function nearestSeat(section, p) {
@@ -475,7 +633,6 @@ function updateHover() {
   if (hs !== S.hover) { S.hover = hs; if (S.mode === 'overview') renderUI(); }
   canvas.style.cursor = (S.hover && S.hover.free) || (S.hoverSeat && S.hoverSeat.free) ? 'pointer' : '';
 }
-
 function onClick() {
   if (flight || S.mode === 'intro') return;
   if (S.mode === 'overview') {
@@ -487,15 +644,16 @@ function onClick() {
 }
 
 let down = null;
+const touched = () => { S.lastInteract = performance.now(); controls.autoRotate = false; };
 canvas.addEventListener('pointerdown', (e) => {
   down = { x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX, ly: e.clientY };
-  S.lastInteract = performance.now();
-  controls.autoRotate = false;
+  touched();
   if (S.mode === 'seat') canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   pointerDirty = true;
+  if (down) touched();
   if (down && S.mode === 'seat' && !flight) {
     look.tyaw = THREE.MathUtils.clamp(look.tyaw - (e.clientX - down.lx) * 0.0035, -1.1, 1.1);
     look.tpitch = THREE.MathUtils.clamp(look.tpitch + (e.clientY - down.ly) * 0.0028, -0.45, 0.35);
@@ -512,10 +670,10 @@ canvas.addEventListener('pointerup', (e) => {
   down = null;
 });
 canvas.addEventListener('pointerleave', () => { pointer.set(9, 9); pointerDirty = true; });
-canvas.addEventListener('wheel', () => { S.lastInteract = performance.now(); controls.autoRotate = false; }, { passive: true });
+canvas.addEventListener('wheel', touched, { passive: true });
 
 function stepSeat(dir) {
-  if (S.mode !== 'seat') return;
+  if (S.mode !== 'seat' || flight) return;
   const s = S.section, cur = S.seat;
   const ordered = s.seats.filter((x) => x.free).sort((a, b) => (a.row - b.row) || (a.num - b.num));
   const i = ordered.indexOf(cur);
@@ -526,10 +684,17 @@ $('prevSeat').onclick = () => stepSeat(-1);
 $('nextSeat').onclick = () => stepSeat(1);
 $('priceBtn').onclick = () => { S.priceMap = !S.priceMap; applyPriceMap(); };
 $('listBtn').onclick = () => toggleDrawer();
+$('crowdBtn').onclick = () => {
+  S.crowd = !S.crowd;
+  S.stadium.crowd.visible = S.crowd;
+  $('crowdBtn').classList.toggle('on', S.crowd);
+};
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if ($('sheet').classList.contains('open')) closeSheet();
+    else if ($('finder').classList.contains('open')) toggleFinder(false);
+    else if (flight) return;
     else if (S.mode === 'seat') enterSection(S.section);
     else if (S.mode === 'section') enterOverview();
     else if (S.drawer) toggleDrawer(false);
@@ -538,9 +703,8 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') stepSeat(-1);
 });
 
-// ---------------------------------------------------------------- checkout (demo)
+// ---------------------------------------------------------------- checkout (demo, with a seat hold like the real thing)
 function adjacentSeats(seat, n) {
-  // only truly contiguous free seats in the same row
   const row = seat.section.seats.filter((x) => x.row === seat.row).sort((a, b) => a.num - b.num);
   const i = row.indexOf(seat);
   let lo = i, hi = i;
@@ -554,12 +718,15 @@ function adjacentSeats(seat, n) {
 }
 function shortStand(s) {
   if (/^Θύρα /.test(s.stand)) return s.stand.replace('Θύρα ', '');
-  return s.stand.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/\s+/).map((w) => w[0]).join('');
+  return s.stand.split(/\s+/)[0];
 }
-function renderSheet() {
-  const st = S.seat, s = S.section, cfg = S.cfg;
+function sheetGroup() {
   S.qtyWanted = S.qty;
-  const group = adjacentSeats(st, S.qty);
+  return adjacentSeats(S.seat, S.qty);
+}
+async function renderSheet() {
+  const st = S.seat, s = S.section, cfg = S.cfg;
+  const group = sheetGroup();
   S.qty = group.length;
   $('qty').textContent = S.qty;
   $('tMatch').textContent = `${cfg.match.home} – ${cfg.match.away}`;
@@ -570,18 +737,33 @@ function renderSheet() {
   $('tSeat').textContent = group.length > 1 ? `${group[0].num}–${group[group.length - 1].num}` : st.num;
   const sum = group.reduce((a, x) => a + x.price, 0);
   const fee = +(sum * 0.06 + 0.5 * group.length).toFixed(2);
-  const fmt = (v) => '€' + v.toLocaleString('el-GR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   $('lPriceLbl').textContent = `Εισιτήριο × ${group.length}`;
   $('lPrice').textContent = fmt(sum); $('lFee').textContent = fmt(fee); $('lTotal').textContent = fmt(sum + fee);
+  if (S.hold) S.provider.release(S.hold.holdId);
+  S.hold = await S.provider.hold(group);
 }
 function openSheet() {
-  S.qty = 1;
+  S.qty = S.group ? S.group.length : 1;
   $('done').style.display = 'none'; $('confirm').style.display = 'block';
+  $('expired').style.display = 'none';
   document.querySelector('.form').style.display = 'block';
   renderSheet();
   $('sheet').classList.add('open'); $('sheetBg').classList.add('open');
 }
-function closeSheet() { $('sheet').classList.remove('open'); $('sheetBg').classList.remove('open'); }
+function closeSheet() {
+  $('sheet').classList.remove('open'); $('sheetBg').classList.remove('open');
+  if (S.hold) { S.provider.release(S.hold.holdId); S.hold = null; }
+}
+function tickHold() {
+  if (!S.hold) { $('holdT').textContent = '10:00'; return; }
+  const left = Math.max(0, S.hold.expiresAt - Date.now());
+  const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+  $('holdT').textContent = `${m}:${String(s).padStart(2, '0')}`;
+  if (!left && $('confirm').style.display !== 'none') {
+    $('confirm').style.display = 'none'; $('expired').style.display = 'block';
+  }
+}
+setInterval(tickHold, 500);
 $('buy').onclick = openSheet;
 $('closeSheet').onclick = closeSheet;
 $('sheetBg').onclick = closeSheet;
@@ -591,86 +773,90 @@ $('confirm').onclick = () => {
   $('done').style.display = 'flex'; $('confirm').style.display = 'none';
   document.querySelector('.form').style.display = 'none';
 };
+$('retry').onclick = () => { $('expired').style.display = 'none'; $('confirm').style.display = 'block'; renderSheet(); };
+
+// ---------------------------------------------------------------- kick-off countdown
+function tickKick() {
+  const k = S.cfg && S.cfg.match.kickoff;
+  if (!k) { $('kick').textContent = ''; return; }
+  const left = new Date(k).getTime() - Date.now();
+  if (left <= 0) { $('kick').textContent = 'Σε εξέλιξη'; return; }
+  const d = Math.floor(left / 864e5), h = Math.floor((left % 864e5) / 36e5), m = Math.floor((left % 36e5) / 6e4);
+  $('kick').textContent = d ? `Σέντρα σε ${d}μ ${h}ω` : `Σέντρα σε ${h}ω ${m}λ`;
+}
+setInterval(tickKick, 30000);
 
 // ---------------------------------------------------------------- loop
-const timer = new THREE.Timer(); timer.connect(document);
 const camDir = new THREE.Vector3();
-let blurAmt = 0;
-function frame() {
-  timer.update(); const dt = Math.min(timer.getDelta(), 1 / 20);
-  const now = performance.now();
+const right = new THREE.Vector3();
+let last = performance.now();
+let perf = { acc: 0, n: 0, since: performance.now() };
+let skip = false;
+let pendingDpr = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  // idle: half frame rate when nothing is moving, to keep phones cool
+  const idle = !flight && !controls.autoRotate && now - S.lastInteract > 2500 && S.mode !== 'intro';
+  if (idle) { skip = !skip; if (skip) return; }
+  const dt = Math.min((now - last) / 1000, 1 / 20);
+  last = now;
+  // resolution changes are applied right before a render so the canvas never shows a cleared frame
+  if (pendingDpr) { applyDpr(pendingDpr); pendingDpr = 0; }
 
-  if (flight) {
-    flight.time += dt;
-    const u = Math.min(1, flight.time / flight.duration);
-    const e = flight.curve(u);
-    bezier(flight.p0, flight.c, flight.p1, e, camera.position);
-    lookTarget.lerpVectors(flight.t0, flight.t1, ease.inOutCubic(Math.min(1, u * 1.15)));
+  if (flight) stepFlight(now);
+  else if (S.mode === 'seat') {
+    look.yaw = damp(look.yaw, look.tyaw, 9, dt);
+    look.pitch = damp(look.pitch, look.tpitch, 9, dt);
+    camDir.copy(look.base).sub(camera.position);
+    const r = camDir.length();
+    camDir.normalize().applyAxisAngle(UP, look.yaw);
+    right.crossVectors(camDir, UP).normalize();
+    camDir.applyAxisAngle(right, -look.pitch);
+    lookTarget.copy(camera.position).addScaledVector(camDir, r);
     camera.lookAt(lookTarget);
-    const speed = camera.position.distanceTo(flight.last) / Math.max(dt, 1e-4);
-    flight.last.copy(camera.position);
-    const scale = S.mode === 'seat' ? 120 : S.mode === 'section' ? 900 : 2400;
-    blurAmt = damp(blurAmt, THREE.MathUtils.clamp((speed / scale) * 0.08, 0, 0.09), 12, dt);
-    if (u >= 1) { const f = flight; flight = null; f.onDone && f.onDone(); }
-  } else {
-    blurAmt = damp(blurAmt, 0, 10, dt);
-    if (S.mode === 'seat') {
-      look.yaw = damp(look.yaw, look.tyaw, 8, dt);
-      look.pitch = damp(look.pitch, look.tpitch, 8, dt);
-      camDir.copy(look.base).sub(camera.position);
-      const r = camDir.length();
-      camDir.normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), look.yaw);
-      const right = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
-      camDir.applyAxisAngle(right, -look.pitch);
-      lookTarget.copy(camera.position).addScaledVector(camDir, r);
-      camera.lookAt(lookTarget);
-    } else if (controls.enabled) {
-      if (S.mode === 'overview' && now - S.lastInteract > 7000 && !reduceMotion) controls.autoRotate = true;
-      controls.update(dt);
-      lookTarget.copy(controls.target);
-    }
+  } else if (controls.enabled) {
+    if (S.mode === 'overview' && now - S.lastInteract > 8000 && !reduceMotion) controls.autoRotate = true;
+    controls.update(dt);
+    lookTarget.copy(controls.target);
   }
-  zoomBlur.uniforms.strength.value = blurAmt;
-  zoomBlur.enabled = blurAmt > 0.002;
 
   // near plane follows how close we are to things
-  const wantNear = S.mode === 'seat' || (flight && S.mode === 'seat') ? 0.08 : S.mode === 'section' ? 0.5 : 2;
-  if (Math.abs(camera.near - wantNear) > 0.01) { camera.near = flight ? Math.min(camera.near, wantNear) : wantNear; camera.updateProjectionMatrix(); }
+  const wantNear = S.mode === 'seat' ? 0.08 : S.mode === 'section' ? 0.4 : 1.5;
+  if (Math.abs(camera.near - wantNear) > 0.01) {
+    camera.near = flight ? Math.min(camera.near, wantNear) : wantNear;
+    camera.updateProjectionMatrix();
+  }
 
-  // roof becomes x-ray from above, solid when you're inside the bowl
   if (S.stadium) {
-    const inside = S.mode === 'section' || S.mode === 'seat';
+    // roof: x-ray from above, solid once we're settled inside the bowl
+    const inside = (S.mode === 'section' || S.mode === 'seat') && (!flight || flight.kind === 'path');
     bloom.strength = damp(bloom.strength, inside ? 0.42 : 0.7, 3, dt);
     for (const rm of S.stadium.roofMats) {
       const target = inside ? rm.userData.inside : rm.userData.over;
-      rm.opacity = damp(rm.opacity, target, 4, dt);
+      rm.opacity = damp(rm.opacity, target, 5, dt);
       const solid = rm.opacity > 0.9;
       if (rm.depthWrite !== solid) rm.depthWrite = solid;
     }
     updateHover();
-    // section highlight fades
     for (const s of S.stadium.sections) {
       let tgt = 0;
       if (S.mode === 'overview') {
-        if (S.priceMap) tgt = s.free ? 0.42 : 0.08;
-        if (s === S.hover || s === S.listHover) tgt = s.free ? 0.62 : 0.2;
-      } else if (S.mode === 'section') {
-        if (s === S.hover && s !== S.section) tgt = 0.4;
-      }
-      s.hover = damp(s.hover, tgt, 14, dt);
+        if (S.priceMap) tgt = s.free ? 0.36 : 0.06;
+        if (s === S.hover || s === S.listHover) tgt = s.free ? 0.5 : 0.15;
+      } else if (S.mode === 'section' && s === S.hover && s !== S.section) tgt = 0.32;
+      if (s.hover === 0 && tgt === 0) continue;
+      s.hover = Math.abs(s.hover - tgt) < 0.002 ? tgt : damp(s.hover, tgt, 14, dt);
       s.mesh.material.opacity = s.hover;
-      s.mesh.visible = s.hover > 0.003 || true;
     }
     S.stadium.update(dt, now / 1000);
     S.city.update(dt);
 
-    // floating tag
     if (!flight && S.mode === 'overview' && (S.hover || S.listHover)) {
       const s = S.hover || S.listHover;
       showTag(s.top, String(s.id), `${s.stand} · ${s.tierName}`, s.free ? `${s.free} θέσεις από <strong>€${s.minPrice}</strong>` : 'Εξαντλήθηκε');
     } else if (!flight && S.mode === 'section' && S.hoverSeat) {
       const st = S.hoverSeat;
-      showTag(new THREE.Vector3(st.x, st.y + 1.2, st.z), `€${st.price}`, `Σειρά ${st.row} · Θέση ${st.num}`, st.free ? 'Πάτα για θέα από τη θέση' : 'Μη διαθέσιμη');
+      showTag(_hv.set(st.x, st.y + 1.2, st.z), `€${st.price}`, `Σειρά ${st.row} · Θέση ${st.num}`, st.free ? 'Πάτα για θέα από τη θέση' : 'Μη διαθέσιμη');
     } else if (!flight && S.mode === 'section' && S.hover && S.hover !== S.section) {
       const s = S.hover;
       showTag(s.top, String(s.id), `${s.stand} · ${s.tierName}`, s.free ? `${s.free} θέσεις από <strong>€${s.minPrice}</strong>` : 'Εξαντλήθηκε');
@@ -678,13 +864,23 @@ function frame() {
   }
 
   composer.render(dt);
-  requestAnimationFrame(frame);
+
+  // adaptive resolution: measured on frames that actually render
+  if (!idle) {
+    perf.acc += dt; perf.n++;
+    if (now - perf.since > 1500 && perf.n > 20) {
+      const ms = (perf.acc / perf.n) * 1000;
+      if (ms > 24 && dpr > DPR_MIN + 0.01) pendingDpr = Math.max(DPR_MIN, dpr - 0.15);
+      else if (ms < 13 && dpr < DPR_MAX - 0.01 && !flight) pendingDpr = Math.min(DPR_MAX, dpr + 0.1);
+      perf = { acc: 0, n: 0, since: now };
+    }
+  } else perf = { acc: 0, n: 0, since: now };
 }
+const _hv = new THREE.Vector3();
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
-  bloom.setSize(innerWidth, innerHeight);
   placePill();
 });
 
@@ -695,6 +891,7 @@ addEventListener('resize', () => {
       Promise.all([
         document.fonts.load(`900 40px ${FONT_COND}`),
         document.fonts.load(`800 40px ${FONT_COND}`),
+        document.fonts.load('900 40px Inter'),
         document.fonts.load('600 12px Inter'),
       ]),
       wait(2500),
@@ -703,10 +900,10 @@ addEventListener('resize', () => {
   const q = new URLSearchParams(location.search).get('club');
   const start = Math.max(0, STADIUMS.findIndex((s) => s.id === q));
   await loadStadium(start);
+  tickKick();
   startIntro();
   requestAnimationFrame(frame);
   await wait(150);
   $('fade').classList.add('hide');
-  // debugging / automation hooks
-  window.__app = { busy: () => !!flight, S, enterSection, enterSeat, enterOverview, switchStadium, camera, renderer };
+  window.__app = { busy: () => !!flight, S, enterSection, enterSeat, enterOverview, switchStadium, camera, renderer, getDpr: () => dpr };
 })();

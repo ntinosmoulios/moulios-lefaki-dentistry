@@ -189,7 +189,7 @@ export function buildCity(cfg, stadium, fog) {
     g.strokeStyle = 'rgba(240,200,80,0.5)'; g.lineWidth = 0.25 * ppm;
     roundedPath(dPlaza + env.ring / 2 + 0.4); g.stroke();
   }
-  roundedPath(dPlaza); g.fillStyle = '#2a2830'; g.fill();
+  roundedPath(dPlaza); g.fillStyle = '#26262a'; g.fill();
   // plaza paving pattern
   g.save(); roundedPath(dPlaza); g.clip();
   g.strokeStyle = 'rgba(255,255,255,0.05)'; g.lineWidth = 1;
@@ -248,8 +248,8 @@ export function buildCity(cfg, stadium, fog) {
     const rad = (strong ? 22 : 15) * ppm;
     const grd = g.createRadialGradient(cx, cz, 0, cx, cz, rad);
     const a = strong ? 0.2 : 0.13;
-    grd.addColorStop(0, `rgba(255,170,150,${a})`);
-    grd.addColorStop(0.5, `rgba(240,120,140,${a * 0.35})`);
+    grd.addColorStop(0, `rgba(255,196,150,${a})`);
+    grd.addColorStop(0.5, `rgba(240,160,120,${a * 0.35})`);
     grd.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grd; g.fillRect(cx - rad, cz - rad, rad * 2, rad * 2);
   }
@@ -258,7 +258,7 @@ export function buildCity(cfg, stadium, fog) {
     const [cx, cz] = W2C(0, 0);
     const rad = (bowl.hx + dPlaza + 30) * ppm;
     const grd = g.createRadialGradient(cx, cz, rad * 0.45, cx, cz, rad);
-    grd.addColorStop(0, 'rgba(255,190,200,0.22)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
+    grd.addColorStop(0, 'rgba(255,205,170,0.16)'); grd.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = grd; g.fillRect(cx - rad, cz - rad, rad * 2, rad * 2);
   }
   g.globalCompositeOperation = 'source-over';
@@ -348,7 +348,7 @@ export function buildCity(cfg, stadium, fog) {
     const n = Math.round(L / 11);
     for (let k = 0; k < n; k++) {
       const p = ringBowl.point(i, (k + 0.5) / n, dPlaza - 3);
-      if (!isSea(p.x, p.z) && env.plaza > 10) treePos.push([p.x, p.z, 3.5 + R() * 1.5]);
+      if (!isSea(p.x, p.z) && env.plaza > 10 && env.plazaTrees !== false) treePos.push([p.x, p.z, 3.5 + R() * 1.5]);
     }
   }
   const bg = new THREE.BufferGeometry();

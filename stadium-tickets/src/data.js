@@ -19,7 +19,7 @@ export const STADIUMS = [
     accent2: '#141414',
     match: {
       home: 'ΑΕΚ', away: 'ΠΑΟΚ', homeColor: '#f6c400', awayColor: '#f4f4f4',
-      date: 'Κυριακή 20 Δεκεμβρίου 2026', time: '21:00', round: 15,
+      date: 'Κυριακή 20 Δεκεμβρίου 2026', time: '21:00', round: 15, kickoff: '2026-12-20T21:00:00+02:00',
     },
     bowl: { hx: 58.5, hz: 39, r: 19, corners: true },
     arcSections: 2,
@@ -34,14 +34,15 @@ export const STADIUMS = [
     ultras: 'W',
     seat: { base: '#f2bd00', vary: 0.05 },
     lettering: [
-      { side: 'N', tier: 0, text: 'ΑΕΚ', color: '#151515', scale: 0.9 },
+      { side: 'N', tier: 0, text: 'ΑΕΚ', color: '#141414', scale: 0.82, spacing: 0.22 },
     ],
     roof: { inner: 8, height: 26.6, rise: 3.0, overhang: 1.2, style: 'membrane', color: '#8f8a80', dome: 1.1, across: 3, over: 0.55, ribOver: 0.6 },
     screens: 'hanging',
+    requirement: 'Για την αγορά εισιτηρίου η ΑΕΚ ζητά ενεργή Κάρτα Φίλου της σεζόν. Τα εισιτήρια είναι ονομαστικά.',
     pylons: { height: 41 },
     cores: { every: 40 },
     facade: { style: 'gold', color: '#c9a352' },
-    env: { type: 'park', plaza: 12, ring: 0, gridAngle: 0.21, parking: false, seed: 11, terracotta: 0.5, mountains: true },
+    env: { type: 'park', plaza: 14, ring: 0, gridAngle: 0.21, parking: false, seed: 11, terracotta: 0.5, mountains: true, plazaTrees: false },
     prices: { base: [35, 50], side: { S: 1.6, N: 1.25, E: 0.85, W: 0.7 }, corner: 0.9 },
   },
   {
@@ -59,7 +60,7 @@ export const STADIUMS = [
     accent2: '#ffffff',
     match: {
       home: 'ΟΛΥΜΠΙΑΚΟΣ', away: 'ΠΑΝΑΘΗΝΑΪΚΟΣ', homeColor: '#e3192b', awayColor: '#0c8f3a',
-      date: 'Σάββατο 9 Ιανουαρίου 2027', time: '20:30', round: 17,
+      date: 'Σάββατο 9 Ιανουαρίου 2027', time: '20:30', round: 17, kickoff: '2027-01-09T20:30:00+02:00',
     },
     bowl: { hx: 59, hz: 39.5, r: 13, corners: true },
     arcSections: 1,
@@ -97,7 +98,7 @@ export const STADIUMS = [
     accent2: '#111111',
     match: {
       home: 'ΠΑΟΚ', away: 'ΑΕΚ', homeColor: '#f4f4f4', awayColor: '#f6c400',
-      date: 'Κυριακή 17 Ιανουαρίου 2027', time: '19:30', round: 18,
+      date: 'Κυριακή 17 Ιανουαρίου 2027', time: '19:30', round: 18, kickoff: '2027-01-17T19:30:00+02:00',
     },
     bowl: { hx: 58, hz: 38, r: 24, corners: true },
     arcSections: 2,
@@ -133,7 +134,7 @@ export const STADIUMS = [
     accent2: '#ffffff',
     match: {
       home: 'ΠΑΝΑΘΗΝΑΪΚΟΣ', away: 'ΟΛΥΜΠΙΑΚΟΣ', homeColor: '#14a14a', awayColor: '#e3192b',
-      date: 'Κυριακή 31 Ιανουαρίου 2027', time: '20:00', round: 20,
+      date: 'Κυριακή 31 Ιανουαρίου 2027', time: '20:00', round: 20, kickoff: '2027-01-31T20:00:00+02:00',
     },
     track: true,
     bowl: { hx: 91.7, hz: 49.5, r: 43.5, corners: true },
