@@ -1,0 +1,275 @@
+import * as THREE from 'three';
+import { rng } from './geo.js';
+
+export const FONT_COND = '"Fira Sans Condensed", "Roboto Condensed", "Arial Narrow", sans-serif';
+export const FONT = '"Inter", system-ui, sans-serif';
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+function tex(c, { repeat = false, srgb = true, aniso = 8 } = {}) {
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  t.anisotropy = aniso;
+  return t;
+}
+
+export function pitchTexture(hx, hz) {
+  const ppm = 14;
+  const W = Math.round(hx * 2 * ppm), H = Math.round(hz * 2 * ppm);
+  const [c, g] = canvas(W, H);
+  const X = (x) => (x + hx) * ppm, Z = (z) => (z + hz) * ppm;
+  g.fillStyle = '#4f8f22'; g.fillRect(0, 0, W, H);
+  // mowing stripes
+  const stripes = 20;
+  for (let i = 0; i < stripes; i++) {
+    const x0 = -52.5 + (105 / stripes) * i;
+    g.fillStyle = i % 2 ? '#5aa12a' : '#4b8a20';
+    g.fillRect(X(x0), Z(-34), (105 / stripes) * ppm + 1, 68 * ppm);
+  }
+  // cross-hatch subtlety
+  for (let i = 0; i < 12; i++) {
+    g.fillStyle = i % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.03)';
+    g.fillRect(X(-52.5), Z(-34 + (68 / 12) * i), 105 * ppm, (68 / 12) * ppm);
+  }
+  // runoff a touch darker
+  g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 6 * ppm;
+  g.strokeRect(X(-52.5) - 3 * ppm, Z(-34) - 3 * ppm, 105 * ppm + 6 * ppm, 68 * ppm + 6 * ppm);
+  // noise
+  const r = rng(4);
+  for (let i = 0; i < 9000; i++) {
+    g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + r() * 0.04})`;
+    g.fillRect(r() * W, r() * H, 2, 2);
+  }
+  g.strokeStyle = 'rgba(255,255,255,0.92)';
+  g.lineWidth = 0.12 * ppm * 1.4;
+  const line = (pts) => { g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
+  g.strokeRect(X(-52.5), Z(-34), 105 * ppm, 68 * ppm);
+  line([[0, -34], [0, 34]]);
+  g.beginPath(); g.arc(X(0), Z(0), 9.15 * ppm, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#fff';
+  const spot = (x, z) => { g.beginPath(); g.arc(X(x), Z(z), 0.22 * ppm, 0, Math.PI * 2); g.fill(); };
+  spot(0, 0);
+  for (const s of [-1, 1]) {
+    const gx = 52.5 * s;
+    line([[gx, -20.16], [gx - 16.5 * s, -20.16], [gx - 16.5 * s, 20.16], [gx, 20.16]]);
+    line([[gx, -9.16], [gx - 5.5 * s, -9.16], [gx - 5.5 * s, 9.16], [gx, 9.16]]);
+    spot(gx - 11 * s, 0);
+    // penalty arc (outside the box only)
+    const a = Math.acos(5.5 / 9.15);
+    g.beginPath();
+    if (s > 0) g.arc(X(gx - 11), Z(0), 9.15 * ppm, Math.PI - a, Math.PI + a);
+    else g.arc(X(gx + 11), Z(0), 9.15 * ppm, -a, a);
+    g.stroke();
+    for (const sz of [-1, 1]) {
+      g.beginPath();
+      const cx = X(gx), cz = Z(34 * sz);
+      const start = s > 0 ? (sz > 0 ? Math.PI : Math.PI / 2) : (sz > 0 ? -Math.PI / 2 : 0);
+      g.arc(cx, cz, 1 * ppm, start, start + Math.PI / 2); g.stroke();
+    }
+  }
+  return tex(c, { aniso: 16 });
+}
+
+export function ribbonTexture(text, accent) {
+  const H = 64;
+  const [m, mg] = canvas(10, 10);
+  mg.font = `800 40px ${FONT_COND}`;
+  const parts = text.split('•').map((s) => s.trim());
+  const gap = 64;
+  let total = 0;
+  const widths = parts.map((p) => { const w = mg.measureText(p).width; total += w + gap; return w; });
+  const W = Math.min(8192, Math.pow(2, Math.ceil(Math.log2(total))));
+  const scale = W / total;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#050506'; g.fillRect(0, 0, W, H);
+  g.font = `800 40px ${FONT_COND}`;
+  g.textBaseline = 'middle';
+  let x = gap / 2;
+  parts.forEach((p, i) => {
+    g.fillStyle = i % 3 === 0 ? accent : '#ffd9a0';
+    g.save(); g.translate(x * scale, H / 2 + 2); g.scale(scale, 1); g.fillText(p, 0, 0); g.restore();
+    x += widths[i];
+    g.fillStyle = '#ffd9a0';
+    g.beginPath(); g.arc((x + gap / 2) * scale, H / 2, 4, 0, Math.PI * 2); g.fill();
+    x += gap;
+  });
+  // LED pixel grid
+  g.fillStyle = 'rgba(0,0,0,0.35)';
+  for (let yy = 0; yy < H; yy += 4) g.fillRect(0, yy, W, 1);
+  for (let xx = 0; xx < W; xx += 4) g.fillRect(xx, 0, 1, H);
+  const t = tex(c, { repeat: true });
+  t.wrapT = THREE.ClampToEdgeWrapping;
+  return { texture: t, aspect: W / H };
+}
+
+export function screenTexture(stadium) {
+  const [c, g] = canvas(1024, 448);
+  const m = stadium.match;
+  const grd = g.createLinearGradient(0, 0, 0, 448);
+  grd.addColorStop(0, '#0b0d14'); grd.addColorStop(1, '#05060a');
+  g.fillStyle = grd; g.fillRect(0, 0, 1024, 448);
+  g.fillStyle = m.homeColor; g.fillRect(40, 70, 14, 120);
+  g.fillStyle = m.awayColor; g.fillRect(40, 230, 14, 120);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle';
+  g.font = `800 92px ${FONT_COND}`;
+  g.fillText(m.home, 80, 132);
+  g.fillText(m.away, 80, 292);
+  g.font = `800 120px ${FONT_COND}`;
+  g.textAlign = 'right';
+  g.fillText('0', 980, 132); g.fillText('0', 980, 292);
+  g.textAlign = 'left';
+  g.fillStyle = 'rgba(255,255,255,0.65)';
+  g.font = `700 30px ${FONT_COND}`;
+  g.fillText(`SUPER LEAGUE · ${m.round}η ΑΓΩΝΙΣΤΙΚΗ · ΣΕΝΤΡ ${m.time}`, 44, 405);
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  for (let y = 0; y < 448; y += 3) g.fillRect(0, y, 1024, 1);
+  return tex(c);
+}
+
+// Exterior cladding. Returns {map, emissive, tileW, tileH} in metres.
+export function facadeTextures(style, color, seed = 1) {
+  const r = rng(seed);
+  const W = 512, H = 512;
+  const [c, g] = canvas(W, H);
+  const [e, ge] = canvas(W, H);
+  ge.fillStyle = '#000'; ge.fillRect(0, 0, W, H);
+  let tileW = 12, tileH = 30;
+  const warm = '#ffcf8f';
+  if (style === 'arches') {
+    // Byzantine stone wall with two levels of glowing arcades
+    tileW = 9; tileH = 30;
+    g.fillStyle = color; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 1400; i++) {
+      g.fillStyle = `rgba(${r() < 0.5 ? '60,40,20' : '255,245,225'},${0.04 + r() * 0.05})`;
+      g.fillRect(r() * W, r() * H, 6 + r() * 30, 3 + r() * 6);
+    }
+    // stone courses
+    g.fillStyle = 'rgba(70,50,30,0.25)';
+    for (let y = 0; y < H; y += 18) g.fillRect(0, y, W, 2);
+    const arch = (ctx, x, y, w, h, fill) => {
+      ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2);
+      ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+    };
+    // big lower arch + upper small pair  (canvas y=0 is top of wall)
+    arch(g, 110, 250, 290, 262, '#2a1a10');
+    arch(ge, 110, 250, 290, 262, '#ffb469');
+    arch(g, 140, 50, 100, 150, '#21150c');
+    arch(g, 272, 50, 100, 150, '#21150c');
+    arch(ge, 140, 50, 100, 150, '#ffc27c');
+    arch(ge, 272, 50, 100, 150, '#ffc27c');
+    // arch rims
+    g.strokeStyle = 'rgba(255,240,210,0.55)'; g.lineWidth = 8;
+    g.beginPath(); g.arc(255, 395, 145, Math.PI, 0); g.stroke();
+    g.fillStyle = 'rgba(40,25,10,0.4)'; g.fillRect(0, 225, W, 10);
+    // warm uplight wash
+    const grd = ge.createLinearGradient(0, H, 0, H * 0.55);
+    grd.addColorStop(0, 'rgba(255,170,90,0.35)'); grd.addColorStop(1, 'rgba(255,170,90,0)');
+    ge.fillStyle = grd; ge.fillRect(0, 0, W, H);
+  } else if (style === 'fins') {
+    tileW = 6; tileH = 28;
+    g.fillStyle = '#2a0b0e'; g.fillRect(0, 0, W, H);
+    // red vertical fins
+    for (let i = 0; i < 4; i++) {
+      const x = i * 128 + 20;
+      const grd = g.createLinearGradient(x, 0, x + 88, 0);
+      grd.addColorStop(0, '#7a0c15'); grd.addColorStop(0.5, color); grd.addColorStop(1, '#6a0a12');
+      g.fillStyle = grd; g.fillRect(x, 0, 88, H);
+    }
+    // glazing bands between fins glow
+    for (let i = 0; i < 4; i++) {
+      const x = i * 128 + 108;
+      ge.fillStyle = 'rgba(255,220,190,0.9)'; ge.fillRect(x, 40, 40, 140);
+      ge.fillStyle = 'rgba(255,200,170,0.6)'; ge.fillRect(x, 300, 40, 160);
+      g.fillStyle = '#3a2a28'; g.fillRect(x, 40, 40, 140); g.fillRect(x, 300, 40, 160);
+    }
+    ge.fillStyle = 'rgba(255,60,60,0.55)'; ge.fillRect(0, 0, W, 10);
+    g.fillStyle = '#ddd'; g.fillRect(0, 0, W, 10);
+  } else if (style === 'concrete' || style === 'old') {
+    tileW = style === 'old' ? 10 : 8; tileH = 24;
+    g.fillStyle = color; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 2200; i++) {
+      g.fillStyle = `rgba(${r() < 0.6 ? '20,20,20' : '255,255,255'},${0.03 + r() * 0.05})`;
+      g.fillRect(r() * W, r() * H, 2 + r() * 14, 2 + r() * 14);
+    }
+    // vertical structural ribs + stairs windows
+    g.fillStyle = 'rgba(0,0,0,0.25)';
+    g.fillRect(0, 0, 26, H); g.fillRect(W - 26, 0, 26, H);
+    for (let row = 0; row < 4; row++) {
+      const y = 60 + row * 110;
+      g.fillStyle = '#1d1d20'; g.fillRect(120, y, 270, 34);
+      if (r() < 0.8) { ge.fillStyle = `rgba(255,${200 + r() * 40},${150 + r() * 50},0.85)`; ge.fillRect(120, y, 270, 34); }
+    }
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, H - 40, W, 40);
+    ge.fillStyle = 'rgba(255,190,140,0.25)'; ge.fillRect(0, H - 60, W, 60);
+    if (style === 'old') {
+      // graffiti-ish tags near street level
+      for (let i = 0; i < 6; i++) {
+        g.fillStyle = `hsla(${[130, 140, 0, 200][i % 4]},70%,45%,0.5)`;
+        g.font = `900 ${40 + r() * 30}px ${FONT_COND}`;
+        g.fillText(['13', 'PAO', 'Θ13', '1908'][i % 4], r() * 400, 430 + r() * 50);
+      }
+    }
+  }
+  const map = tex(c, { repeat: true });
+  const em = tex(e, { repeat: true });
+  return { map, emissive: em, tileW, tileH };
+}
+
+// Glazed hospitality band between tiers
+export function boxesTexture(seed = 3) {
+  const r = rng(seed);
+  const [c, g] = canvas(512, 64);
+  g.fillStyle = '#0c0d10'; g.fillRect(0, 0, 512, 64);
+  for (let i = 0; i < 16; i++) {
+    const lit = r() < 0.75;
+    g.fillStyle = lit ? `rgb(255,${190 + r() * 50},${130 + r() * 60})` : '#1a1c22';
+    g.fillRect(i * 32 + 2, 10, 28, 44);
+    g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(i * 32 + 2, 30, 28, 2);
+  }
+  g.fillStyle = '#2a2c33'; g.fillRect(0, 0, 512, 8); g.fillRect(0, 56, 512, 8);
+  return tex(c, { repeat: true });
+}
+
+// Rasterise text at seat resolution. Returns sampler(col, row) -> bool
+export function letterMask(text, cols, rows, scale = 0.8) {
+  const [c, g] = canvas(cols, rows);
+  g.fillStyle = '#000'; g.fillRect(0, 0, cols, rows);
+  g.fillStyle = '#fff';
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  let size = rows * 1.25;
+  g.font = `900 ${size}px ${FONT_COND}`;
+  let m = g.measureText(text);
+  const fitW = cols * scale;
+  const sx = Math.min(1, fitW / m.width);
+  const capH = (m.actualBoundingBoxAscent || size * 0.72);
+  const fitH = rows * scale;
+  const sy = fitH / capH;
+  g.save();
+  g.translate(cols / 2, rows / 2 + (capH * sy) / 2);
+  g.scale(Math.max(sx, Math.min(1.6 * sx, sy)), sy);
+  g.fillText(text, 0, 0);
+  g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1, rows * 0.035);
+  g.strokeText(text, 0, 0);
+  g.restore();
+  const d = g.getImageData(0, 0, cols, rows).data;
+  return (x, y) => {
+    if (x < 0 || y < 0 || x >= cols || y >= rows) return false;
+    return d[(y * cols + x) * 4] > 110;
+  };
+}
+
+export function glowSprite() {
+  const [c, g] = canvas(128, 128);
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.2, 'rgba(255,255,255,0.5)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  return tex(c);
+}

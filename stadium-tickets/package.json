@@ -1,0 +1,16 @@
+{
+  "name": "greek-stadium-tickets",
+  "version": "1.0.0",
+  "description": "3D seat-picking ticketing concept for Greek Super League stadiums",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  },
+  "private": "true"
+}

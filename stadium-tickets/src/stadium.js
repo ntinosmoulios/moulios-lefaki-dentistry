@@ -1,0 +1,403 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Bowl, segsFor, sweep, cap, rng } from './geo.js';
+import { CORNER_NAMES } from './data.js';
+import {
+  pitchTexture, ribbonTexture, screenTexture, facadeTextures, boxesTexture, letterMask,
+} from './textures.js';
+
+const SEAT_W = 0.5;
+const AISLE = 1.2;
+
+function seatGeometry() {
+  const pan = new THREE.BoxGeometry(0.45, 0.07, 0.4); pan.translate(0, 0.43, 0.03);
+  const back = new THREE.BoxGeometry(0.45, 0.44, 0.06); back.rotateX(-0.14); back.translate(0, 0.68, -0.18);
+  const stem = new THREE.BoxGeometry(0.08, 0.4, 0.08); stem.translate(0, 0.2, -0.05);
+  return mergeGeometries([pan, back, stem]);
+}
+
+export function buildStadium(cfg) {
+  const group = new THREE.Group();
+  const bowl = new Bowl(cfg.bowl);
+  const R = rng(cfg.env.seed * 97 + 5);
+  const disposables = [];
+  const animated = [];
+  const keep = (o) => { disposables.push(o); return o; };
+
+  const tiers = cfg.tiers.map((t, ti) => {
+    const dBack = t.d0 + t.rows * t.depth;
+    const yTop = t.y0 + (t.rows - 1) * t.riser;
+    return { ...t, ti, dBack, yTop, segs: segsFor(bowl, cfg.bowl.corners, t.sides) };
+  });
+  const maxBack = Math.max(...tiers.map((t) => t.dBack));
+  const maxTop = Math.max(...tiers.map((t) => t.yTop));
+  const dFacade = maxBack + 1.4;
+  const hFacade = maxTop + 1.6;
+
+  // ---------- materials
+  const concrete = keep(new THREE.MeshStandardMaterial({ color: '#6c6f77', roughness: 0.92, side: THREE.DoubleSide }));
+  const concreteDark = keep(new THREE.MeshStandardMaterial({ color: '#3a3c42', roughness: 0.95, side: THREE.DoubleSide }));
+
+  // ---------- pitch
+  const pitchTex = keep(pitchTexture(cfg.bowl.hx + 1, cfg.bowl.hz + 1));
+  const pitch = new THREE.Mesh(
+    new THREE.PlaneGeometry((cfg.bowl.hx + 1) * 2, (cfg.bowl.hz + 1) * 2),
+    keep(new THREE.MeshStandardMaterial({
+      map: pitchTex, roughness: 0.95, emissive: '#ffffff', emissiveMap: pitchTex, emissiveIntensity: 0.32,
+    })),
+  );
+  pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.02; pitch.receiveShadow = true;
+  group.add(pitch);
+
+  // goals
+  const goalMat = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.4 }));
+  for (const s of [-1, 1]) {
+    const parts = [];
+    for (const z of [-3.66, 3.66]) { const p = new THREE.CylinderGeometry(0.06, 0.06, 2.44, 8); p.translate(52.5 * s, 1.22, z); parts.push(p); }
+    const bar = new THREE.CylinderGeometry(0.06, 0.06, 7.32, 8); bar.rotateX(Math.PI / 2); bar.translate(52.5 * s, 2.44, 0); parts.push(bar);
+    const g = new THREE.Mesh(mergeGeometries(parts), goalMat); g.castShadow = true; group.add(g);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(2, 2.4, 7.3),
+      keep(new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, depthWrite: false })));
+    net.position.set((52.5 + 1) * s, 1.2, 0); group.add(net);
+  }
+
+  // ---------- stands (stepped concrete solids)
+  tiers.forEach((t) => {
+    const fascia = t.ti === 0 ? t.y0 : 1.6;
+    const prof = [[t.d0, t.y0 - fascia], [t.d0, t.y0]];
+    for (let i = 0; i < t.rows; i++) {
+      const d = t.d0 + (i + 1) * t.depth, y = t.y0 + i * t.riser;
+      prof.push([d, y]);
+      if (i < t.rows - 1) prof.push([d, y + t.riser]);
+    }
+    prof.push([t.dBack, t.yTop + 1.1], [t.dBack + 0.4, t.yTop + 1.1]);
+    const under = t.ti === 0 ? 0 : t.y0 - fascia + (t.yTop - t.y0) * 0.55;
+    prof.push([t.dBack + 0.4, under]);
+    const geos = [sweep(bowl, t.segs, prof, { closed: true })];
+    // caps where a stand ends
+    for (const i of t.segs) {
+      const prev = (i + 7) % 8, next = (i + 1) % 8;
+      if (!t.segs.includes(prev)) geos.push(cap(bowl, i, 0, prof));
+      if (!t.segs.includes(next)) geos.push(cap(bowl, i, 1, prof));
+    }
+    const m = new THREE.Mesh(mergeGeometries(geos), concrete);
+    m.castShadow = true; m.receiveShadow = true;
+    group.add(m);
+  });
+
+  // hospitality glass band between tiers
+  if (tiers.length > 1) {
+    const lo = tiers[0], hi = tiers[1];
+    const btex = keep(boxesTexture(cfg.env.seed));
+    btex.repeat.set(1 / 16, 1);
+    const yA = lo.yTop + 1.1, yB = hi.y0 - 1.6;
+    const g = sweep(bowl, hi.segs, [[lo.dBack + 0.35, yA], [lo.dBack + 0.35, yB]]);
+    // normalise v to 0..1
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / (yB - yA));
+    const band = new THREE.Mesh(g, keep(new THREE.MeshStandardMaterial({
+      map: btex, emissive: '#ffffff', emissiveMap: btex, emissiveIntensity: 0.45, roughness: 0.3, side: THREE.DoubleSide,
+    })));
+    group.add(band);
+  }
+
+  // ---------- facade
+  const fac = facadeTextures(cfg.facade.style, cfg.facade.color, cfg.env.seed);
+  keep(fac.map); keep(fac.emissive);
+  for (const t of [fac.map, fac.emissive]) t.repeat.set(1 / fac.tileW, 1 / hFacade);
+  const facadeSegs = cfg.bowl.corners ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 2, 4, 6];
+  const facadeMat = keep(new THREE.MeshStandardMaterial({
+    map: fac.map, emissive: '#ffffff', emissiveMap: fac.emissive, emissiveIntensity: 1.1, roughness: 0.85, side: THREE.DoubleSide,
+  }));
+  const facade = new THREE.Mesh(sweep(bowl, facadeSegs, [[dFacade, 0], [dFacade, hFacade]]), facadeMat);
+  facade.castShadow = true; facade.receiveShadow = true;
+  group.add(facade);
+  // concourse roof between seating back and facade
+  const conc = new THREE.Mesh(sweep(bowl, facadeSegs, [[maxBack - 0.2, hFacade], [dFacade, hFacade]]), concreteDark);
+  group.add(conc);
+  if (!cfg.bowl.corners) {
+    // back fill between stand ends so each stand reads as a solid block
+    for (const i of facadeSegs) {
+      const t0 = tiers[0];
+      for (const f of [0, 1]) {
+        const capProf = [[t0.dBack, 0], [dFacade, 0], [dFacade, hFacade], [t0.dBack, hFacade]];
+        group.add(new THREE.Mesh(cap(bowl, i, f, capProf), facadeMat));
+      }
+    }
+  }
+
+  // ---------- roof
+  const roofSegs = segsFor(bowl, cfg.bowl.corners, cfg.roof.sides);
+  const H = cfg.roof.height;
+  const dOut = dFacade + 2.5;
+  const roofProf = [[cfg.roof.inner, H], [dOut, H + 3.2], [dOut, H + 1.8], [cfg.roof.inner, H - 1.3]];
+  const roofMat = keep(new THREE.MeshStandardMaterial({
+    color: cfg.roof.color, roughness: cfg.roof.style === 'membrane' ? 0.6 : 0.5, metalness: cfg.roof.style === 'steel' ? 0.4 : 0.1,
+    side: THREE.DoubleSide, transparent: true, opacity: 0.32, depthWrite: false,
+  }));
+  const roofGeos = [sweep(bowl, roofSegs, roofProf, { closed: true })];
+  for (const i of roofSegs) {
+    if (!roofSegs.includes((i + 7) % 8)) roofGeos.push(cap(bowl, i, 0, roofProf));
+    if (!roofSegs.includes((i + 1) % 8)) roofGeos.push(cap(bowl, i, 1, roofProf));
+  }
+  const roof = new THREE.Mesh(mergeGeometries(roofGeos), roofMat);
+  roof.castShadow = true; roof.renderOrder = 2;
+  group.add(roof);
+
+  // rafters / trusses on the roof + support columns
+  const rafterMat = keep(new THREE.MeshStandardMaterial({
+    color: cfg.roof.truss || (cfg.roof.style === 'membrane' ? '#8f8a80' : '#2a2c31'), roughness: 0.5, metalness: 0.5,
+  }));
+  const rafterGeo = keep(new THREE.BoxGeometry(1, 1, 1));
+  const rafterM = [];
+  const colM = [];
+  const lightM = [];
+  const tmp = new THREE.Object3D();
+  for (const i of roofSegs) {
+    const L = bowl.len(i, cfg.roof.inner);
+    const n = Math.max(1, Math.round(bowl.len(i, dOut) / (cfg.roof.style === 'truss' ? 6 : 9)));
+    for (let k = 0; k <= n; k++) {
+      const f = k / n;
+      const a = bowl.point(i, f, cfg.roof.inner), b = bowl.point(i, f, dOut);
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      const ang = Math.atan2(b.x - a.x, b.z - a.z);
+      tmp.position.set((a.x + b.x) / 2, H + 1.9, (a.z + b.z) / 2);
+      tmp.rotation.set(-Math.atan2(3.2, len), ang, 0, 'YXZ');
+      tmp.scale.set(cfg.roof.style === 'truss' ? 0.7 : 0.45, cfg.roof.style === 'truss' ? 1.6 : 0.9, len);
+      tmp.updateMatrix(); rafterM.push(tmp.matrix.clone());
+      if (k % 2 === 0) {
+        const c = bowl.point(i, f, dFacade + 1.2);
+        tmp.position.set(c.x, (H + 1.5) / 2, c.z); tmp.rotation.set(0, 0, 0);
+        tmp.scale.set(0.9, H + 1.5, 0.9); tmp.updateMatrix(); colM.push(tmp.matrix.clone());
+      }
+    }
+    // floodlight strip under the inner edge
+    const nl = Math.max(2, Math.round(L / 4.2));
+    for (let k = 0; k < nl; k++) {
+      const f = (k + 0.5) / nl;
+      const p = bowl.point(i, f, cfg.roof.inner + 0.4);
+      tmp.position.set(p.x, H - 1.45, p.z);
+      tmp.rotation.set(0, Math.atan2(p.nx, p.nz), 0);
+      tmp.scale.set(1.6, 0.35, 0.6); tmp.updateMatrix(); lightM.push(tmp.matrix.clone());
+    }
+  }
+  const inst = (geo, mat, mats, shadow) => {
+    const m = new THREE.InstancedMesh(geo, mat, mats.length);
+    mats.forEach((mm, i) => m.setMatrixAt(i, mm));
+    m.castShadow = !!shadow; group.add(m); return m;
+  };
+  inst(rafterGeo, rafterMat, rafterM, true);
+  inst(rafterGeo, rafterMat, colM, false);
+  const floodMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff6e8').multiplyScalar(3.4), toneMapped: false }));
+  inst(rafterGeo, floodMat, lightM, false);
+
+  // AEK corner towers (Byzantine walls of Constantinople reference)
+  if (cfg.towers) {
+    const tw = facadeTextures('arches', cfg.facade.color, cfg.env.seed + 1);
+    keep(tw.map); keep(tw.emissive);
+    const th = cfg.towers.height, ts = cfg.towers.size;
+    for (const t of [tw.map, tw.emissive]) { t.repeat.set(ts / 9 / ts * 1, 1 / th * 1); t.repeat.set(1 / 7.5, 1 / (th / 2)); }
+    const towerMat = keep(new THREE.MeshStandardMaterial({
+      map: tw.map, emissive: '#ffffff', emissiveMap: tw.emissive, emissiveIntensity: 1.2, roughness: 0.9,
+    }));
+    const capMat = keep(new THREE.MeshStandardMaterial({ color: '#b9a27e', roughness: 0.8 }));
+    for (const i of [1, 3, 5, 7]) {
+      const p = bowl.point(i, 0.5, dFacade - 3);
+      const geo = new THREE.BoxGeometry(ts, th, ts);
+      // UV in metres for the box sides
+      const uv = geo.attributes.uv; const pos = geo.attributes.position;
+      for (let k = 0; k < uv.count; k++) {
+        uv.setXY(k, uv.getX(k) * ts, (pos.getY(k) + th / 2));
+      }
+      const tower = new THREE.Mesh(geo, towerMat);
+      tower.position.set(p.x, th / 2, p.z);
+      tower.rotation.y = Math.atan2(p.nx, p.nz);
+      tower.castShadow = true;
+      group.add(tower);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0, ts * 0.72, 7, 4, 1), capMat);
+      top.position.set(p.x, th + 3.5, p.z); top.rotation.y = Math.atan2(p.nx, p.nz) + Math.PI / 4;
+      group.add(top);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8),
+        keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf7a').multiplyScalar(5), toneMapped: false })));
+      beacon.position.set(p.x, th + 7.4, p.z); group.add(beacon);
+    }
+  }
+
+  // ---------- LED ribbons
+  const m = cfg.match;
+  const rib = ribbonTexture(
+    `${m.home} – ${m.away} • SUPER LEAGUE • ${m.round}η ΑΓΩΝΙΣΤΙΚΗ • ${cfg.venue} • ΑΠΟΨΕ ${m.time} • ΚΑΛΩΣ ΗΡΘΑΤΕ ${cfg.venueDative}`,
+    cfg.accent === '#ffffff' ? '#ffffff' : cfg.accent,
+  );
+  keep(rib.texture);
+  const ribMat = (height) => {
+    const t = rib.texture.clone(); keep(t);
+    t.repeat.set(1 / (rib.aspect * height), 1); t.needsUpdate = true;
+    const mat = keep(new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.7, 1.7), toneMapped: false, side: THREE.DoubleSide }));
+    animated.push((dt) => { t.offset.x += dt * 0.045; });
+    return mat;
+  };
+  if (tiers.length > 1) {
+    const hi = tiers[1];
+    const g = sweep(bowl, hi.segs, [[hi.d0 - 0.03, hi.y0 - 1.45], [hi.d0 - 0.03, hi.y0 - 0.2]], { flipU: true });
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / 1.25);
+    group.add(new THREE.Mesh(g, ribMat(1.25)));
+  }
+  {
+    const boards = new Bowl({ hx: 52.5 + 4.8, hz: 34 + 3.6, r: 0.01 });
+    const g = sweep(boards, [0, 2, 4, 6], [[0, 0.05], [0, 0.95]], { flipU: true });
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / 0.9);
+    group.add(new THREE.Mesh(g, ribMat(0.9)));
+  }
+
+  // ---------- big screens at the ends
+  const scr = keep(screenTexture(cfg));
+  const screenMat = keep(new THREE.MeshBasicMaterial({ map: scr, color: new THREE.Color(1.25, 1.25, 1.25), toneMapped: false }));
+  for (const i of [2, 6]) {
+    const top = tiers.filter((t) => t.segs.includes(i));
+    const t = top[top.length - 1];
+    const p = bowl.point(i, 0.5, t.dBack - 1);
+    const sh = 7.5, sw = sh * (1024 / 448);
+    const y = Math.min(t.yTop + 1.1 + sh / 2 + 0.8, H - 2 - sh / 2);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), screenMat);
+    s.position.set(p.x, y, p.z);
+    s.rotation.y = Math.atan2(-p.nx, -p.nz);
+    group.add(s);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.8, sh + 0.8, 0.6), concreteDark);
+    frame.position.copy(s.position).add(new THREE.Vector3(p.nx * 0.35, 0, p.nz * 0.35));
+    frame.rotation.y = s.rotation.y; group.add(frame);
+  }
+
+  // ---------- sections + seats
+  const sections = [];
+  const seats = [];
+  tiers.forEach((t) => {
+    let idx = 0;
+    for (const i of t.segs) {
+      const seg = bowl.segs[i];
+      const dMid = (t.d0 + t.dBack) / 2;
+      const n = seg.type === 'arc'
+        ? (cfg.arcSections || 2)
+        : Math.max(1, Math.round(bowl.len(i, dMid) / (cfg.sectionWidth || 15)));
+      for (let k = 0; k < n; k++) {
+        idx++;
+        const key = seg.key;
+        const stand = seg.type === 'arc' ? CORNER_NAMES[key] : cfg.sides[key];
+        const sideMul = seg.type === 'arc' ? cfg.prices.corner : cfg.prices.side[key];
+        const fa = k / n, fb = (k + 1) / n;
+        const centrality = seg.type === 'line' ? 1 - Math.abs((fa + fb) / 2 - 0.5) * 2 : 0;
+        const price = Math.round((cfg.prices.base[t.ti] * sideMul * (1 + 0.22 * centrality)) / 5) * 5;
+        const ultras = key === cfg.ultras;
+        sections.push({
+          id: (t.ti + 1) * 100 + idx, tier: t.ti, tierName: t.name, seg: i, key, stand, fa, fb, price,
+          avail: ultras ? 0.04 + R() * 0.06 : 0.1 + R() * 0.32,
+          seats: [], free: 0, minPrice: price, maxPrice: price,
+        });
+      }
+    }
+  });
+
+  // lettering masks
+  const masks = (cfg.lettering || []).map((L) => {
+    const segI = bowl.segs.findIndex((s) => s.key === L.side);
+    const t = tiers[L.tier];
+    if (!t || !t.segs.includes(segI)) return null;
+    const cols = Math.round(bowl.len(segI, 0) / SEAT_W);
+    return { ...L, segI, tier: L.tier, cols, rows: t.rows, col: new THREE.Color(L.color), fn: letterMask(L.text, cols, t.rows, L.scale) };
+  }).filter(Boolean);
+
+  const baseCol = new THREE.Color(cfg.seat.base);
+  const tmpCol = new THREE.Color();
+  for (const s of sections) {
+    const t = tiers[s.tier];
+    const segLenAt = (d) => bowl.len(s.seg, d);
+    const rowPrices = [];
+    for (let row = 0; row < t.rows; row++) {
+      const d = t.d0 + row * t.depth + t.depth * 0.5;
+      const y = t.y0 + row * t.riser;
+      const L = segLenAt(d) * (s.fb - s.fa);
+      const count = Math.max(0, Math.floor((L - AISLE) / SEAT_W));
+      const margin = (L - count * SEAT_W) / 2;
+      // first rows slightly cheaper (low view), middle rows premium
+      const rowFactor = 1 + 0.12 * Math.sin((row / Math.max(1, t.rows - 1)) * Math.PI) - (row < 3 ? 0.08 : 0);
+      const rowPrice = Math.max(10, Math.round((s.price * rowFactor) / 5) * 5);
+      rowPrices.push(rowPrice);
+      for (let k = 0; k < count; k++) {
+        const f = s.fa + (margin + (k + 0.5) * SEAT_W) / segLenAt(d);
+        const p = bowl.point(s.seg, f, d);
+        // colour: lettering, else base with variation
+        let col = null;
+        for (const mk of masks) {
+          if (mk.segI === s.seg && mk.tier === s.tier) {
+            const cx = Math.floor((1 - f) * mk.cols), cy = t.rows - 1 - row;
+            if (mk.fn(cx, cy)) col = mk.col;
+          }
+        }
+        const v = 1 + (R() - 0.5) * cfg.seat.vary * 2;
+        tmpCol.copy(col || baseCol).multiplyScalar(v);
+        // availability, slightly clustered by row
+        const free = R() < s.avail * (0.6 + 0.8 * Math.abs(Math.sin(row * 1.7 + s.id)));
+        const seat = {
+          section: s, row: row + 1, num: count - k, x: p.x, y, z: p.z, nx: p.nx, nz: p.nz,
+          free, price: rowPrice, color: tmpCol.clone(), index: seats.length,
+        };
+        s.seats.push(seat); seats.push(seat);
+        if (free) s.free++;
+      }
+    }
+    s.minPrice = Math.min(...rowPrices); s.maxPrice = Math.max(...rowPrices);
+    // section centre (for labels / camera)
+    const fm = (s.fa + s.fb) / 2;
+    const dm = (t.d0 + t.dBack) / 2;
+    const pm = bowl.point(s.seg, fm, dm);
+    s.center = new THREE.Vector3(pm.x, (t.y0 + t.yTop) / 2 + 0.8, pm.z);
+    s.normal = new THREE.Vector3(pm.nx, 0, pm.nz);
+    const pt = bowl.point(s.seg, fm, t.dBack);
+    s.top = new THREE.Vector3(pt.x, t.yTop + 2.2, pt.z);
+    s.rows = t.rows;
+  }
+
+  const seatGeo = keep(seatGeometry());
+  const seatMat = keep(new THREE.MeshStandardMaterial({ roughness: 0.48, metalness: 0.0 }));
+  const seatMesh = new THREE.InstancedMesh(seatGeo, seatMat, seats.length);
+  seatMesh.receiveShadow = true;
+  for (const s of seats) {
+    tmp.position.set(s.x, s.y, s.z);
+    tmp.rotation.set(0, Math.atan2(-s.nx, -s.nz), 0);
+    tmp.scale.set(1, 1, 1);
+    tmp.updateMatrix();
+    seatMesh.setMatrixAt(s.index, tmp.matrix);
+    seatMesh.setColorAt(s.index, s.color);
+  }
+  seatMesh.instanceMatrix.needsUpdate = true;
+  seatMesh.instanceColor.needsUpdate = true;
+  seatMesh.computeBoundingSphere();
+  group.add(seatMesh);
+
+  // ---------- section hit / highlight surfaces
+  const accent = new THREE.Color(cfg.accent === '#ffffff' ? '#9fd8ff' : cfg.accent);
+  for (const s of sections) {
+    const t = tiers[s.tier];
+    const g = sweep(bowl, [s.seg], [[t.d0 + 0.15, t.y0 + 1.05], [t.dBack - 0.1, t.yTop + 1.05]], { fRange: [s.fa + 0.002, s.fb - 0.002] });
+    const mat = new THREE.MeshBasicMaterial({
+      color: accent, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    });
+    keep(mat);
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.renderOrder = 3;
+    mesh.userData.section = s;
+    s.mesh = mesh; s.hover = 0; s.hoverTarget = 0;
+    group.add(mesh);
+  }
+
+  // dispose
+  const dispose = () => {
+    group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    disposables.forEach((d) => d.dispose && d.dispose());
+  };
+
+  return {
+    group, bowl, tiers, sections, seats, seatMesh, roofMat, dFacade, hFacade, roofHeight: H, dOut,
+    update: (dt) => animated.forEach((f) => f(dt)),
+    dispose,
+  };
+}
