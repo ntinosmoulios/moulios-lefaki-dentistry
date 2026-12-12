@@ -18,12 +18,26 @@ function tex(c, { repeat = false, srgb = true, aniso = 8 } = {}) {
   return t;
 }
 
-export function pitchTexture(hx, hz) {
+export function pitchTexture(hx, hz, track = false) {
   const ppm = 14;
   const W = Math.round(hx * 2 * ppm), H = Math.round(hz * 2 * ppm);
   const [c, g] = canvas(W, H);
   const X = (x) => (x + hx) * ppm, Z = (z) => (z + hz) * ppm;
   g.fillStyle = '#4f8f22'; g.fillRect(0, 0, W, H);
+  const oval = (r) => {
+    g.beginPath();
+    g.arc(X(42.195), Z(0), r * ppm, -Math.PI / 2, Math.PI / 2);
+    g.arc(X(-42.195), Z(0), r * ppm, Math.PI / 2, Math.PI * 1.5);
+    g.closePath();
+  };
+  if (track) {
+    g.fillStyle = '#5a5c60'; g.fillRect(0, 0, W, H);
+    oval(36.5 + 9.76 + 1.5); g.fillStyle = '#a8462f'; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 0.06 * ppm * 2;
+    for (let k = 0; k <= 8; k++) { oval(36.5 + k * 1.22); g.stroke(); }
+    oval(36.5); g.save(); g.clip();
+    g.fillStyle = '#4f8f22'; g.fillRect(0, 0, W, H);
+  }
   // mowing stripes
   const stripes = 20;
   for (let i = 0; i < stripes; i++) {
@@ -36,8 +50,9 @@ export function pitchTexture(hx, hz) {
     g.fillStyle = i % 2 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.03)';
     g.fillRect(X(-52.5), Z(-34 + (68 / 12) * i), 105 * ppm, (68 / 12) * ppm);
   }
+  if (track) g.restore();
   // runoff a touch darker
-  g.strokeStyle = 'rgba(0,0,0,0.18)'; g.lineWidth = 6 * ppm;
+  g.strokeStyle = track ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.18)'; g.lineWidth = 6 * ppm;
   g.strokeRect(X(-52.5) - 3 * ppm, Z(-34) - 3 * ppm, 105 * ppm + 6 * ppm, 68 * ppm + 6 * ppm);
   // noise
   const r = rng(4);
@@ -148,9 +163,14 @@ export function facadeTextures(style, color, seed = 1) {
       g.fillStyle = `rgba(${r() < 0.5 ? '60,40,20' : '255,245,225'},${0.04 + r() * 0.05})`;
       g.fillRect(r() * W, r() * H, 6 + r() * 30, 3 + r() * 6);
     }
-    // stone courses
+    // stone courses + red brick bands, as on the walls of Constantinople
     g.fillStyle = 'rgba(70,50,30,0.25)';
     for (let y = 0; y < H; y += 18) g.fillRect(0, y, W, 2);
+    for (const by of [30, 236, 470]) {
+      g.fillStyle = '#8a4a34'; g.fillRect(0, by, W, 16);
+      g.fillStyle = 'rgba(40,20,10,0.5)';
+      for (let k = 0; k < 3; k++) g.fillRect(0, by + 5 * k + 4, W, 1);
+    }
     const arch = (ctx, x, y, w, h, fill) => {
       ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2);
       ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath();
@@ -190,6 +210,38 @@ export function facadeTextures(style, color, seed = 1) {
     }
     ge.fillStyle = 'rgba(255,60,60,0.55)'; ge.fillRect(0, 0, W, 10);
     g.fillStyle = '#ddd'; g.fillRect(0, 0, W, 10);
+  } else if (style === 'gold') {
+    // AEK: champagne-gold metal cladding, lit entrances at street level
+    tileW = 8; tileH = 26;
+    const grd = g.createLinearGradient(0, 0, 0, H);
+    grd.addColorStop(0, '#e2c27a'); grd.addColorStop(0.6, '#c9a352'); grd.addColorStop(1, '#a88337');
+    g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(255,240,200,${0.02 + r() * 0.04})`; g.fillRect(r() * W, r() * H, 2, 10 + r() * 40); }
+    g.fillStyle = 'rgba(90,60,20,0.35)';
+    for (let x = 0; x < W; x += 64) g.fillRect(x, 0, 2, H * 0.86);
+    for (let y = 0; y < H * 0.86; y += 96) g.fillRect(0, y, W, 2);
+    g.fillStyle = '#2b2418'; g.fillRect(0, H * 0.86, W, H * 0.14);
+    for (let x = 16; x < W; x += 128) { g.fillStyle = '#5a4a30'; g.fillRect(x, H * 0.88, 96, H * 0.12); ge.fillStyle = 'rgba(255,210,150,0.95)'; ge.fillRect(x, H * 0.88, 96, H * 0.12); }
+    ge.fillStyle = 'rgba(255,245,225,0.9)'; ge.fillRect(0, 0, W, 6);
+    const up = ge.createLinearGradient(0, H, 0, H * 0.4);
+    up.addColorStop(0, 'rgba(255,200,120,0.55)'); up.addColorStop(1, 'rgba(255,200,120,0.05)');
+    ge.fillStyle = up; ge.fillRect(0, 0, W, H * 0.86);
+  } else if (style === 'oly') {
+    // Karaiskakis: pale grey cladding, red banners and band at street level
+    tileW = 10; tileH = 26;
+    g.fillStyle = '#c9cbcf'; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(0,0,0,0.12)';
+    for (let x = 0; x < W; x += 32) g.fillRect(x, 0, 2, H * 0.8);
+    g.fillStyle = '#3a3d44'; g.fillRect(0, H * 0.18, W, H * 0.1);
+    ge.fillStyle = 'rgba(255,225,200,0.6)';
+    for (let x = 10; x < W; x += 52) ge.fillRect(x, H * 0.19, 36, H * 0.08);
+    g.fillStyle = '#c4121f'; g.fillRect(60, H * 0.38, 150, H * 0.44); g.fillRect(300, H * 0.38, 150, H * 0.44);
+    g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = `900 46px ${FONT_COND}`; g.textAlign = 'center';
+    g.save(); g.translate(135, H * 0.6); g.rotate(-Math.PI / 2); g.fillText('ΘΡΥΛΟΣ', 0, 16); g.restore();
+    g.save(); g.translate(375, H * 0.6); g.rotate(-Math.PI / 2); g.fillText('1925', 0, 16); g.restore();
+    g.fillStyle = '#b0121d'; g.fillRect(0, H * 0.86, W, H * 0.14);
+    ge.fillStyle = 'rgba(255,90,80,0.35)'; ge.fillRect(0, H * 0.86, W, H * 0.14);
+    ge.fillStyle = 'rgba(255,190,180,0.22)'; ge.fillRect(60, H * 0.38, 150, H * 0.44); ge.fillRect(300, H * 0.38, 150, H * 0.44);
   } else if (style === 'concrete' || style === 'old') {
     tileW = style === 'old' ? 10 : 8; tileH = 24;
     g.fillStyle = color; g.fillRect(0, 0, W, H);
@@ -272,4 +324,76 @@ export function glowSprite() {
   grd.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
   return tex(c);
+}
+
+// Corner pylon cladding: stone with brick bands, slit windows and a lit
+// double-arched opening near the top. One texture covers a whole face.
+export function towerTextures(color, seed = 2) {
+  const r = rng(seed);
+  const W = 256, H = 800;
+  const [c, g] = canvas(W, H);
+  const [e, ge] = canvas(W, H);
+  ge.fillStyle = '#000'; ge.fillRect(0, 0, W, H);
+  g.fillStyle = color; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 1600; i++) {
+    g.fillStyle = `rgba(${r() < 0.5 ? '60,40,20' : '255,245,225'},${0.04 + r() * 0.06})`;
+    g.fillRect(r() * W, r() * H, 6 + r() * 26, 3 + r() * 6);
+  }
+  g.fillStyle = 'rgba(70,50,30,0.22)';
+  for (let y = 0; y < H; y += 14) g.fillRect(0, y, W, 2);
+  for (let by = 60; by < H; by += 150) {
+    g.fillStyle = '#8a4a34'; g.fillRect(0, by, W, 12);
+    g.fillStyle = 'rgba(40,20,10,0.5)'; g.fillRect(0, by + 4, W, 1); g.fillRect(0, by + 8, W, 1);
+  }
+  // corner quoins
+  g.fillStyle = 'rgba(255,240,215,0.25)'; g.fillRect(0, 0, 10, H); g.fillRect(W - 10, 0, 10, H);
+  const arch = (ctx, x, y, w, h, fill) => {
+    ctx.beginPath(); ctx.moveTo(x, y + h); ctx.lineTo(x, y + w / 2);
+    ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + h); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+  };
+  // belfry: two tall arches near the top
+  arch(g, 48, 40, 70, 150, '#24170d'); arch(g, 138, 40, 70, 150, '#24170d');
+  arch(ge, 48, 40, 70, 150, '#ffbe78'); arch(ge, 138, 40, 70, 150, '#ffbe78');
+  g.strokeStyle = 'rgba(255,240,210,0.5)'; g.lineWidth = 5;
+  for (const x of [83, 173]) { g.beginPath(); g.arc(x, 75, 37, Math.PI, 0); g.stroke(); }
+  // slit windows down the shaft
+  for (let y = 260; y < H - 140; y += 110) {
+    arch(g, 118, y, 20, 54, '#1e140c');
+    if (r() < 0.8) arch(ge, 118, y, 20, 54, '#ffb468');
+  }
+  // gate at the foot
+  arch(g, 78, H - 130, 100, 130, '#22160c'); arch(ge, 78, H - 130, 100, 130, 'rgba(255,170,100,0.9)');
+  const grd = ge.createLinearGradient(0, H, 0, H * 0.6);
+  grd.addColorStop(0, 'rgba(255,170,90,0.35)'); grd.addColorStop(1, 'rgba(255,170,90,0)');
+  ge.fillStyle = grd; ge.fillRect(0, 0, W, H);
+  return { map: tex(c), emissive: tex(e) };
+}
+
+// Underside of the AEK roof: warm-lit steel space truss (tile = 12 m)
+export function trussTexture() {
+  const W = 512;
+  const [c, g] = canvas(W, W);
+  g.fillStyle = '#5b5147'; g.fillRect(0, 0, W, W);
+  const grd = g.createRadialGradient(W / 2, W / 2, 10, W / 2, W / 2, W * 0.7);
+  grd.addColorStop(0, 'rgba(255,200,140,0.35)'); grd.addColorStop(1, 'rgba(0,0,0,0.25)');
+  g.fillStyle = grd; g.fillRect(0, 0, W, W);
+  g.strokeStyle = '#d8d2c6'; g.lineCap = 'square';
+  const step = W / 4;
+  g.lineWidth = 6;
+  for (let i = 0; i <= 4; i++) {
+    g.beginPath(); g.moveTo(i * step, 0); g.lineTo(i * step, W); g.stroke();
+    g.beginPath(); g.moveTo(0, i * step); g.lineTo(W, i * step); g.stroke();
+  }
+  g.lineWidth = 3; g.strokeStyle = 'rgba(216,210,198,0.8)';
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    g.beginPath();
+    if ((i + j) % 2) { g.moveTo(i * step, j * step); g.lineTo((i + 1) * step, (j + 1) * step); }
+    else { g.moveTo((i + 1) * step, j * step); g.lineTo(i * step, (j + 1) * step); }
+    g.stroke();
+  }
+  // nodes
+  g.fillStyle = '#f0ebe2';
+  for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { g.beginPath(); g.arc(i * step, j * step, 6, 0, Math.PI * 2); g.fill(); }
+  return tex(c, { repeat: true });
 }

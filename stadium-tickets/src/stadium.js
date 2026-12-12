@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Bowl, segsFor, sweep, cap, rng } from './geo.js';
 import { CORNER_NAMES } from './data.js';
+import { midPylons, facadeCores, aFrames, floodMasts, shellRoof, calatrava } from './features.js';
 import {
-  pitchTexture, ribbonTexture, screenTexture, facadeTextures, boxesTexture, letterMask,
+  pitchTexture, ribbonTexture, screenTexture, facadeTextures, boxesTexture, letterMask, towerTextures, trussTexture,
 } from './textures.js';
 
 const SEAT_W = 0.5;
@@ -39,7 +40,7 @@ export function buildStadium(cfg) {
   const concreteDark = keep(new THREE.MeshStandardMaterial({ color: '#3a3c42', roughness: 0.95, side: THREE.DoubleSide }));
 
   // ---------- pitch
-  const pitchTex = keep(pitchTexture(cfg.bowl.hx + 1, cfg.bowl.hz + 1));
+  const pitchTex = keep(pitchTexture(cfg.bowl.hx + 1, cfg.bowl.hz + 1, !!cfg.track));
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry((cfg.bowl.hx + 1) * 2, (cfg.bowl.hz + 1) * 2),
     keep(new THREE.MeshStandardMaterial({
@@ -108,117 +109,205 @@ export function buildStadium(cfg) {
   const facadeMat = keep(new THREE.MeshStandardMaterial({
     map: fac.map, emissive: '#ffffff', emissiveMap: fac.emissive, emissiveIntensity: 1.1, roughness: 0.85, side: THREE.DoubleSide,
   }));
-  const facade = new THREE.Mesh(sweep(bowl, facadeSegs, [[dFacade, 0], [dFacade, hFacade]]), facadeMat);
+  // Facade + concourse follow each side's own stand height (e.g. Toumba's
+  // main stand is taller than the rest of the bowl).
+  const localOf = (i) => {
+    const ts = tiers.filter((t) => t.segs.includes(i));
+    const back = Math.max(...ts.map((t) => t.dBack)), top = Math.max(...ts.map((t) => t.yTop));
+    return { back, dF: back + 1.4, hF: top + 1.6 };
+  };
+  const facGeos = [], concGeos = [];
+  for (const i of facadeSegs) {
+    const L = localOf(i);
+    const g = sweep(bowl, [i], [[L.dF, 0], [L.dF, L.hF]]);
+    const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setY(k, uv.getY(k) * (hFacade / L.hF));
+    facGeos.push(g);
+    concGeos.push(sweep(bowl, [i], [[L.back - 0.2, L.hF], [L.dF, L.hF]]));
+    // step where a taller neighbour meets this side
+    for (const [j, f] of [[(i + 7) % 8, 0], [(i + 1) % 8, 1]]) {
+      if (!facadeSegs.includes(j)) continue;
+      const N = localOf(j);
+      if (N.hF > L.hF + 0.5 || N.dF > L.dF + 0.5) {
+        const prof = [[L.back, 0], [N.dF, 0], [N.dF, N.hF], [L.back, N.hF]];
+        const cg = cap(bowl, i, f, prof); facGeos.push(cg.toNonIndexed ? cg : cg);
+      }
+    }
+  }
+  const facade = new THREE.Mesh(mergeGeometries(facGeos), facadeMat);
   facade.castShadow = true; facade.receiveShadow = true;
   group.add(facade);
-  // concourse roof between seating back and facade
-  const conc = new THREE.Mesh(sweep(bowl, facadeSegs, [[maxBack - 0.2, hFacade], [dFacade, hFacade]]), concreteDark);
-  group.add(conc);
+  group.add(new THREE.Mesh(mergeGeometries(concGeos), concreteDark));
   if (!cfg.bowl.corners) {
-    // back fill between stand ends so each stand reads as a solid block
     for (const i of facadeSegs) {
-      const t0 = tiers[0];
+      const L = localOf(i), t0 = tiers[0];
       for (const f of [0, 1]) {
-        const capProf = [[t0.dBack, 0], [dFacade, 0], [dFacade, hFacade], [t0.dBack, hFacade]];
+        const capProf = [[t0.dBack, 0], [L.dF, 0], [L.dF, L.hF], [t0.dBack, L.hF]];
         group.add(new THREE.Mesh(cap(bowl, i, f, capProf), facadeMat));
       }
     }
   }
 
   // ---------- roof
-  const roofSegs = segsFor(bowl, cfg.bowl.corners, cfg.roof.sides);
   const H = cfg.roof.height;
-  const dOut = dFacade + 2.5;
-  const roofProf = [[cfg.roof.inner, H], [dOut, H + 3.2], [dOut, H + 1.8], [cfg.roof.inner, H - 1.3]];
-  const roofMat = keep(new THREE.MeshStandardMaterial({
-    color: cfg.roof.color, roughness: cfg.roof.style === 'membrane' ? 0.6 : 0.5, metalness: cfg.roof.style === 'steel' ? 0.4 : 0.1,
+  const rise = cfg.roof.rise ?? 3.2;
+  const dIn = cfg.roof.inner;
+  const dOut = dFacade + (cfg.roof.overhang ?? 2.5);
+  const style = cfg.roof.style;
+  const membrane = style === 'membrane';
+  // roof "parts": a segment and the fraction of it the roof covers
+  const roofParts = cfg.roof.parts
+    ? cfg.roof.parts
+    : segsFor(bowl, cfg.bowl.corners, cfg.roof.sides).map((i) => ({ seg: i, fa: 0, fb: 1 }));
+  const bayW = style === 'truss' ? 5 : style === 'glass' ? 4.5 : membrane ? 10 : 9;
+  const baysOf = (pt) => Math.max(1, Math.round((bowl.len(pt.seg, (dIn + dOut) / 2) * (pt.fb - pt.fa)) / bayW));
+  const roofProf = [[dIn, H], [dOut, H + rise], [dOut, H + rise - (style === 'glass' ? 0.5 : 1.2)], [dIn, H - (style === 'glass' ? 0.5 : 1.3)]];
+  const fadeMat = (mat, over) => { mat.userData.over = over; mat.userData.inside = 0.97; return keep(mat); };
+  const roofMats = [];
+  const roofMat = fadeMat(new THREE.MeshStandardMaterial({
+    color: cfg.roof.color, roughness: membrane ? 0.6 : 0.5, metalness: style === 'steel' ? 0.4 : 0.1,
     side: THREE.DoubleSide, transparent: true, opacity: 0.32, depthWrite: false,
-  }));
-  const roofGeos = [sweep(bowl, roofSegs, roofProf, { closed: true })];
-  for (const i of roofSegs) {
-    if (!roofSegs.includes((i + 7) % 8)) roofGeos.push(cap(bowl, i, 0, roofProf));
-    if (!roofSegs.includes((i + 1) % 8)) roofGeos.push(cap(bowl, i, 1, roofProf));
+  }), cfg.roof.over ?? 0.1);
+  if (style === 'glass') { roofMat.userData.inside = 0.55; roofMat.roughness = 0.2; roofMat.metalness = 0.3; }
+  if (membrane) {
+    const tt = keep(trussTexture()); tt.repeat.set(1 / 12, 1 / 12);
+    roofMat.map = tt; roofMat.color.set('#ffffff'); roofMat.roughness = 0.8;
   }
-  const roof = new THREE.Mesh(mergeGeometries(roofGeos), roofMat);
-  roof.castShadow = true; roof.renderOrder = 2;
-  group.add(roof);
-
-  // rafters / trusses on the roof + support columns
-  const rafterMat = keep(new THREE.MeshStandardMaterial({
-    color: cfg.roof.truss || (cfg.roof.style === 'membrane' ? '#8f8a80' : '#2a2c31'), roughness: 0.5, metalness: 0.5,
-  }));
-  const rafterGeo = keep(new THREE.BoxGeometry(1, 1, 1));
-  const rafterM = [];
-  const colM = [];
-  const lightM = [];
   const tmp = new THREE.Object3D();
-  for (const i of roofSegs) {
-    const L = bowl.len(i, cfg.roof.inner);
-    const n = Math.max(1, Math.round(bowl.len(i, dOut) / (cfg.roof.style === 'truss' ? 6 : 9)));
-    for (let k = 0; k <= n; k++) {
-      const f = k / n;
-      const a = bowl.point(i, f, cfg.roof.inner), b = bowl.point(i, f, dOut);
-      const len = Math.hypot(b.x - a.x, b.z - a.z);
-      const ang = Math.atan2(b.x - a.x, b.z - a.z);
-      tmp.position.set((a.x + b.x) / 2, H + 1.9, (a.z + b.z) / 2);
-      tmp.rotation.set(-Math.atan2(3.2, len), ang, 0, 'YXZ');
-      tmp.scale.set(cfg.roof.style === 'truss' ? 0.7 : 0.45, cfg.roof.style === 'truss' ? 1.6 : 0.9, len);
-      tmp.updateMatrix(); rafterM.push(tmp.matrix.clone());
-      if (k % 2 === 0) {
-        const c = bowl.point(i, f, dFacade + 1.2);
-        tmp.position.set(c.x, (H + 1.5) / 2, c.z); tmp.rotation.set(0, 0, 0);
-        tmp.scale.set(0.9, H + 1.5, 0.9); tmp.updateMatrix(); colM.push(tmp.matrix.clone());
-      }
-    }
-    // floodlight strip under the inner edge
-    const nl = Math.max(2, Math.round(L / 4.2));
-    for (let k = 0; k < nl; k++) {
-      const f = (k + 0.5) / nl;
-      const p = bowl.point(i, f, cfg.roof.inner + 0.4);
-      tmp.position.set(p.x, H - 1.45, p.z);
-      tmp.rotation.set(0, Math.atan2(p.nx, p.nz), 0);
-      tmp.scale.set(1.6, 0.35, 0.6); tmp.updateMatrix(); lightM.push(tmp.matrix.clone());
-    }
-  }
-  const inst = (geo, mat, mats, shadow) => {
-    const m = new THREE.InstancedMesh(geo, mat, mats.length);
-    mats.forEach((mm, i) => m.setMatrixAt(i, mm));
-    m.castShadow = !!shadow; group.add(m); return m;
+  const ctx = {
+    cfg, bowl, group, keep, fadeMat, animated, roofMats, dFacade, hFacade, dIn, dOut, H, rise,
   };
-  inst(rafterGeo, rafterMat, rafterM, true);
-  inst(rafterGeo, rafterMat, colM, false);
-  const floodMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff6e8').multiplyScalar(3.4), toneMapped: false }));
-  inst(rafterGeo, floodMat, lightM, false);
+  if (style !== 'shell') {
+    roofMats.push(roofMat);
+    const roofGeos = roofParts.map((pt) => sweep(bowl, [pt.seg], roofProf, { closed: true, fRange: [pt.fa, pt.fb] }));
+    const roof = new THREE.Mesh(mergeGeometries(roofGeos), roofMat);
+    roof.castShadow = true; roof.renderOrder = 2;
+    group.add(roof);
+  } else {
+    shellRoof(ctx);
+  }
 
-  // AEK corner towers (Byzantine walls of Constantinople reference)
-  if (cfg.towers) {
-    const tw = facadeTextures('arches', cfg.facade.color, cfg.env.seed + 1);
-    keep(tw.map); keep(tw.emissive);
-    const th = cfg.towers.height, ts = cfg.towers.size;
-    for (const t of [tw.map, tw.emissive]) { t.repeat.set(ts / 9 / ts * 1, 1 / th * 1); t.repeat.set(1 / 7.5, 1 / (th / 2)); }
-    const towerMat = keep(new THREE.MeshStandardMaterial({
-      map: tw.map, emissive: '#ffffff', emissiveMap: tw.emissive, emissiveIntensity: 1.2, roughness: 0.9,
-    }));
-    const capMat = keep(new THREE.MeshStandardMaterial({ color: '#b9a27e', roughness: 0.8 }));
-    for (const i of [1, 3, 5, 7]) {
-      const p = bowl.point(i, 0.5, dFacade - 3);
-      const geo = new THREE.BoxGeometry(ts, th, ts);
-      // UV in metres for the box sides
-      const uv = geo.attributes.uv; const pos = geo.attributes.position;
-      for (let k = 0; k < uv.count; k++) {
-        uv.setXY(k, uv.getX(k) * ts, (pos.getY(k) + th / 2));
+  // AEK: white cushion membrane: each bay between two ribs swells into
+  // pillows, three across the roof depth
+  if (membrane) {
+    const memMat = fadeMat(new THREE.MeshStandardMaterial({
+      color: cfg.roof.membrane || '#e9e6df', roughness: 0.85, emissive: '#fff1dc', emissiveIntensity: 0.05,
+      side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false,
+    }), cfg.roof.over ?? 0.5);
+    roofMats.push(memMat);
+    const pos = [], idx = [];
+    const bulge = cfg.roof.dome ?? 1.2, across = cfg.roof.across ?? 3;
+    for (const pt of roofParts) {
+      const nb = baysOf(pt), SU = 8, NU = nb * SU, NV = across * 8;
+      const base = pos.length / 3;
+      for (let a2 = 0; a2 <= NU; a2++) {
+        const f = pt.fa + (pt.fb - pt.fa) * (a2 / NU), uu = (a2 % SU) / SU;
+        for (let b2 = 0; b2 <= NV; b2++) {
+          const v = b2 / NV;
+          const d = dIn + (dOut - dIn) * v;
+          const p = bowl.point(pt.seg, f, d);
+          const y = H + rise * v + 0.1 + bulge * Math.pow(Math.sin(Math.PI * uu), 0.7) * Math.pow(Math.abs(Math.sin(Math.PI * v * across)), 0.7);
+          pos.push(p.x, y, p.z);
+        }
       }
-      const tower = new THREE.Mesh(geo, towerMat);
-      tower.position.set(p.x, th / 2, p.z);
-      tower.rotation.y = Math.atan2(p.nx, p.nz);
-      tower.castShadow = true;
-      group.add(tower);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0, ts * 0.72, 7, 4, 1), capMat);
-      top.position.set(p.x, th + 3.5, p.z); top.rotation.y = Math.atan2(p.nx, p.nz) + Math.PI / 4;
-      group.add(top);
-      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8),
-        keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf7a').multiplyScalar(5), toneMapped: false })));
-      beacon.position.set(p.x, th + 7.4, p.z); group.add(beacon);
+      for (let a2 = 0; a2 < NU; a2++) for (let b2 = 0; b2 < NV; b2++) {
+        const q = base + a2 * (NV + 1) + b2;
+        idx.push(q, q + NV + 1, q + 1, q + 1, q + NV + 1, q + NV + 2);
+      }
+    }
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    mg.setIndex(idx); mg.computeVertexNormals();
+    const mem = new THREE.Mesh(mg, memMat); mem.renderOrder = 2; mem.castShadow = true;
+    group.add(mem);
+  }
+
+  // ribs on the roof + floodlight strip under the inner edge
+  const lightM = [];
+  const rafterGeo = keep(new THREE.BoxGeometry(1, 1, 1));
+  if (style !== 'shell') {
+    const rafterMat = fadeMat(new THREE.MeshStandardMaterial({
+      color: cfg.roof.truss || (membrane ? '#d6d2ca' : '#2a2c31'), roughness: 0.5, metalness: 0.4,
+      transparent: true, opacity: 1,
+    }), cfg.roof.ribOver ?? 1);
+    rafterMat.userData.inside = 1;
+    roofMats.push(rafterMat);
+    const rafterM = [];
+    for (const pt of roofParts) {
+      const n = baysOf(pt);
+      for (let k = 0; k <= n; k++) {
+        const f = pt.fa + (pt.fb - pt.fa) * (k / n);
+        const a = bowl.point(pt.seg, f, dIn), b = bowl.point(pt.seg, f, dOut);
+        const len = Math.hypot(b.x - a.x, b.z - a.z);
+        const ang = Math.atan2(b.x - a.x, b.z - a.z);
+        const th = style === 'truss' ? 0.9 : style === 'glass' ? 0.35 : membrane ? 0.35 : 0.9;
+        tmp.position.set((a.x + b.x) / 2, H + rise / 2 + th / 2 - 0.1, (a.z + b.z) / 2);
+        tmp.rotation.set(-Math.atan2(rise, len), ang, 0, 'YXZ');
+        tmp.scale.set(style === 'truss' ? 0.5 : 0.35, th, len);
+        tmp.updateMatrix(); rafterM.push(tmp.matrix.clone());
+      }
+    }
+    const rm = new THREE.InstancedMesh(rafterGeo, rafterMat, rafterM.length);
+    rafterM.forEach((mm, i) => rm.setMatrixAt(i, mm)); rm.castShadow = true; group.add(rm);
+  }
+  if (cfg.roof.strip !== false) {
+    for (const pt of roofParts) {
+      const L = bowl.len(pt.seg, dIn) * (pt.fb - pt.fa);
+      const nl = Math.max(2, Math.round(L / 4.2));
+      for (let k = 0; k < nl; k++) {
+        const f = pt.fa + (pt.fb - pt.fa) * ((k + 0.5) / nl);
+        const p = bowl.point(pt.seg, f, dIn + 0.4);
+        tmp.position.set(p.x, H - 1.45, p.z);
+        tmp.rotation.set(0, Math.atan2(p.nx, p.nz), 0);
+        tmp.scale.set(1.6, 0.35, 0.6); tmp.updateMatrix(); lightM.push(tmp.matrix.clone());
+      }
+    }
+    const floodMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff6e8').multiplyScalar(2.4), toneMapped: false }));
+    const fm = new THREE.InstancedMesh(rafterGeo, floodMat, lightM.length);
+    lightM.forEach((mm, i) => fm.setMatrixAt(i, mm)); group.add(fm);
+  }
+
+  // signature structures
+  if (cfg.pylons) midPylons(ctx);
+  if (cfg.cores) facadeCores(ctx);
+  if (cfg.aframes) aFrames(ctx);
+  if (cfg.floodMasts) floodMasts(ctx);
+  if (cfg.arches) calatrava(ctx);
+
+  // AEK: the four corner pylons (40 m) that carry the roof, clad like the
+  // towers of the Theodosian walls of Constantinople
+  if (cfg.towers) {
+    const th = cfg.towers.height, ts = cfg.towers.size;
+    const tt = towerTextures(cfg.facade.color, cfg.env.seed + 1);
+    keep(tt.map); keep(tt.emissive);
+    const towerMat = keep(new THREE.MeshStandardMaterial({
+      map: tt.map, emissive: '#ffffff', emissiveMap: tt.emissive, emissiveIntensity: 1.1, roughness: 0.92,
+    }));
+    const stoneMat = keep(new THREE.MeshStandardMaterial({ color: cfg.facade.color, roughness: 0.9 }));
+    const redMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3b30').multiplyScalar(4), toneMapped: false }));
+    for (const i of [1, 3, 5, 7]) {
+      const p = bowl.point(i, 0.5, dFacade + ts * 0.18);
+      const rotY = Math.atan2(p.nx, p.nz);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(ts, th - 1.6, ts), towerMat);
+      body.position.set(p.x, (th - 1.6) / 2, p.z); body.rotation.y = rotY; body.castShadow = true;
+      group.add(body);
+      // cornice + crenellations
+      const parts = [];
+      const cor = new THREE.BoxGeometry(ts + 0.8, 0.6, ts + 0.8); cor.translate(0, th - 1.6, 0); parts.push(cor);
+      const nM = 4, mw = ts / (nM * 2 - 1);
+      for (let s2 = 0; s2 < 4; s2++) {
+        for (let k = 0; k < nM; k++) {
+          const g = new THREE.BoxGeometry(mw, 1.4, 0.6);
+          g.translate(-ts / 2 + mw / 2 + k * mw * 2, th - 0.7, ts / 2 + 0.1);
+          g.rotateY((s2 * Math.PI) / 2);
+          parts.push(g);
+        }
+      }
+      const crown = new THREE.Mesh(mergeGeometries(parts), stoneMat);
+      crown.position.set(p.x, 0, p.z); crown.rotation.y = rotY; crown.castShadow = true;
+      group.add(crown);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), redMat);
+      beacon.position.set(p.x, th + 0.3, p.z); group.add(beacon);
+      animated.push((dt, t) => { beacon.visible = (t % 1.6) < 0.8; });
     }
   }
 
@@ -232,7 +321,7 @@ export function buildStadium(cfg) {
   const ribMat = (height) => {
     const t = rib.texture.clone(); keep(t);
     t.repeat.set(1 / (rib.aspect * height), 1); t.needsUpdate = true;
-    const mat = keep(new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.7, 1.7), toneMapped: false, side: THREE.DoubleSide }));
+    const mat = keep(new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.7, 1.7), toneMapped: false, side: THREE.BackSide }));
     animated.push((dt) => { t.offset.x += dt * 0.045; });
     return mat;
   };
@@ -249,22 +338,31 @@ export function buildStadium(cfg) {
     group.add(new THREE.Mesh(g, ribMat(0.9)));
   }
 
-  // ---------- big screens at the ends
+  // ---------- big screens: hung from the roof at two corners (AEK) or on top of the end stands
   const scr = keep(screenTexture(cfg));
   const screenMat = keep(new THREE.MeshBasicMaterial({ map: scr, color: new THREE.Color(1.25, 1.25, 1.25), toneMapped: false }));
-  for (const i of [2, 6]) {
-    const top = tiers.filter((t) => t.segs.includes(i));
-    const t = top[top.length - 1];
-    const p = bowl.point(i, 0.5, t.dBack - 1);
-    const sh = 7.5, sw = sh * (1024 / 448);
-    const y = Math.min(t.yTop + 1.1 + sh / 2 + 0.8, H - 2 - sh / 2);
+  const sh = 7.5, sw = sh * (1024 / 448);
+  const screenSpots = cfg.screens === 'hanging'
+    ? [1, 5].map((i) => { const p = bowl.point(i, 0.5, dIn + 7); return { x: p.x, z: p.z, y: H - 2.2 - sh / 2, rot: Math.atan2(-p.x, -p.z), nx: p.nx, nz: p.nz, hang: true }; })
+    : [2, 6].map((i) => {
+      const top = tiers.filter((t) => t.segs.includes(i)); const t = top[top.length - 1];
+      const p = bowl.point(i, 0.5, t.dBack - 1);
+      return { x: p.x, z: p.z, y: Math.min(t.yTop + 1.1 + sh / 2 + 0.8, H - 2 - sh / 2), rot: Math.atan2(-p.nx, -p.nz), nx: p.nx, nz: p.nz };
+    });
+  for (const sp of screenSpots) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), screenMat);
-    s.position.set(p.x, y, p.z);
-    s.rotation.y = Math.atan2(-p.nx, -p.nz);
+    s.position.set(sp.x, sp.y, sp.z); s.rotation.y = sp.rot;
     group.add(s);
+    const back = new THREE.Vector3(-Math.sin(sp.rot), 0, -Math.cos(sp.rot)).multiplyScalar(0.35);
     const frame = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.8, sh + 0.8, 0.6), concreteDark);
-    frame.position.copy(s.position).add(new THREE.Vector3(p.nx * 0.35, 0, p.nz * 0.35));
-    frame.rotation.y = s.rotation.y; group.add(frame);
+    frame.position.copy(s.position).add(back); frame.rotation.y = sp.rot; group.add(frame);
+    if (sp.hang) {
+      for (const sx of [-1, 1]) {
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 4), concreteDark);
+        c.position.set(sp.x + Math.cos(sp.rot) * sx * sw * 0.4, sp.y + sh / 2 + 1.4, sp.z - Math.sin(sp.rot) * sx * sw * 0.4);
+        group.add(c);
+      }
+    }
   }
 
   // ---------- sections + seats
@@ -306,6 +404,8 @@ export function buildStadium(cfg) {
   }).filter(Boolean);
 
   const baseCol = new THREE.Color(cfg.seat.base);
+  const stripeCols = (cfg.seat.stripes || []).map((c2) => new THREE.Color(c2));
+  sections.forEach((s2, k) => { s2.stripe = k % 2; });
   const tmpCol = new THREE.Color();
   for (const s of sections) {
     const t = tiers[s.tier];
@@ -333,7 +433,8 @@ export function buildStadium(cfg) {
           }
         }
         const v = 1 + (R() - 0.5) * cfg.seat.vary * 2;
-        tmpCol.copy(col || baseCol).multiplyScalar(v);
+        const secBase = cfg.seat.stripes ? stripeCols[s.stripe] : baseCol;
+        tmpCol.copy(col || secBase).multiplyScalar(v);
         // availability, slightly clustered by row
         const free = R() < s.avail * (0.6 + 0.8 * Math.abs(Math.sin(row * 1.7 + s.id)));
         const seat = {
@@ -396,8 +497,8 @@ export function buildStadium(cfg) {
   };
 
   return {
-    group, bowl, tiers, sections, seats, seatMesh, roofMat, dFacade, hFacade, roofHeight: H, dOut,
-    update: (dt) => animated.forEach((f) => f(dt)),
+    group, bowl, tiers, sections, seats, seatMesh, roofMat, roofMats, dFacade, hFacade, roofHeight: H, dOut,
+    update: (dt, t) => animated.forEach((f) => f(dt, t)),
     dispose,
   };
 }

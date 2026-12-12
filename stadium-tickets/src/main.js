@@ -640,10 +640,13 @@ function frame() {
   // roof becomes x-ray from above, solid when you're inside the bowl
   if (S.stadium) {
     const inside = S.mode === 'section' || S.mode === 'seat';
-    const rm = S.stadium.roofMat;
-    rm.opacity = damp(rm.opacity, inside ? 0.96 : 0.1, 4, dt);
-    const solid = rm.opacity > 0.9;
-    if (rm.depthWrite !== solid) { rm.depthWrite = solid; }
+    bloom.strength = damp(bloom.strength, inside ? 0.42 : 0.7, 3, dt);
+    for (const rm of S.stadium.roofMats) {
+      const target = inside ? rm.userData.inside : rm.userData.over;
+      rm.opacity = damp(rm.opacity, target, 4, dt);
+      const solid = rm.opacity > 0.9;
+      if (rm.depthWrite !== solid) rm.depthWrite = solid;
+    }
     updateHover();
     // section highlight fades
     for (const s of S.stadium.sections) {
@@ -658,7 +661,7 @@ function frame() {
       s.mesh.material.opacity = s.hover;
       s.mesh.visible = s.hover > 0.003 || true;
     }
-    S.stadium.update(dt);
+    S.stadium.update(dt, now / 1000);
     S.city.update(dt);
 
     // floating tag

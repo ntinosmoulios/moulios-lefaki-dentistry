@@ -17,14 +17,15 @@ void main(){
 }`;
 
 const buildingFS = /* glsl */`
-uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform float uLit;
+uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform float uLit; uniform float uTerracotta;
 varying vec2 vWall; varying float vSeed; varying vec3 vN; varying vec3 vColor; varying float vDist; varying float vY;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){
   vec3 col;
   if (vN.y > 0.5) {
     float h = hash(floor(vWall * 0.25) + vSeed);
-    col = vColor * (0.022 + 0.012 * h);
+    float tile = step(hash(vec2(vSeed, 4.2)), uTerracotta);
+    col = mix(vColor * (0.022 + 0.012 * h), vec3(0.62, 0.24, 0.13) * (0.07 + 0.03 * h), tile);
     // rooftop solar heaters / AC units glints
     col += vec3(1.0, 0.85, 0.7) * step(0.996, hash(floor(vWall * 1.3) + vSeed * 3.1)) * 0.25;
   } else {
@@ -69,15 +70,18 @@ export function buildCity(cfg, stadium, fog) {
   const ca = Math.cos(ang), sa = Math.sin(ang);
   const toWorld = (u, v) => [u * ca - v * sa, u * sa + v * ca];
 
-  const isSea = (x, z) => env.type === 'sea' && z > bowl.hz + 210 + Math.sin(x * 0.004) * 40;
+  const isSea = (x, z) => env.type === 'sea' && z > bowl.hz + 260 + Math.sin(x * 0.004) * 40;
   const parkLots = [];
   if (env.parking) {
     const px = bowl.hx + dRing1 + 62;
     parkLots.push({ x: px, z: -20, w: 92, h: 130 }, { x: -px, z: 25, w: 92, h: 120 });
   }
-  const inPark = (x, z) => env.type === 'park' && x < -(bowl.hx + dRing1 + 20) && x > -560 && z > -330 && z < 260;
+  // Alsos Neas Filadelfeias wraps the west and north sides of the AEK ground
+  const parkW = -(bowl.hx + dRing1 + 14), parkN = -(bowl.hz + dRing1 + 14);
+  const inPark = (x, z) => env.type === 'park' && x > -560 && z > -460 && (
+    (x < parkW && z < 200) || (z < parkN && x < 90));
   const inLot = (x, z, m = 6) => parkLots.some((p) => Math.abs(x - p.x) < p.w / 2 + m && Math.abs(z - p.z) < p.h / 2 + m);
-  const sefPos = env.sef ? new THREE.Vector3(bowl.hx + 250, 0, 120) : null;
+  const sefPos = env.sef ? new THREE.Vector3(70, 0, bowl.hz + 165) : null;
   const nearSef = (x, z) => sefPos && Math.hypot(x - sefPos.x, z - sefPos.z) < 115;
   const avenueZ = env.avenue ? -(bowl.hz + dRing1 + 26) : null;
 
@@ -131,37 +135,42 @@ export function buildCity(cfg, stadium, fog) {
     g.save();
     g.beginPath();
     for (let x = -SIZE / 2; x <= SIZE / 2; x += 10) {
-      const z = bowl.hz + 210 + Math.sin(x * 0.004) * 40;
+      const z = bowl.hz + 260 + Math.sin(x * 0.004) * 40;
       const [cx, cz] = W2C(x, z); x === -SIZE / 2 ? g.moveTo(cx, cz) : g.lineTo(cx, cz);
     }
     g.lineTo(TEX, TEX); g.lineTo(0, TEX); g.closePath();
-    const grd = g.createLinearGradient(0, W2C(0, bowl.hz + 200)[1], 0, TEX);
+    const grd = g.createLinearGradient(0, W2C(0, bowl.hz + 250)[1], 0, TEX);
     grd.addColorStop(0, '#0a1626'); grd.addColorStop(1, '#040912');
     g.fillStyle = grd; g.fill();
     g.clip();
     for (let i = 0; i < 1500; i++) {
       g.fillStyle = `rgba(160,190,255,${0.03 + R() * 0.05})`;
-      g.fillRect(R() * TEX, W2C(0, bowl.hz + 200)[1] + R() * TEX, 8 + R() * 30, 1);
+      g.fillRect(R() * TEX, W2C(0, bowl.hz + 250)[1] + R() * TEX, 8 + R() * 30, 1);
     }
     g.restore();
     // coastal avenue
     g.strokeStyle = '#0b0c0f'; g.lineWidth = 26 * ppm; g.beginPath();
     for (let x = -SIZE / 2; x <= SIZE / 2; x += 10) {
-      const z = bowl.hz + 190 + Math.sin(x * 0.004) * 40;
+      const z = bowl.hz + 240 + Math.sin(x * 0.004) * 40;
       const [cx, cz] = W2C(x, z); x === -SIZE / 2 ? g.moveTo(cx, cz) : g.lineTo(cx, cz);
     }
     g.stroke();
   }
   // park
   if (env.type === 'park') {
-    const [x0, z0] = W2C(-560, -330), [x1, z1] = W2C(-(bowl.hx + dRing1 + 20), 260);
-    g.fillStyle = '#0f1611'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+    g.fillStyle = '#0f1611';
+    const rect = (xa, za, xb, zb) => { const [x0, z0] = W2C(xa, za), [x1, z1] = W2C(xb, zb); g.fillRect(x0, z0, x1 - x0, z1 - z0); };
+    rect(-560, -460, parkW, 200); rect(-560, -460, 90, parkN);
     g.strokeStyle = 'rgba(190,170,140,0.25)'; g.lineWidth = 3 * ppm;
-    for (let i = 0; i < 9; i++) {
-      g.beginPath(); g.moveTo(x0 + R() * (x1 - x0), z0);
-      g.bezierCurveTo(x0 + R() * (x1 - x0), z0 + R() * (z1 - z0), x0 + R() * (x1 - x0), z0 + R() * (z1 - z0), x0 + R() * (x1 - x0), z1);
-      g.stroke();
+    for (let i = 0; i < 12; i++) {
+      const [ax, az] = W2C(-560 + R() * 600, -460);
+      const [bx, bz] = W2C(-560 + R() * 300, 200);
+      const [c1x, c1z] = W2C(-560 + R() * 650, -460 + R() * 400), [c2x, c2z] = W2C(-560 + R() * 400, -300 + R() * 500);
+      g.beginPath(); g.moveTo(ax, az); g.bezierCurveTo(c1x, c1z, c2x, c2z, bx, bz); g.stroke();
     }
+    // the lake in the Alsos
+    const [lx, lz] = W2C(-330, -250);
+    g.fillStyle = '#0a1420'; g.beginPath(); g.ellipse(lx, lz, 55 * ppm, 30 * ppm, 0.4, 0, Math.PI * 2); g.fill();
   }
   // stadium precinct: ring road + plaza
   const roundedPath = (d) => {
@@ -289,7 +298,7 @@ export function buildCity(cfg, stadium, fog) {
   const treePos = [];
   const blocked = (x, z) => bowl.sdf(x, z) < clearD || isSea(x, z) || inLot(x, z) || nearSef(x, z)
     || Math.abs(x) > SIZE / 2 - 20 || Math.abs(z) > SIZE / 2 - 20
-    || (env.type === 'sea' && z > bowl.hz + 170 + Math.sin(x * 0.004) * 40);
+    || (env.type === 'sea' && z > bowl.hz + 220 + Math.sin(x * 0.004) * 40);
   const dense = env.type === 'dense';
   for (let a = 0; a < us.length - 1; a++) for (let b = 0; b < vs.length - 1; b++) {
     const u0 = us[a].p + us[a].w / 2 + 2.5, u1 = us[a + 1].p - us[a + 1].w / 2 - 2.5;
@@ -350,7 +359,7 @@ export function buildCity(cfg, stadium, fog) {
   bg.setAttribute('aColor', new THREE.Float32BufferAttribute(colr, 3));
   const bmat = keep(new THREE.ShaderMaterial({
     vertexShader: buildingVS, fragmentShader: buildingFS,
-    uniforms: { fogColor: { value: fog.color }, fogNear: { value: fog.near }, fogFar: { value: fog.far }, uLit: { value: 0.2 } },
+    uniforms: { fogColor: { value: fog.color }, fogNear: { value: fog.near }, fogFar: { value: fog.far }, uLit: { value: 0.2 }, uTerracotta: { value: env.terracotta || 0 } },
   }));
   const buildings = new THREE.Mesh(bg, bmat);
   group.add(buildings);
@@ -412,7 +421,7 @@ export function buildCity(cfg, stadium, fog) {
   if (env.type === 'sea') {
     for (const s of [-1, 1]) {
       const pts = [];
-      for (let x = -SIZE / 2; x <= SIZE / 2; x += 20) pts.push([x, bowl.hz + 190 + Math.sin(x * 0.004) * 40 + s * 5]);
+      for (let x = -SIZE / 2; x <= SIZE / 2; x += 20) pts.push([x, bowl.hz + 240 + Math.sin(x * 0.004) * 40 + s * 5]);
       if (s < 0) pts.reverse();
       lanes.push({ pts, dir: s, closedLoop: false });
     }
@@ -464,7 +473,7 @@ export function buildCity(cfg, stadium, fog) {
       do {
         const r = SIZE / 2 + Math.pow(R(), 0.7) * 3200, a = R() * Math.PI * 2;
         x = Math.cos(a) * r; z = Math.sin(a) * r;
-      } while (env.type === 'sea' && z > bowl.hz + 160);
+      } while (env.type === 'sea' && z > bowl.hz + 210);
       p[i * 3] = x; p[i * 3 + 1] = 1 + R() * 18; p[i * 3 + 2] = z;
       const c3 = new THREE.Color().setHSL(0.06 + R() * 0.05, 0.7, 0.55 + R() * 0.3);
       cl[i * 3] = c3.r; cl[i * 3 + 1] = c3.g; cl[i * 3 + 2] = c3.b;
@@ -477,6 +486,31 @@ export function buildCity(cfg, stadium, fog) {
       size: 5, map: sprite, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: true,
     })));
     group.add(pts);
+  }
+
+  // ---------- sky dome with city-glow horizon, distant mountains
+  {
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(7000, 32, 16), keep(new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `varying vec3 vP; void main(){ float h = clamp(normalize(vP).y, 0.0, 1.0);
+        vec3 c = mix(vec3(0.085, 0.06, 0.075), vec3(0.016, 0.018, 0.028), pow(h, 0.45));
+        gl_FragColor = vec4(c, 1.0); }`,
+    })));
+    sky.renderOrder = -1;
+    group.add(sky);
+    if (env.mountains) {
+      const mm = keep(new THREE.MeshBasicMaterial({ color: '#141620', fog: false }));
+      for (let k = 0; k < 7; k++) {
+        const a = -2.4 + k * 0.62 + R() * 0.3;
+        const dist = 4200 + R() * 1500;
+        const hgt = 260 + R() * 420;
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(2000 + R() * 1200, hgt, 32, 1), mm);
+        cone.position.set(Math.cos(a) * dist, hgt / 2 - 20, Math.sin(a) * dist);
+        cone.scale.z = 0.5 + R() * 0.4; cone.rotation.y = R() * 3;
+        group.add(cone);
+      }
+    }
   }
 
   // ---------- landmarks
