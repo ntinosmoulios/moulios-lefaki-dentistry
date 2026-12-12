@@ -459,3 +459,107 @@ export function fanTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+// Stylised Byzantine double-headed eagle, drawn into a unit box (0..1).
+// Generic heraldic shape, not a reproduction of any club crest.
+export function drawEagle(g, x, y, w, h) {
+  const P = (px, py) => [x + px * w, y + py * h];
+  const poly = (pts) => { g.beginPath(); pts.forEach(([px, py], i) => { const [X, Y] = P(px, py); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.fill(); };
+  const wing = (m) => poly([
+    [0.5 - m * 0.05, 0.36], [0.5 - m * 0.18, 0.2], [0.5 - m * 0.47, 0.16], [0.5 - m * 0.45, 0.36], [0.5 - m * 0.4, 0.31],
+    [0.5 - m * 0.38, 0.47], [0.5 - m * 0.32, 0.41], [0.5 - m * 0.3, 0.56], [0.5 - m * 0.23, 0.49], [0.5 - m * 0.2, 0.63],
+    [0.5 - m * 0.13, 0.55], [0.5 - m * 0.06, 0.62],
+  ]);
+  wing(1); wing(-1);
+  // body
+  g.beginPath(); { const [cx, cy] = P(0.5, 0.48); g.ellipse(cx, cy, 0.085 * w, 0.2 * h, 0, 0, Math.PI * 2); } g.fill();
+  // necks and heads, beaks outward
+  for (const m of [1, -1]) {
+    poly([[0.5 - m * 0.03, 0.34], [0.5 - m * 0.1, 0.16], [0.5 - m * 0.16, 0.13], [0.5 - m * 0.1, 0.3]]);
+    g.beginPath(); { const [cx, cy] = P(0.5 - m * 0.14, 0.12); g.arc(cx, cy, 0.05 * Math.min(w, h * 1.1), 0, Math.PI * 2); } g.fill();
+    poly([[0.5 - m * 0.17, 0.1], [0.5 - m * 0.24, 0.13], [0.5 - m * 0.17, 0.15]]);
+  }
+  // crown, tail fan, talons
+  poly([[0.44, 0.1], [0.46, 0.02], [0.5, 0.07], [0.54, 0.02], [0.56, 0.1]]);
+  poly([[0.42, 0.64], [0.38, 0.86], [0.45, 0.8], [0.5, 0.92], [0.55, 0.8], [0.62, 0.86], [0.58, 0.64]]);
+  poly([[0.4, 0.66], [0.33, 0.74], [0.37, 0.75], [0.42, 0.7]]);
+  poly([[0.6, 0.66], [0.67, 0.74], [0.63, 0.75], [0.58, 0.7]]);
+}
+
+// Coverage of any drawing over the seat grid (same metric layout as lettering)
+export function shapeCoverage(draw, cols, rows, { rowPitch = 0.88, seatW = 0.5, scale = 0.85 } = {}) {
+  const SS = 4, aspect = rowPitch / seatW;
+  const W = cols * SS, H = Math.round(rows * SS * aspect);
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff';
+  const size = Math.min(W, H * 1.25) * scale;
+  draw(g, (W - size) / 2, (H - size / 1.25) / 2, size, size / 1.25);
+  const d = g.getImageData(0, 0, W, H).data;
+  const cellH = H / rows;
+  return (cx, cy) => {
+    if (cx < 0 || cy < 0 || cx >= cols || cy >= rows) return 0;
+    let sum = 0, n = 0;
+    const y0 = Math.floor(cy * cellH), y1 = Math.floor((cy + 1) * cellH);
+    for (let yy = y0; yy < y1; yy++) for (let xx = cx * SS; xx < cx * SS + SS; xx++) { sum += d[(yy * W + xx) * 4]; n++; }
+    return n ? sum / (n * 255) : 0;
+  };
+}
+
+// Eagle decal (gold on dark) for the pylons
+export function eagleDecal(color = '#d9b24c') {
+  const [c, g] = canvas(256, 256);
+  g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, 256, 256);
+  g.fillStyle = color;
+  drawEagle(g, 18, 26, 220, 200);
+  return tex(c);
+}
+
+// Glazed suites: one bay per 4 m, warm interiors, a few silhouettes
+export function suitesTexture(seed = 5) {
+  const r = rng(seed);
+  const W = 1024, H = 128, bay = 128;
+  const [c, g] = canvas(W, H);
+  g.fillStyle = '#0d0e12'; g.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += bay) {
+    const lit = r() < 0.82;
+    const grd = g.createLinearGradient(0, 14, 0, H - 14);
+    grd.addColorStop(0, lit ? '#5a4632' : '#15171c'); grd.addColorStop(1, lit ? '#d7a46a' : '#22252c');
+    g.fillStyle = grd; g.fillRect(x + 6, 14, bay - 12, H - 28);
+    if (lit) {
+      // ceiling downlights
+      g.fillStyle = 'rgba(255,236,200,0.9)';
+      for (let k = 0; k < 3; k++) g.fillRect(x + 22 + k * 38, 16, 10, 3);
+      // people
+      const n = Math.floor(r() * 4);
+      for (let k = 0; k < n; k++) {
+        const px = x + 16 + r() * (bay - 40);
+        g.fillStyle = 'rgba(20,16,14,0.85)';
+        g.beginPath(); g.arc(px + 8, 62, 7, 0, Math.PI * 2); g.fill();
+        g.fillRect(px, 70, 16, 40);
+      }
+    }
+    // glass reflection and mullions
+    g.fillStyle = 'rgba(255,255,255,0.08)';
+    g.beginPath(); g.moveTo(x + 6, H - 14); g.lineTo(x + 46, 14); g.lineTo(x + 70, 14); g.lineTo(x + 30, H - 14); g.fill();
+    g.fillStyle = '#3a3d45'; g.fillRect(x, 0, 6, H); g.fillRect(x + bay / 2 - 1, 14, 2, H - 28);
+  }
+  g.fillStyle = '#2b2e35'; g.fillRect(0, 0, W, 14); g.fillRect(0, H - 14, W, 14);
+  g.fillStyle = 'rgba(214,178,76,0.9)'; g.fillRect(0, H - 16, W, 2);
+  return tex(c, { repeat: true });
+}
+
+// Gate sign over each entrance
+export function gateSign(lower, upper, name, accent = '#f2c200') {
+  const [c, g] = canvas(512, 192);
+  g.fillStyle = '#121316'; g.fillRect(0, 0, 512, 192);
+  g.fillStyle = accent; g.fillRect(0, 0, 14, 192);
+  g.fillStyle = '#fff'; g.textBaseline = 'middle';
+  g.font = `700 30px ${FONT_COND}`; g.fillText('ΘΥΡΑ', 36, 46);
+  g.font = `900 112px ${FONT_COND}`; g.fillText(String(lower), 34, 120);
+  g.textAlign = 'right';
+  g.fillStyle = 'rgba(255,255,255,0.7)'; g.font = `700 28px ${FONT_COND}`;
+  if (name) g.fillText(name.toUpperCase(), 490, 60);
+  if (upper) g.fillText(`ΑΝΩ ΔΙΑΖΩΜΑ · ${upper}`, 490, 140);
+  return tex(c);
+}

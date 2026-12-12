@@ -10,6 +10,8 @@ import { buildCity } from './city.js';
 import { damp } from './geo.js';
 import { FONT_COND } from './textures.js';
 import { DemoProvider } from './tickets.js';
+import { buildMap } from './mapview.js';
+import { FIXTURES, OTHER, VENUES } from './venues.js';
 
 const $ = (id) => document.getElementById(id);
 const isMobile = matchMedia('(max-width: 900px)').matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
@@ -87,6 +89,7 @@ controls.autoRotateSpeed = 0.3;
 // ---------------------------------------------------------------- state
 const S = {
   idx: 0, cfg: null, stadium: null, city: null, provider: null,
+  view: 'map', // map | stadium
   mode: 'intro', // intro | overview | section | seat
   section: null, seat: null, hover: null, hoverSeat: null, group: null,
   priceMap: false, drawer: false, crowd: false, qty: 1, qtyWanted: 1,
@@ -531,7 +534,7 @@ function setHeadline(num, stand, sub) {
 const freeLine = (s) => (s.away ? 'Θύρα φιλοξενούμενων · όχι προς πώληση' : s.free ? `${s.free} θέσεις διαθέσιμες από €${s.minPrice}` : 'Εξαντλήθηκε');
 const word = () => S.cfg.sectionWord || 'Τμήμα';
 const standLine = (s) => `${s.stand}${s.gateName ? ` <em>·</em> «${s.gateName}»` : ''} <em>·</em> ${s.tierName}`;
-const tagExtra = (s) => (s.away ? 'Φιλοξενούμενοι' : s.free ? `${s.free} θέσεις από <strong>€${s.minPrice}</strong>` : 'Εξαντλήθηκε');
+const tagExtra = (s) => (s.away ? 'Φιλοξενούμενοι' : s.free ? `${s.free} θέσεις από <strong>€${s.minPrice}</strong>${s.vip ? ' · VIP' : ''}` : 'Εξαντλήθηκε');
 
 function seatFacts(st) {
   const D = Math.hypot(st.x, st.z);
@@ -541,6 +544,8 @@ function seatFacts(st) {
   const covered = st.d >= S.stadium.roofInner;
   const ang = Math.round((Math.atan2(st.y + 1.2, D) * 180) / Math.PI);
   return [
+    ...(st.vip ? ['VIP · πρόσβαση στο lounge'] : []),
+    ...(st.restricted ? ['Περιορισμένη θέα · γιγαντοοθόνη'] : []),
     `${Math.round(D)} μ από τη σέντρα`,
     `Κλίση θέας ${ang}°`,
     covered ? 'Κάτω από στέγαστρο' : 'Ανοιχτή θέση',
@@ -653,11 +658,13 @@ function onClick() {
 let down = null;
 const touched = () => { S.lastInteract = performance.now(); controls.autoRotate = false; };
 canvas.addEventListener('pointerdown', (e) => {
+  if (S.view !== 'stadium') { touched(); return; }
   down = { x: e.clientX, y: e.clientY, t: performance.now(), lx: e.clientX, ly: e.clientY };
   touched();
   if (S.mode === 'seat') canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
+  if (S.view !== 'stadium') return;
   pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   pointerDirty = true;
   if (down) touched();
@@ -668,7 +675,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 canvas.addEventListener('pointerup', (e) => {
-  if (!down) return;
+  if (!down || S.view !== 'stadium') { down = null; return; }
   const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
   if (moved < 7 && performance.now() - down.t < 600) {
     pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -793,6 +800,91 @@ function tickKick() {
 }
 setInterval(tickKick, 30000);
 
+// ---------------------------------------------------------------- Attica map hub
+let MAP = null;
+const SPORT = { football: 'Ποδόσφαιρο', basketball: 'Μπάσκετ', events: 'Εκδήλωση' };
+const venueById = (id) => VENUES.find((v) => v.id === id) || OTHER.find((v) => v.id === id);
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 4200);
+}
+function buildMapUI() {
+  const list = $('mList'); list.innerHTML = '';
+  for (const f of FIXTURES) {
+    const v = venueById(f.venue);
+    const b = document.createElement('button');
+    b.className = 'fx'; b.dataset.sport = f.sport;
+    b.innerHTML = `<span class="dot" style="background:${v.color}"></span><span class="fm"><b>${f.home}${f.away ? ' – ' + f.away : ''}</b><small>${f.comp} · ${v.name}</small></span><span class="fw">${f.when}</span>`;
+    b.onclick = () => (v.model && !VENUES.includes(v) ? enterStadium(v.model) : openVenue(v));
+    list.appendChild(b);
+  }
+  $('mFilters').querySelectorAll('button').forEach((b) => {
+    b.onclick = () => {
+      $('mFilters').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      MAP.setFilter(b.dataset.f);
+      list.querySelectorAll('.fx').forEach((x) => { x.style.display = b.dataset.f === 'all' || x.dataset.sport === b.dataset.f ? '' : 'none'; });
+    };
+  });
+  $('vClose').onclick = () => $('vCard').classList.remove('open');
+  $('nearBtn').onclick = () => {
+    if (!navigator.geolocation) { toast('Η τοποθεσία δεν υποστηρίζεται σε αυτή τη συσκευή.'); return; }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        const near = MAP.nearest(p.coords.latitude, p.coords.longitude);
+        const n = near[0];
+        toast(`Πιο κοντά σου: ${n.v.name} (${n.d.toFixed(1)} χλμ)`);
+        openVenue(n.v);
+      },
+      () => toast('Η τοποθεσία δεν είναι διαθέσιμη εδώ. Στην πραγματική εφαρμογή θα ζητούσαμε άδεια τοποθεσίας.'),
+      { timeout: 6000 },
+    );
+  };
+  $('toMap').onclick = () => backToMap();
+}
+function openVenue(v) {
+  const pos = MAP.venuePos(v.id);
+  if (pos) MAP.flyTo(pos, 70, 0.9);
+  const fx = FIXTURES.filter((f) => f.venue === v.id);
+  $('vName').textContent = v.name;
+  $('vSub').textContent = [v.alt, v.area].filter(Boolean).join(' · ');
+  $('vTeams').textContent = v.teams.join(' · ');
+  $('vMeta').textContent = [SPORT[v.sport], v.capacity ? `${v.capacity.toLocaleString('el-GR')} θέσεις` : '', v.status || '', v.approx ? 'θέση κατά προσέγγιση' : ''].filter(Boolean).join(' · ');
+  $('vFx').innerHTML = fx.length ? fx.map((f) => `<div class="vfx"><b>${f.home}${f.away ? ' – ' + f.away : ''}</b><span>${f.when}</span></div>`).join('') : '<p class="note">Δεν υπάρχουν προγραμματισμένοι αγώνες στο demo.</p>';
+  const go = $('vGo');
+  if (v.model) { go.disabled = false; go.textContent = 'Δες το γήπεδο σε 3D · Εισιτήρια'; go.onclick = () => enterStadium(v.model); }
+  else { go.disabled = true; go.textContent = '3D μοντέλο: σύντομα'; go.onclick = null; }
+  $('vCard').style.setProperty('--c', v.color);
+  $('vCard').classList.add('open');
+}
+async function enterStadium(modelId) {
+  const i = STADIUMS.findIndex((x) => x.id === modelId);
+  if (i < 0 || switching) return;
+  switching = true;
+  $('vCard').classList.remove('open');
+  $('fade').classList.remove('hide');
+  await wait(420);
+  MAP.controls.enabled = false;
+  S.view = 'stadium'; document.body.dataset.view = 'stadium';
+  if (!S.stadium || S.idx !== i) await loadStadium(i);
+  tickKick();
+  startIntro();
+  $('fade').classList.add('hide');
+  switching = false;
+}
+async function backToMap() {
+  if (switching) return;
+  switching = true;
+  closeSheet(); toggleFinder(false); toggleDrawer(false);
+  $('fade').classList.remove('hide');
+  await wait(420);
+  flight = null; controls.enabled = false; controls.autoRotate = false;
+  S.view = 'map'; document.body.dataset.view = 'map';
+  MAP.controls.enabled = true;
+  tag.classList.remove('show');
+  $('fade').classList.add('hide');
+  switching = false;
+}
+
 // ---------------------------------------------------------------- loop
 const camDir = new THREE.Vector3();
 const right = new THREE.Vector3();
@@ -807,6 +899,12 @@ function frame(now) {
   if (idle) { skip = !skip; if (skip) return; }
   const dt = Math.min((now - last) / 1000, 1 / 20);
   last = now;
+  if (S.view === 'map' && MAP) {
+    if (pendingDpr) { applyDpr(pendingDpr); pendingDpr = 0; }
+    MAP.update(now);
+    renderer.render(MAP.scene, MAP.camera);
+    return;
+  }
   // resolution changes are applied right before a render so the canvas never shows a cleared frame
   if (pendingDpr) { applyDpr(pendingDpr); pendingDpr = 0; }
 
@@ -864,7 +962,7 @@ function frame(now) {
       showTag(s.top, `${word()} ${s.id}`, `${s.stand} · ${s.tierName}`, tagExtra(s));
     } else if (!flight && S.mode === 'section' && S.hoverSeat) {
       const st = S.hoverSeat;
-      showTag(_hv.set(st.x, st.y + 1.2, st.z), `€${st.price}`, `Σειρά ${st.row} · Θέση ${st.num}`, st.free ? 'Πάτα για θέα από τη θέση' : 'Μη διαθέσιμη');
+      showTag(_hv.set(st.x, st.y + 1.2, st.z), `€${st.price}${st.vip ? ' · VIP' : ''}`, `Σειρά ${st.row} · Θέση ${st.num}`, !st.free ? 'Μη διαθέσιμη' : st.restricted ? 'Περιορισμένη θέα · πάτα για να τη δεις' : 'Πάτα για θέα από τη θέση');
     } else if (!flight && S.mode === 'section' && S.hover && S.hover !== S.section) {
       const s = S.hover;
       showTag(s.top, `${word()} ${s.id}`, `${s.stand} · ${s.tierName}`, tagExtra(s));
@@ -889,6 +987,7 @@ const _hv = new THREE.Vector3();
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight); if (usePost) composer.setSize(innerWidth, innerHeight);
+  if (MAP) MAP.resize();
   placePill();
 });
 
@@ -906,12 +1005,21 @@ addEventListener('resize', () => {
     ]);
   } catch (e) { /* fall back to system fonts */ }
   const q = new URLSearchParams(location.search).get('club');
-  const start = Math.max(0, STADIUMS.findIndex((s) => s.id === q));
-  await loadStadium(start);
-  tickKick();
-  startIntro();
+  MAP = await buildMap(renderer, { mobile: isMobile, onVenue: openVenue });
+  buildMapUI();
+  if (q) {
+    const start = Math.max(0, STADIUMS.findIndex((s) => s.id === q));
+    S.view = 'stadium'; document.body.dataset.view = 'stadium';
+    await loadStadium(start);
+    tickKick();
+    startIntro();
+  } else {
+    S.view = 'map'; document.body.dataset.view = 'map';
+    controls.enabled = false;
+    MAP.controls.enabled = true;
+  }
   requestAnimationFrame(frame);
   await wait(150);
   $('fade').classList.add('hide');
-  window.__app = { busy: () => !!flight, S, enterSection, enterSeat, enterOverview, switchStadium, camera, renderer, getDpr: () => dpr };
+  window.__app = { openVenue, enterStadium, backToMap, map: () => MAP, busy: () => !!flight, S, enterSection, enterSeat, enterOverview, switchStadium, camera, renderer, getDpr: () => dpr };
 })();

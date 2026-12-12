@@ -4,7 +4,7 @@ import { Bowl, segsFor, sweep, cap, rng } from './geo.js';
 import { CORNER_NAMES } from './data.js';
 import { midPylons, facadeCores, aFrames, floodMasts, shellRoof, calatrava } from './features.js';
 import {
-  pitchTexture, ribbonTexture, screenTexture, facadeTextures, boxesTexture, letterMask, towerTextures, trussTexture, letterCoverage, fanTexture,
+  pitchTexture, ribbonTexture, screenTexture, facadeTextures, boxesTexture, letterMask, towerTextures, trussTexture, letterCoverage, fanTexture, shapeCoverage, drawEagle, eagleDecal, suitesTexture, gateSign,
 } from './textures.js';
 
 const SEAT_W = 0.5;
@@ -97,13 +97,20 @@ export function buildStadium(cfg) {
     const btex = keep(boxesTexture(cfg.env.seed));
     btex.repeat.set(1 / 16, 1);
     const yA = lo.yTop + 1.1, yB = hi.y0 - 1.6;
-    const g = sweep(bowl, hi.segs, [[lo.dBack + 0.35, yA], [lo.dBack + 0.35, yB]]);
-    // normalise v to 0..1
-    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / (yB - yA));
-    const band = new THREE.Mesh(g, keep(Mat({
-      map: btex, emissive: '#ffffff', emissiveMap: btex, emissiveIntensity: 0.32, roughness: 0.3, side: THREE.DoubleSide,
-    })));
-    group.add(band);
+    const suiteSegs = cfg.suites ? hi.segs.filter((i) => cfg.suites.includes(bowl.segs[i].key)) : hi.segs;
+    const plainSegs = hi.segs.filter((i) => !suiteSegs.includes(i));
+    const stex = cfg.suites ? keep(suitesTexture(cfg.env.seed)) : btex;
+    if (cfg.suites) stex.repeat.set(1 / 32, 1);
+    if (suiteSegs.length) {
+      const g = sweep(bowl, suiteSegs, [[lo.dBack + 0.35, yA], [lo.dBack + 0.35, yB]]);
+      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / (yB - yA));
+      group.add(new THREE.Mesh(g, keep(Mat({
+        map: stex, emissive: '#ffffff', emissiveMap: stex, emissiveIntensity: cfg.suites ? 0.55 : 0.32, side: THREE.DoubleSide,
+      }))));
+    }
+    if (plainSegs.length) {
+      group.add(new THREE.Mesh(sweep(bowl, plainSegs, [[lo.dBack + 0.35, yA], [lo.dBack + 0.35, yB]]), concreteDark));
+    }
   }
 
   // ---------- facade
@@ -347,7 +354,9 @@ export function buildStadium(cfg) {
   const scr = keep(screenTexture(cfg));
   const screenMat = keep(new THREE.MeshBasicMaterial({ map: scr, color: new THREE.Color(0.95, 0.95, 0.95), toneMapped: false }));
   const sh = 7.5, sw = sh * (1024 / 448);
-  const screenSpots = cfg.screens === 'ends-hanging'
+  const screenSpots = cfg.screens === 'corners-high'
+    ? [1, 5].map((i) => { const p = bowl.point(i, 0.5, dIn + 1.5); return { x: p.x, z: p.z, y: H - 1.7 - sh / 2, rot: Math.atan2(-p.x, -p.z), nx: p.nx, nz: p.nz, hang: true }; })
+    : cfg.screens === 'ends-hanging'
     ? [2, 6].map((i) => { const p = bowl.point(i, 0.5, dIn + 5); return { x: p.x, z: p.z, y: H - 2.4 - sh / 2, rot: Math.atan2(-p.nx, -p.nz), nx: p.nx, nz: p.nz, hang: true }; })
     : cfg.screens === 'hanging'
     ? [1, 5].map((i) => { const p = bowl.point(i, 0.5, dIn + 7); return { x: p.x, z: p.z, y: H - 2.2 - sh / 2, rot: Math.atan2(-p.x, -p.z), nx: p.nx, nz: p.nz, hang: true }; })
@@ -356,8 +365,10 @@ export function buildStadium(cfg) {
       const p = bowl.point(i, 0.5, t.dBack - 1);
       return { x: p.x, z: p.z, y: Math.min(t.yTop + 1.1 + sh / 2 + 0.8, H - 2 - sh / 2), rot: Math.atan2(-p.nx, -p.nz), nx: p.nx, nz: p.nz };
     });
+  const screenPlanes = [];
   for (const sp of screenSpots) {
     const s = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), screenMat);
+    screenPlanes.push({ c: new THREE.Vector3(sp.x, sp.y, sp.z), n: new THREE.Vector3(Math.sin(sp.rot), 0, Math.cos(sp.rot)), r: new THREE.Vector3(Math.cos(sp.rot), 0, -Math.sin(sp.rot)) });
     s.position.set(sp.x, sp.y, sp.z); s.rotation.y = sp.rot;
     group.add(s);
     const back = new THREE.Vector3(-Math.sin(sp.rot), 0, -Math.cos(sp.rot)).multiplyScalar(0.35);
@@ -413,7 +424,10 @@ export function buildStadium(cfg) {
     const t = tiers[L.tier];
     if (!t || !t.segs.includes(segI)) return null;
     const cols = Math.round(bowl.len(segI, 0) / SEAT_W);
-    const fn = letterCoverage(L.text, cols, t.rows, { scale: L.scale, rowPitch: Math.hypot(t.depth, t.riser), spacing: L.spacing ?? 0.16 });
+    const rowPitch = Math.hypot(t.depth, t.riser);
+    const fn = L.shape === 'eagle'
+      ? shapeCoverage(drawEagle, cols, t.rows, { scale: L.scale, rowPitch })
+      : letterCoverage(L.text, cols, t.rows, { scale: L.scale, rowPitch, spacing: L.spacing ?? 0.16 });
     return { ...L, segI, tier: L.tier, cols, rows: t.rows, col: new THREE.Color(L.color), fn };
   }).filter(Boolean);
 
@@ -421,7 +435,9 @@ export function buildStadium(cfg) {
   const stripeCols = (cfg.seat.stripes || []).map((c2) => new THREE.Color(c2));
   sections.forEach((s2, k) => { s2.stripe = k % 2; });
   const tmpCol = new THREE.Color();
+  const _e = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Vector3();
   const FADED = new THREE.Color(cfg.seat.faded || '#cdbb8a');
+  const VIPCOL = new THREE.Color('#1b1b1e'), BLACK = new THREE.Color('#151516');
   for (const s of sections) {
     const t = tiers[s.tier];
     const segLenAt = (d) => bowl.len(s.seg, d);
@@ -448,7 +464,10 @@ export function buildStadium(cfg) {
           }
         }
         const v = 1 + (R() - 0.5) * cfg.seat.vary * 2;
-        const secBase = cfg.seat.stripes ? stripeCols[s.stripe] : baseCol;
+        const vip = !!(cfg.vip && s.tier === cfg.vip.tier && cfg.vip.gates.includes(s.id) && row >= cfg.vip.rowsFrom);
+        let secBase = cfg.seat.stripes ? stripeCols[s.stripe] : baseCol;
+        if (vip) secBase = VIPCOL;
+        else if (cfg.seat.blackFront && t.ti === 1 && row < cfg.seat.blackFront) secBase = BLACK;
         tmpCol.copy(secBase);
         if (col) tmpCol.lerp(col, THREE.MathUtils.smoothstep(cov, 0.3, 0.7));
         // shading: rows further back and seats under the upper tier sit in shadow;
@@ -456,19 +475,35 @@ export function buildStadium(cfg) {
         const rowFrac = row / Math.max(1, t.rows - 1);
         let shade = 1 - 0.16 * rowFrac;
         if (t.ti === 0 && tiers[1] && tiers[1].segs.includes(s.seg) && d > tiers[1].d0) shade *= 0.8;
-        if (R() < 0.12) tmpCol.lerp(FADED, 0.3);
+        if (!vip && secBase === baseCol && R() < 0.12) tmpCol.lerp(FADED, 0.3);
         tmpCol.multiplyScalar(v * shade);
         // availability, slightly clustered by row
         const free = R() < s.avail * (0.6 + 0.8 * Math.abs(Math.sin(row * 1.7 + s.id)));
         const seat = {
           section: s, row: row + 1, num: count - k, d, x: p.x, y, z: p.z, nx: p.nx, nz: p.nz,
-          free, price: rowPrice, color: tmpCol.clone(), index: seats.length,
+          free, price: vip ? Math.round((rowPrice * 2.2) / 5) * 5 : rowPrice, vip, color: tmpCol.clone(), index: seats.length,
         };
         s.seats.push(seat); seats.push(seat);
         if (free) s.free++;
       }
     }
-    s.minPrice = Math.min(...rowPrices); s.maxPrice = Math.max(...rowPrices);
+    // seats whose line of sight to the centre spot crosses a big screen
+    for (const st of s.seats) {
+      const eye = _e.set(st.x, st.y + 1.2, st.z);
+      for (const sp of screenPlanes) {
+        const dir = _d.set(-eye.x, -eye.y, -eye.z);
+        const den = dir.dot(sp.n);
+        if (Math.abs(den) < 1e-6) continue;
+        const t2 = _q.copy(sp.c).sub(eye).dot(sp.n) / den;
+        if (t2 <= 0 || t2 >= 1) continue;
+        const hit = _q.copy(eye).addScaledVector(dir, t2).sub(sp.c);
+        if (Math.abs(hit.dot(sp.r)) < sw / 2 && Math.abs(hit.y) < sh / 2) {
+          st.restricted = true; st.price = Math.max(10, Math.round((st.price * 0.7) / 5) * 5);
+        }
+      }
+    }
+    s.vip = s.seats.some((x) => x.vip);
+    s.minPrice = Math.min(...s.seats.map((x) => x.price)); s.maxPrice = Math.max(...s.seats.map((x) => x.price));
     // section centre (for labels / camera)
     const fm = (s.fa + s.fb) / 2;
     const dm = (t.d0 + t.dBack) / 2;
@@ -521,6 +556,71 @@ export function buildStadium(cfg) {
   for (let i = 0; i < 8; i++) {
     const fs = bowl.segs[i].type === 'arc' ? [0.5] : (cfg.pylons ? [0.25, 0.75] : [0.5]);
     for (const f of fs) { const p = bowl.point(i, f, dFacade + 2); gates.push({ name: `Πύλη ${gates.length + 1}`, x: p.x, z: p.z }); }
+  }
+
+  // ---------- players' tunnel and dugouts (main stand, halfway line)
+  if (cfg.tunnel) {
+    const t0 = tiers[0];
+    const mid = bowl.point(0, 0.5, 0);
+    const toPitch = new THREE.Vector3(-mid.nx, 0, -mid.nz);
+    const rot = Math.atan2(toPitch.x, toPitch.z);
+    const dark = keep(new THREE.MeshBasicMaterial({ color: '#07080a' }));
+    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 2.8), dark);
+    mouth.position.set(mid.x + toPitch.x * 0.06, 1.4, mid.z + toPitch.z * 0.06); mouth.rotation.y = rot; group.add(mouth);
+    // extendable tunnel: half-cylinder in club colours
+    const tunMat = keep(Mat({ color: '#1a1a1c', side: THREE.DoubleSide }));
+    const tun = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 5, 18, 1, true, -Math.PI / 2, Math.PI), tunMat);
+    tun.rotation.set(Math.PI / 2, 0, 0); // axis along z
+    const tg = new THREE.Group(); tg.add(tun);
+    for (const z of [-2.2, 0, 2.2]) {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(1.72, 1.72, 0.35, 18, 1, true, -Math.PI / 2, Math.PI), keep(Mat({ color: cfg.accent, side: THREE.DoubleSide })));
+      band.rotation.set(Math.PI / 2, 0, 0); band.position.z = z; tg.add(band);
+    }
+    tg.position.set(mid.x + toPitch.x * 2.5, 0.05, mid.z + toPitch.z * 2.5); tg.rotation.y = rot;
+    group.add(tg);
+    // dugouts either side
+    const shell = keep(Mat({ color: '#d9d7d2', transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    const bench = keep(Mat({ color: '#141414' }));
+    for (const sx of [-1, 1]) {
+      const g2 = new THREE.Group();
+      const roofP = new THREE.Mesh(new THREE.BoxGeometry(10, 0.08, 2.2), shell); roofP.position.set(0, 2.2, 0); g2.add(roofP);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(10, 2.2, 0.08), shell); back.position.set(0, 1.1, -1.05); g2.add(back);
+      for (const ex of [-5, 5]) { const side = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.2, 2.2), shell); side.position.set(ex, 1.1, 0); g2.add(side); }
+      const seatsRow = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.5, 0.6), bench); seatsRow.position.set(0, 0.45, -0.6); g2.add(seatsRow);
+      const backRow = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.7, 0.12), bench); backRow.position.set(0, 0.95, -0.88); g2.add(backRow);
+      const along = new THREE.Vector3(mid.nz, 0, -mid.nx);
+      const p = new THREE.Vector3(mid.x, 0, mid.z).addScaledVector(toPitch, 3.7).addScaledVector(along, sx * 12);
+      g2.position.copy(p); g2.rotation.y = rot;
+      group.add(g2);
+    }
+  }
+
+  // ---------- gate signs on the facade, one per lower-tier gate
+  if (cfg.gates) {
+    const signGeo = keep(new THREE.PlaneGeometry(5.2, 1.95));
+    for (const s of sections.filter((x) => x.tier === 0)) {
+      const upper = sections.find((x) => x.tier === 1 && x.seg === s.seg && Math.abs((x.fa + x.fb) - (s.fa + s.fb)) < 1e-6);
+      const tx = keep(gateSign(s.id, upper && upper.id, s.gateName, cfg.accent));
+      const m = new THREE.Mesh(signGeo, keep(new THREE.MeshBasicMaterial({ map: tx, color: new THREE.Color(0.85, 0.85, 0.85) })));
+      const p = bowl.point(s.seg, (s.fa + s.fb) / 2, dFacade + 0.12);
+      m.position.set(p.x, 5.2, p.z); m.rotation.y = Math.atan2(p.nx, p.nz);
+      group.add(m);
+    }
+  }
+
+  // ---------- eagle emblems on the pylons
+  if (cfg.pylons && cfg.emblem) {
+    const et = keep(eagleDecal('#e0b94e'));
+    const em = keep(new THREE.MeshBasicMaterial({ map: et, transparent: true, color: new THREE.Color(0.9, 0.9, 0.9), side: THREE.DoubleSide, depthWrite: false }));
+    for (const i of [0, 2, 4, 6]) {
+      const p = bowl.point(i, 0.5, dFacade + 1.6);
+      for (const sgn of [1, -1]) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), em);
+        m.position.set(p.x + p.nx * sgn * 1.45, cfg.pylons.height - 13, p.z + p.nz * sgn * 1.45);
+        m.rotation.y = Math.atan2(p.nx * sgn, p.nz * sgn);
+        group.add(m);
+      }
+    }
   }
 
   // ---------- section hit / highlight surfaces

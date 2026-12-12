@@ -228,6 +228,64 @@ body[data-mode="seat"] #tools { display: none; }
   body[data-mode="seat"] .facts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .facts span { white-space: nowrap; }
 }
+
+/* ---------- Attica map hub */
+body[data-view="map"] .ui { display: none; }
+body[data-view="stadium"] #mapui, body:not([data-view]) #mapui { display: none; }
+#mapui { position: fixed; inset: 0; pointer-events: none; }
+#mapui > * { pointer-events: auto; }
+.mtop { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 16px; padding: 18px 22px; background: linear-gradient(to bottom, rgba(4,5,8,0.8), transparent); pointer-events: none; }
+.mtop > * { pointer-events: auto; }
+.mbrand b { display: block; font-family: var(--cond); font-weight: 900; font-size: 21px; letter-spacing: 0.06em; text-transform: uppercase; }
+.mbrand small { font-size: 12px; color: var(--muted); }
+.mfilters { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); margin: 0 auto; }
+.mfilters button { padding: 8px 14px; border-radius: 999px; font-family: var(--cond); font-weight: 800; font-size: 13px; letter-spacing: 0.05em; color: var(--muted); transition: background 0.25s, color 0.25s; }
+.mfilters button.on { background: #f3f3f1; color: #111; }
+#mapLabels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.plabel { position: absolute; left: 0; top: 0; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.45); white-space: nowrap; pointer-events: none; }
+.plabel.big { font-size: 13px; color: rgba(255,255,255,0.72); font-weight: 600; }
+.plabel.mtn { color: rgba(190,200,220,0.4); font-style: italic; letter-spacing: 0.2em; }
+.plabel.sea { color: rgba(120,160,220,0.45); letter-spacing: 0.4em; }
+.vlabel { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 6px 11px 6px 8px; border-radius: 999px; background: rgba(10,11,15,0.78); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); white-space: nowrap; pointer-events: auto; transition: background 0.2s; text-align: left; }
+.vlabel:hover { background: rgba(28,30,38,0.92); }
+.vlabel i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
+.vlabel b { font-family: var(--cond); font-weight: 800; font-size: 13px; letter-spacing: 0.03em; }
+.vlabel small { font-size: 11px; color: var(--muted); }
+.mpanel { position: absolute; left: 22px; bottom: 44px; width: 340px; max-height: 52vh; overflow: auto; padding: 16px; border-radius: 18px; background: rgba(10,11,15,0.78); border: 1px solid var(--line); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); scrollbar-width: thin; }
+.mpanel h3 { font-family: var(--cond); font-weight: 800; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; }
+.mpanel .note, .vcard .note { font-size: 11.5px; color: var(--muted); margin: 3px 0 10px; }
+.fx { display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; width: 100%; padding: 9px 8px; border-radius: 10px; text-align: left; transition: background 0.15s; }
+.fx:hover { background: rgba(255,255,255,0.06); }
+.fx .dot { width: 9px; height: 9px; border-radius: 50%; }
+.fx b { display: block; font-family: var(--cond); font-weight: 800; font-size: 14px; }
+.fx small { font-size: 11px; color: var(--muted); }
+.fx .fw { font-size: 11.5px; color: var(--muted); text-align: right; white-space: nowrap; }
+.vcard { position: absolute; right: 22px; bottom: 44px; width: 360px; padding: 22px; border-radius: 20px; background: rgba(12,13,18,0.9); border: 1px solid var(--line); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity 0.3s var(--ease-out), transform 0.4s var(--ease-out); }
+.vcard.open { opacity: 1; transform: none; pointer-events: auto; }
+.vcard .x { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.07); display: grid; place-items: center; }
+.vcard .vbar { width: 40px; height: 4px; border-radius: 2px; background: var(--c); margin-bottom: 12px; }
+.vcard h2 { font-family: var(--cond); font-weight: 900; font-size: 26px; letter-spacing: 0.02em; }
+.vsub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.vteams { font-family: var(--cond); font-weight: 700; font-size: 15px; margin-top: 10px; }
+.vmeta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+#vFx { margin: 14px 0 16px; display: flex; flex-direction: column; gap: 6px; }
+.vfx { display: flex; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(255,255,255,0.05); font-size: 13px; }
+.vfx b { font-family: var(--cond); font-weight: 800; }
+.vfx span { color: var(--muted); white-space: nowrap; }
+.vcard .cta { width: 100%; background: var(--c); color: #111; }
+.vcard .cta:disabled { background: rgba(255,255,255,0.1); color: var(--muted); cursor: default; }
+.mfoot { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 22px; font-size: 10.5px; color: rgba(255,255,255,0.38); pointer-events: none; text-align: right; }
+.toast { position: fixed; left: 50%; top: 84px; transform: translate(-50%, -10px); padding: 10px 16px; border-radius: 12px; background: rgba(12,13,18,0.92); border: 1px solid var(--line); font-size: 13px; opacity: 0; pointer-events: none; transition: opacity 0.3s, transform 0.3s var(--ease-out); z-index: 5; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.brand .back { margin-right: 4px; }
+@media (max-width: 900px) {
+  .mtop { flex-wrap: wrap; padding: 12px; gap: 10px; }
+  .mfilters { order: 3; margin: 0; width: 100%; overflow-x: auto; }
+  #nearBtn { margin-left: auto; }
+  .mpanel { left: 10px; right: 10px; width: auto; bottom: 30px; max-height: 30vh; }
+  .vcard { left: 10px; right: 10px; width: auto; bottom: 30px; }
+  .vlabel small { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
@@ -239,6 +297,7 @@ body[data-mode="seat"] #tools { display: none; }
 <div class="ui">
   <header class="top">
     <div class="brand">
+      <button class="crumb back" id="toMap" aria-label="Πίσω στον χάρτη"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg>Χάρτης</button>
       <div><b id="venue">ALLWYN ARENA</b><small id="venueSub">Αγιά Σοφιά · Νέα Φιλαδέλφεια</small></div>
       <i></i><span>Εισιτήρια</span>
     </div>
@@ -292,6 +351,32 @@ body[data-mode="seat"] #tools { display: none; }
 
   <footer class="foot"><span>Ανεπίσημο concept demo · Δεν συνδέεται με ΠΑΕ ή διοργανωτές · Τιμές &amp; διαθεσιμότητα ενδεικτικές</span><span>Σύρε για περιστροφή · Scroll για zoom · Esc για πίσω</span></footer>
 </div>
+
+<div id="mapui">
+  <header class="mtop">
+    <div class="mbrand"><b>Αθλητικός χάρτης</b><small>Αττική · γήπεδα, αγώνες, εισιτήρια</small></div>
+    <nav class="mfilters" id="mFilters"><button data-f="all" class="on">Όλα</button><button data-f="football">Ποδόσφαιρο</button><button data-f="basketball">Μπάσκετ</button><button data-f="events">Εκδηλώσεις</button></nav>
+    <button class="chip" id="nearBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Κοντά μου</span></button>
+  </header>
+  <div id="mapLabels"></div>
+  <aside class="mpanel">
+    <h3>Επόμενοι αγώνες</h3>
+    <p class="note">Ενδεικτικό πρόγραμμα για το demo</p>
+    <div id="mList"></div>
+  </aside>
+  <section class="vcard" id="vCard">
+    <button class="x" id="vClose" aria-label="Κλείσιμο"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="vbar"></div>
+    <h2 id="vName"></h2>
+    <p class="vsub" id="vSub"></p>
+    <p class="vteams" id="vTeams"></p>
+    <p class="vmeta" id="vMeta"></p>
+    <div id="vFx"></div>
+    <button class="cta" id="vGo"></button>
+  </section>
+  <footer class="mfoot">Ανάγλυφο: AWS Terrain Tiles · Θέσεις γηπέδων: Wikipedia · Ανεπίσημο concept</footer>
+</div>
+<div class="toast" id="toast"></div>
 
 <div class="sheet-bg" id="sheetBg"></div>
 <aside class="sheet" id="sheet" aria-modal="true" role="dialog">

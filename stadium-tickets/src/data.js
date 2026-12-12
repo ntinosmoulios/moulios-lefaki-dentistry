@@ -54,12 +54,19 @@ export const STADIUMS = [
       away: [46, 47, 48],
     },
     ultras: 'W',
-    seat: { base: '#f2bd00', vary: 0.05 },
+    seat: { base: '#f2bd00', vary: 0.05, blackFront: 2 },
     lettering: [
       { side: 'N', tier: 0, text: 'ΑΕΚ', color: '#141414', scale: 0.82, spacing: 0.22 },
+      { side: 'W', tier: 0, shape: 'eagle', color: '#141414', scale: 0.9 },
     ],
     roof: { inner: 8, height: 26.6, rise: 3.0, overhang: 1.2, style: 'membrane', color: '#8f8a80', dome: 1.1, across: 3, over: 0.55, ribOver: 0.6 },
-    screens: 'ends-hanging',
+    // Two LED boards (LG). Match photos show them hung under the roof near the
+    // corners; mounted as high as the roof allows so they clear the sightlines.
+    screens: 'corners-high',
+    suites: ['S'],
+    tunnel: true,
+    emblem: true,
+    vip: { gates: [31, 33, 35], tier: 0, rowsFrom: 8 },
     requirement: 'Για την αγορά εισιτηρίου η ΑΕΚ ζητά ενεργή Κάρτα Φίλου της σεζόν. Τα εισιτήρια είναι ονομαστικά.',
     pylons: { height: 41 },
     cores: { every: 40 },
