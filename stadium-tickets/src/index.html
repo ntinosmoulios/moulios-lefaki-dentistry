@@ -101,6 +101,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .drawer.open { transform: none; opacity: 1; }
 .drawer h3 { font-family: var(--cond); font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; font-size: 13px; padding: 16px 18px 10px; display: flex; justify-content: space-between; }
 .drawer h3 span { color: var(--muted); font-weight: 600; }
+.drawer h3 #drawerTitle { color: var(--text); font-weight: 800; }
 .drawer .list { overflow: auto; padding: 0 8px 12px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.15) transparent; }
 .grp { font-family: var(--cond); font-weight: 800; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); padding: 12px 10px 6px; }
 .it { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; transition: background 0.15s; }
@@ -271,7 +272,7 @@ body[data-mode="seat"] #tools { display: none; }
       <button class="chip primary" id="findBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Βρες θέσεις</span></button>
       <button class="chip" id="crowdBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2.5-5 5-5s5 2 5 5M11 20c0-3 2.5-5 5-5s5 2 5 5"/></svg><span>Ατμόσφαιρα</span></button>
       <button class="chip" id="priceBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3 8 4-16 3 8h4"/></svg><span>Χάρτης τιμών</span></button>
-      <button class="chip" id="listBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Τμήματα</span></button>
+      <button class="chip" id="listBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Θύρες</span></button>
     </div>
     <button class="buy" id="buy"><span class="l">ΑΓΟΡΑ</span><span class="r" id="buyPrice">€0</span></button>
   </div>
@@ -285,7 +286,7 @@ body[data-mode="seat"] #tools { display: none; }
   </section>
 
   <aside class="drawer" id="drawer">
-    <h3>Διαθέσιμα τμήματα <span id="drawerCount"></span></h3>
+    <h3><span id="drawerTitle">Διαθέσιμα τμήματα</span> <span id="drawerCount"></span></h3>
     <div class="list" id="list"></div>
   </aside>
 
@@ -302,7 +303,7 @@ body[data-mode="seat"] #tools { display: none; }
     <div class="t2" id="tWhen"></div>
     <div class="grid">
       <div><small>Κερκίδα</small><b id="tGate"></b></div>
-      <div><small>Τμήμα</small><b id="tSec"></b></div>
+      <div><small>Θύρα</small><b id="tSec"></b></div>
       <div><small>Σειρά</small><b id="tRow"></b></div>
       <div><small>Θέση</small><b id="tSeat"></b></div>
     </div>

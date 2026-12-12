@@ -16,6 +16,12 @@ function seatGeometry() {
   return mergeGeometries([pan, back]);
 }
 
+// Lambert: matte, no specular glints, and far cheaper per pixel on phones
+function Mat(o) {
+  delete o.roughness; delete o.metalness;
+  return new THREE.MeshLambertMaterial(o);
+}
+
 export function buildStadium(cfg) {
   const group = new THREE.Group();
   const bowl = new Bowl(cfg.bowl);
@@ -35,29 +41,29 @@ export function buildStadium(cfg) {
   const hFacade = maxTop + 1.6;
 
   // ---------- materials
-  const concrete = keep(new THREE.MeshStandardMaterial({ color: '#6c6f77', roughness: 0.92, side: THREE.DoubleSide }));
-  const concreteDark = keep(new THREE.MeshStandardMaterial({ color: '#3a3c42', roughness: 0.95, side: THREE.DoubleSide }));
+  const concrete = keep(Mat({ color: '#6c6f77', roughness: 0.92, side: THREE.DoubleSide }));
+  const concreteDark = keep(Mat({ color: '#3a3c42', roughness: 0.95, side: THREE.DoubleSide }));
 
   // ---------- pitch
   const pitchTex = keep(pitchTexture(cfg.bowl.hx + 1, cfg.bowl.hz + 1, !!cfg.track));
   const pitch = new THREE.Mesh(
     new THREE.PlaneGeometry((cfg.bowl.hx + 1) * 2, (cfg.bowl.hz + 1) * 2),
-    keep(new THREE.MeshStandardMaterial({
-      map: pitchTex, roughness: 0.95, emissive: '#ffffff', emissiveMap: pitchTex, emissiveIntensity: 0.32,
+    keep(Mat({
+      map: pitchTex, roughness: 0.95, emissive: '#ffffff', emissiveMap: pitchTex, emissiveIntensity: 0.14,
     })),
   );
   pitch.rotation.x = -Math.PI / 2; pitch.position.y = 0.02; pitch.receiveShadow = true;
   group.add(pitch);
 
   // goals
-  const goalMat = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.4 }));
+  const goalMat = keep(Mat({ color: '#ffffff', emissive: '#ffffff', emissiveIntensity: 0.4 }));
   for (const s of [-1, 1]) {
     const parts = [];
     for (const z of [-3.66, 3.66]) { const p = new THREE.CylinderGeometry(0.06, 0.06, 2.44, 8); p.translate(52.5 * s, 1.22, z); parts.push(p); }
     const bar = new THREE.CylinderGeometry(0.06, 0.06, 7.32, 8); bar.rotateX(Math.PI / 2); bar.translate(52.5 * s, 2.44, 0); parts.push(bar);
     const g = new THREE.Mesh(mergeGeometries(parts), goalMat); g.castShadow = true; group.add(g);
     const net = new THREE.Mesh(new THREE.BoxGeometry(2, 2.4, 7.3),
-      keep(new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, depthWrite: false })));
+      keep(Mat({ color: '#ffffff', transparent: true, opacity: 0.12, depthWrite: false })));
     net.position.set((52.5 + 1) * s, 1.2, 0); group.add(net);
   }
 
@@ -94,8 +100,8 @@ export function buildStadium(cfg) {
     const g = sweep(bowl, hi.segs, [[lo.dBack + 0.35, yA], [lo.dBack + 0.35, yB]]);
     // normalise v to 0..1
     const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) / (yB - yA));
-    const band = new THREE.Mesh(g, keep(new THREE.MeshStandardMaterial({
-      map: btex, emissive: '#ffffff', emissiveMap: btex, emissiveIntensity: 0.45, roughness: 0.3, side: THREE.DoubleSide,
+    const band = new THREE.Mesh(g, keep(Mat({
+      map: btex, emissive: '#ffffff', emissiveMap: btex, emissiveIntensity: 0.32, roughness: 0.3, side: THREE.DoubleSide,
     })));
     group.add(band);
   }
@@ -105,8 +111,8 @@ export function buildStadium(cfg) {
   keep(fac.map); keep(fac.emissive);
   for (const t of [fac.map, fac.emissive]) t.repeat.set(1 / fac.tileW, 1 / hFacade);
   const facadeSegs = cfg.bowl.corners ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 2, 4, 6];
-  const facadeMat = keep(new THREE.MeshStandardMaterial({
-    map: fac.map, emissive: '#ffffff', emissiveMap: fac.emissive, emissiveIntensity: 1.1, roughness: 0.85, side: THREE.DoubleSide,
+  const facadeMat = keep(Mat({
+    map: fac.map, emissive: '#ffffff', emissiveMap: fac.emissive, emissiveIntensity: 0.65, roughness: 0.85, side: THREE.DoubleSide,
   }));
   // Facade + concourse follow each side's own stand height (e.g. Toumba's
   // main stand is taller than the rest of the bowl).
@@ -162,7 +168,7 @@ export function buildStadium(cfg) {
   const roofProf = [[dIn, H], [dOut, H + rise], [dOut, H + rise - (style === 'glass' ? 0.5 : 1.2)], [dIn, H - (style === 'glass' ? 0.5 : 1.3)]];
   const fadeMat = (mat, over) => { mat.userData.over = over; mat.userData.inside = 0.97; return keep(mat); };
   const roofMats = [];
-  const roofMat = fadeMat(new THREE.MeshStandardMaterial({
+  const roofMat = fadeMat(Mat({
     color: cfg.roof.color, roughness: membrane ? 0.6 : 0.5, metalness: style === 'steel' ? 0.4 : 0.1,
     side: THREE.DoubleSide, transparent: true, opacity: 0.32, depthWrite: false,
   }), cfg.roof.over ?? 0.1);
@@ -188,8 +194,8 @@ export function buildStadium(cfg) {
   // AEK: white cushion membrane: each bay between two ribs swells into
   // pillows, three across the roof depth
   if (membrane) {
-    const memMat = fadeMat(new THREE.MeshStandardMaterial({
-      color: cfg.roof.membrane || '#e9e6df', roughness: 0.85, emissive: '#fff1dc', emissiveIntensity: 0.05,
+    const memMat = fadeMat(Mat({
+      color: cfg.roof.membrane || '#e9e6df', roughness: 0.85, emissive: '#fff1dc', emissiveIntensity: 0.03,
       side: THREE.DoubleSide, transparent: true, opacity: 0.45, depthWrite: false,
     }), cfg.roof.over ?? 0.5);
     roofMats.push(memMat);
@@ -224,7 +230,7 @@ export function buildStadium(cfg) {
   const lightM = [];
   const rafterGeo = keep(new THREE.BoxGeometry(1, 1, 1));
   if (style !== 'shell') {
-    const rafterMat = fadeMat(new THREE.MeshStandardMaterial({
+    const rafterMat = fadeMat(Mat({
       color: cfg.roof.truss || (membrane ? '#d6d2ca' : '#2a2c31'), roughness: 0.5, metalness: 0.4,
       transparent: true, opacity: 1,
     }), cfg.roof.ribOver ?? 1);
@@ -260,7 +266,7 @@ export function buildStadium(cfg) {
         tmp.scale.set(1.6, 0.35, 0.6); tmp.updateMatrix(); lightM.push(tmp.matrix.clone());
       }
     }
-    const floodMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff6e8').multiplyScalar(2.4), toneMapped: false }));
+    const floodMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff3e0').multiplyScalar(1.5), toneMapped: false }));
     const fm = new THREE.InstancedMesh(rafterGeo, floodMat, lightM.length);
     lightM.forEach((mm, i) => fm.setMatrixAt(i, mm)); group.add(fm);
   }
@@ -278,10 +284,10 @@ export function buildStadium(cfg) {
     const th = cfg.towers.height, ts = cfg.towers.size;
     const tt = towerTextures(cfg.facade.color, cfg.env.seed + 1);
     keep(tt.map); keep(tt.emissive);
-    const towerMat = keep(new THREE.MeshStandardMaterial({
+    const towerMat = keep(Mat({
       map: tt.map, emissive: '#ffffff', emissiveMap: tt.emissive, emissiveIntensity: 1.1, roughness: 0.92,
     }));
-    const stoneMat = keep(new THREE.MeshStandardMaterial({ color: cfg.facade.color, roughness: 0.9 }));
+    const stoneMat = keep(Mat({ color: cfg.facade.color, roughness: 0.9 }));
     const redMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff3b30').multiplyScalar(4), toneMapped: false }));
     for (const i of [1, 3, 5, 7]) {
       const p = bowl.point(i, 0.5, dFacade + ts * 0.18);
@@ -320,7 +326,7 @@ export function buildStadium(cfg) {
   const ribMat = (height) => {
     const t = rib.texture.clone(); keep(t);
     t.repeat.set(1 / (rib.aspect * height), 1); t.needsUpdate = true;
-    const mat = keep(new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.7, 1.7, 1.7), toneMapped: false, side: THREE.BackSide }));
+    const mat = keep(new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.1, 1.1, 1.1), toneMapped: false, side: THREE.BackSide }));
     animated.push((dt) => { t.offset.x += dt * 0.045; });
     return mat;
   };
@@ -339,9 +345,11 @@ export function buildStadium(cfg) {
 
   // ---------- big screens: hung from the roof at two corners (AEK) or on top of the end stands
   const scr = keep(screenTexture(cfg));
-  const screenMat = keep(new THREE.MeshBasicMaterial({ map: scr, color: new THREE.Color(1.25, 1.25, 1.25), toneMapped: false }));
+  const screenMat = keep(new THREE.MeshBasicMaterial({ map: scr, color: new THREE.Color(0.95, 0.95, 0.95), toneMapped: false }));
   const sh = 7.5, sw = sh * (1024 / 448);
-  const screenSpots = cfg.screens === 'hanging'
+  const screenSpots = cfg.screens === 'ends-hanging'
+    ? [2, 6].map((i) => { const p = bowl.point(i, 0.5, dIn + 5); return { x: p.x, z: p.z, y: H - 2.4 - sh / 2, rot: Math.atan2(-p.nx, -p.nz), nx: p.nx, nz: p.nz, hang: true }; })
+    : cfg.screens === 'hanging'
     ? [1, 5].map((i) => { const p = bowl.point(i, 0.5, dIn + 7); return { x: p.x, z: p.z, y: H - 2.2 - sh / 2, rot: Math.atan2(-p.x, -p.z), nx: p.nx, nz: p.nz, hang: true }; })
     : [2, 6].map((i) => {
       const top = tiers.filter((t) => t.segs.includes(i)); const t = top[top.length - 1];
@@ -367,26 +375,32 @@ export function buildStadium(cfg) {
   // ---------- sections + seats
   const sections = [];
   const seats = [];
+  const G = cfg.gates;
+  const cornerName = (k) => (cfg.corners && cfg.corners[k]) || CORNER_NAMES[k];
   tiers.forEach((t) => {
     let idx = 0;
-    for (const i of t.segs) {
+    const order = G ? [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (k + G.startSeg) % 8).filter((i) => t.segs.includes(i)) : t.segs;
+    for (const i of order) {
       const seg = bowl.segs[i];
       const dMid = (t.d0 + t.dBack) / 2;
-      const n = seg.type === 'arc'
+      const n = G ? G.perSeg[seg.key] : seg.type === 'arc'
         ? (cfg.arcSections || 2)
         : Math.max(1, Math.round(bowl.len(i, dMid) / (cfg.sectionWidth || 15)));
       for (let k = 0; k < n; k++) {
-        idx++;
         const key = seg.key;
-        const stand = seg.type === 'arc' ? CORNER_NAMES[key] : cfg.sides[key];
+        const stand = seg.type === 'arc' ? cornerName(key) : cfg.sides[key];
         const sideMul = seg.type === 'arc' ? cfg.prices.corner : cfg.prices.side[key];
         const fa = k / n, fb = (k + 1) / n;
         const centrality = seg.type === 'line' ? 1 - Math.abs((fa + fb) / 2 - 0.5) * 2 : 0;
         const price = Math.round((cfg.prices.base[t.ti] * sideMul * (1 + 0.22 * centrality)) / 5) * 5;
         const ultras = key === cfg.ultras;
+        const id = G ? G.tiers[t.ti][idx] : (t.ti + 1) * 100 + idx + 1;
+        const away = !!(G && G.away && G.away.includes(id));
+        idx++;
         sections.push({
-          id: (t.ti + 1) * 100 + idx, tier: t.ti, tierName: t.name, seg: i, key, stand, fa, fb, price,
-          avail: ultras ? 0.04 + R() * 0.06 : 0.1 + R() * 0.32,
+          id, tier: t.ti, tierName: t.name, seg: i, key, stand, fa, fb, price, away,
+          gateName: G && G.names ? G.names[id] || '' : '',
+          avail: away ? 0 : ultras ? 0.04 + R() * 0.06 : 0.1 + R() * 0.32,
           seats: [], free: 0, minPrice: price, maxPrice: price,
         });
       }
@@ -407,6 +421,7 @@ export function buildStadium(cfg) {
   const stripeCols = (cfg.seat.stripes || []).map((c2) => new THREE.Color(c2));
   sections.forEach((s2, k) => { s2.stripe = k % 2; });
   const tmpCol = new THREE.Color();
+  const FADED = new THREE.Color(cfg.seat.faded || '#cdbb8a');
   for (const s of sections) {
     const t = tiers[s.tier];
     const segLenAt = (d) => bowl.len(s.seg, d);
@@ -436,7 +451,13 @@ export function buildStadium(cfg) {
         const secBase = cfg.seat.stripes ? stripeCols[s.stripe] : baseCol;
         tmpCol.copy(secBase);
         if (col) tmpCol.lerp(col, THREE.MathUtils.smoothstep(cov, 0.3, 0.7));
-        tmpCol.multiplyScalar(v);
+        // shading: rows further back and seats under the upper tier sit in shadow;
+        // a few seats are sun-faded, like any real stand
+        const rowFrac = row / Math.max(1, t.rows - 1);
+        let shade = 1 - 0.16 * rowFrac;
+        if (t.ti === 0 && tiers[1] && tiers[1].segs.includes(s.seg) && d > tiers[1].d0) shade *= 0.8;
+        if (R() < 0.12) tmpCol.lerp(FADED, 0.3);
+        tmpCol.multiplyScalar(v * shade);
         // availability, slightly clustered by row
         const free = R() < s.avail * (0.6 + 0.8 * Math.abs(Math.sin(row * 1.7 + s.id)));
         const seat = {
@@ -460,7 +481,7 @@ export function buildStadium(cfg) {
   }
 
   const seatGeo = keep(seatGeometry());
-  const seatMat = keep(new THREE.MeshStandardMaterial({ roughness: 0.48, metalness: 0.0 }));
+  const seatMat = keep(Mat({ roughness: 0.48, metalness: 0.0 }));
   const seatMesh = new THREE.InstancedMesh(seatGeo, seatMat, seats.length);
   seatMesh.receiveShadow = true;
   for (const s of seats) {

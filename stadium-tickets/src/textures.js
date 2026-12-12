@@ -23,7 +23,7 @@ export function pitchTexture(hx, hz, track = false) {
   const W = Math.round(hx * 2 * ppm), H = Math.round(hz * 2 * ppm);
   const [c, g] = canvas(W, H);
   const X = (x) => (x + hx) * ppm, Z = (z) => (z + hz) * ppm;
-  g.fillStyle = '#4f8f22'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#467a26'; g.fillRect(0, 0, W, H);
   const oval = (r) => {
     g.beginPath();
     g.arc(X(42.195), Z(0), r * ppm, -Math.PI / 2, Math.PI / 2);
@@ -42,7 +42,7 @@ export function pitchTexture(hx, hz, track = false) {
   const stripes = 20;
   for (let i = 0; i < stripes; i++) {
     const x0 = -52.5 + (105 / stripes) * i;
-    g.fillStyle = i % 2 ? '#5aa12a' : '#4b8a20';
+    g.fillStyle = i % 2 ? '#4f8a2c' : '#447d25';
     g.fillRect(X(x0), Z(-34), (105 / stripes) * ppm + 1, 68 * ppm);
   }
   // cross-hatch subtlety
@@ -54,6 +54,12 @@ export function pitchTexture(hx, hz, track = false) {
   // runoff a touch darker
   g.strokeStyle = track ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.18)'; g.lineWidth = 6 * ppm;
   g.strokeRect(X(-52.5) - 3 * ppm, Z(-34) - 3 * ppm, 105 * ppm + 6 * ppm, 68 * ppm + 6 * ppm);
+  // worn goalmouths and centre circle
+  for (const [x, z, rx, rz] of [[-49, 0, 7, 5], [49, 0, 7, 5], [0, 0, 6, 6]]) {
+    const wg = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), rx * ppm);
+    wg.addColorStop(0, 'rgba(120,105,60,0.35)'); wg.addColorStop(1, 'rgba(120,105,60,0)');
+    g.fillStyle = wg; g.fillRect(X(x) - rx * ppm, Z(z) - rz * ppm, rx * 2 * ppm, rz * 2 * ppm);
+  }
   // noise
   const r = rng(4);
   for (let i = 0; i < 9000; i++) {
@@ -123,26 +129,33 @@ export function ribbonTexture(text, accent) {
 }
 
 export function screenTexture(stadium) {
-  const [c, g] = canvas(1024, 448);
+  // Centre-aligned scoreboard, like the real big screens
+  const W = 1024, H = 448;
+  const [c, g] = canvas(W, H);
   const m = stadium.match;
-  const grd = g.createLinearGradient(0, 0, 0, 448);
-  grd.addColorStop(0, '#0b0d14'); grd.addColorStop(1, '#05060a');
-  g.fillStyle = grd; g.fillRect(0, 0, 1024, 448);
-  g.fillStyle = m.homeColor; g.fillRect(40, 70, 14, 120);
-  g.fillStyle = m.awayColor; g.fillRect(40, 230, 14, 120);
-  g.fillStyle = '#fff'; g.textBaseline = 'middle';
-  g.font = `800 92px ${FONT_COND}`;
-  g.fillText(m.home, 80, 132);
-  g.fillText(m.away, 80, 292);
-  g.font = `800 120px ${FONT_COND}`;
-  g.textAlign = 'right';
-  g.fillText('0', 980, 132); g.fillText('0', 980, 292);
-  g.textAlign = 'left';
-  g.fillStyle = 'rgba(255,255,255,0.65)';
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, '#0c0e15'); grd.addColorStop(1, '#06070b');
+  g.fillStyle = grd; g.fillRect(0, 0, W, H);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(255,255,255,0.55)';
   g.font = `700 30px ${FONT_COND}`;
-  g.fillText(`SUPER LEAGUE · ${m.round}η ΑΓΩΝΙΣΤΙΚΗ · ΣΕΝΤΡ ${m.time}`, 44, 405);
-  g.fillStyle = 'rgba(0,0,0,0.3)';
-  for (let y = 0; y < 448; y += 3) g.fillRect(0, y, 1024, 1);
+  g.fillText(`SUPER LEAGUE · ${m.round}η ΑΓΩΝΙΣΤΙΚΗ`, W / 2, 62);
+  // home | score | away, symmetric around the centre
+  g.font = `800 ${m.home.length > 6 ? 64 : 88}px ${FONT_COND}`;
+  g.fillStyle = '#fff';
+  g.fillText(m.home, W * 0.24, 210);
+  g.font = `800 ${m.away.length > 6 ? 64 : 88}px ${FONT_COND}`;
+  g.fillText(m.away, W * 0.76, 210);
+  g.fillStyle = m.homeColor; g.fillRect(W * 0.24 - 70, 266, 140, 8);
+  g.fillStyle = m.awayColor; g.fillRect(W * 0.76 - 70, 266, 140, 8);
+  g.fillStyle = '#fff';
+  g.font = `900 140px ${FONT_COND}`;
+  g.fillText('0 – 0', W / 2, 212);
+  g.fillStyle = 'rgba(255,255,255,0.6)';
+  g.font = `700 32px ${FONT_COND}`;
+  g.fillText(`ΣΕΝΤΡ ${m.time}`, W / 2, 360);
+  g.fillStyle = 'rgba(0,0,0,0.28)';
+  for (let y = 0; y < H; y += 3) g.fillRect(0, y, W, 1);
   return tex(c);
 }
 

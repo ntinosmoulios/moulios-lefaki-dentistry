@@ -77,9 +77,10 @@ export function buildCity(cfg, stadium, fog) {
     parkLots.push({ x: px, z: -20, w: 92, h: 130 }, { x: -px, z: 25, w: 92, h: 120 });
   }
   // Alsos Neas Filadelfeias wraps the west and north sides of the AEK ground
-  const parkW = -(bowl.hx + dRing1 + 14), parkN = -(bowl.hz + dRing1 + 14);
-  const inPark = (x, z) => env.type === 'park' && x > -560 && z > -460 && (
-    (x < parkW && z < 200) || (z < parkN && x < 90));
+  // the Alsos lies beside the east (VIP) stand and the Gate 21 end: model z+ and x-
+  const parkW = -(bowl.hx + dRing1 + 14), parkS = bowl.hz + dRing1 + 14;
+  const inPark = (x, z) => env.type === 'park' && x > -560 && z < 460 && (
+    (x < parkW && z > -200) || (z > parkS && x < 90));
   const inLot = (x, z, m = 6) => parkLots.some((p) => Math.abs(x - p.x) < p.w / 2 + m && Math.abs(z - p.z) < p.h / 2 + m);
   const sefPos = env.sef ? new THREE.Vector3(70, 0, bowl.hz + 165) : null;
   const nearSef = (x, z) => sefPos && Math.hypot(x - sefPos.x, z - sefPos.z) < 115;
@@ -99,14 +100,14 @@ export function buildCity(cfg, stadium, fog) {
   const us = lines(1), vs = lines(2);
 
   // ---------- ground canvas
-  const TEX = Math.min(4096, window.__maxTex || 4096);
+  const TEX = Math.min(3072, window.__maxTex || 3072);
   const c = document.createElement('canvas'); c.width = c.height = TEX;
   const g = c.getContext('2d');
   const ppm = TEX / SIZE;
   const W2C = (x, z) => [(x + SIZE / 2) * ppm, (z + SIZE / 2) * ppm];
   g.fillStyle = '#16171c'; g.fillRect(0, 0, TEX, TEX);
   // subtle texture
-  for (let i = 0; i < 26000; i++) {
+  for (let i = 0; i < 6000; i++) {
     g.fillStyle = `rgba(${R() < 0.5 ? '0,0,0' : '255,255,255'},${0.02 + R() * 0.03})`;
     g.fillRect(R() * TEX, R() * TEX, 1 + R() * 3, 1 + R() * 3);
   }
@@ -160,16 +161,16 @@ export function buildCity(cfg, stadium, fog) {
   if (env.type === 'park') {
     g.fillStyle = '#0f1611';
     const rect = (xa, za, xb, zb) => { const [x0, z0] = W2C(xa, za), [x1, z1] = W2C(xb, zb); g.fillRect(x0, z0, x1 - x0, z1 - z0); };
-    rect(-560, -460, parkW, 200); rect(-560, -460, 90, parkN);
+    rect(-560, -200, parkW, 460); rect(-560, parkS, 90, 460);
     g.strokeStyle = 'rgba(190,170,140,0.25)'; g.lineWidth = 3 * ppm;
     for (let i = 0; i < 12; i++) {
-      const [ax, az] = W2C(-560 + R() * 600, -460);
-      const [bx, bz] = W2C(-560 + R() * 300, 200);
-      const [c1x, c1z] = W2C(-560 + R() * 650, -460 + R() * 400), [c2x, c2z] = W2C(-560 + R() * 400, -300 + R() * 500);
+      const [ax, az] = W2C(-560 + R() * 600, 460);
+      const [bx, bz] = W2C(-560 + R() * 300, -200);
+      const [c1x, c1z] = W2C(-560 + R() * 650, 460 - R() * 400), [c2x, c2z] = W2C(-560 + R() * 400, 300 - R() * 500);
       g.beginPath(); g.moveTo(ax, az); g.bezierCurveTo(c1x, c1z, c2x, c2z, bx, bz); g.stroke();
     }
     // the lake in the Alsos
-    const [lx, lz] = W2C(-330, -250);
+    const [lx, lz] = W2C(-330, 250);
     g.fillStyle = '#0a1420'; g.beginPath(); g.ellipse(lx, lz, 55 * ppm, 30 * ppm, 0.4, 0, Math.PI * 2); g.fill();
   }
   // stadium precinct: ring road + plaza
@@ -243,16 +244,18 @@ export function buildCity(cfg, stadium, fog) {
   }
   for (const p of parkLots) for (let x = -1; x <= 1; x += 1) for (let z = -1; z <= 1; z += 1) addLamp(p.x + x * p.w * 0.32, p.z + z * p.h * 0.32, true);
   g.globalCompositeOperation = 'lighter';
+  // one pre-rendered light pool stamped many times (much faster than a gradient per lamp)
+  const pool = document.createElement('canvas'); pool.width = pool.height = 64;
+  { const pg = pool.getContext('2d'); const gr = pg.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,200,150,1)'); gr.addColorStop(0.5, 'rgba(240,165,120,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    pg.fillStyle = gr; pg.fillRect(0, 0, 64, 64); }
   for (const [x, z, strong] of lamps) {
     const [cx, cz] = W2C(x, z);
-    const rad = (strong ? 22 : 15) * ppm;
-    const grd = g.createRadialGradient(cx, cz, 0, cx, cz, rad);
-    const a = strong ? 0.2 : 0.13;
-    grd.addColorStop(0, `rgba(255,196,150,${a})`);
-    grd.addColorStop(0.5, `rgba(240,160,120,${a * 0.35})`);
-    grd.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grd; g.fillRect(cx - rad, cz - rad, rad * 2, rad * 2);
+    const rad = (strong ? 20 : 14) * ppm;
+    g.globalAlpha = strong ? 0.16 : 0.11;
+    g.drawImage(pool, cx - rad, cz - rad, rad * 2, rad * 2);
   }
+  g.globalAlpha = 1;
   // spill light from the stadium onto the plaza
   {
     const [cx, cz] = W2C(0, 0);
@@ -367,12 +370,12 @@ export function buildCity(cfg, stadium, fog) {
   // ---------- trees
   if (treePos.length) {
     const tg = new THREE.IcosahedronGeometry(1, 1);
-    const tm = keep(new THREE.MeshStandardMaterial({ color: '#1c2a1c', roughness: 1, flatShading: true }));
+    const tm = keep(new THREE.MeshLambertMaterial({ color: '#1c2a1c', flatShading: true }));
     const trees = new THREE.InstancedMesh(tg, tm, treePos.length);
     const o = new THREE.Object3D();
     treePos.forEach(([x, z, s], i) => {
       o.position.set(x, s * 0.9, z); o.scale.set(s, s * 1.05, s); o.rotation.y = R() * 6; o.updateMatrix(); trees.setMatrixAt(i, o.matrix);
-      trees.setColorAt(i, new THREE.Color().setHSL(0.3 + R() * 0.06, 0.25, 0.1 + R() * 0.06));
+      trees.setColorAt(i, new THREE.Color().setHSL(0.27 + R() * 0.08, 0.3, 0.16 + R() * 0.08));
     });
     group.add(trees);
   }
@@ -380,8 +383,8 @@ export function buildCity(cfg, stadium, fog) {
   // ---------- lamp heads (glow points)
   {
     const lg = new THREE.SphereGeometry(0.32, 8, 6);
-    const lm = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc7a8').multiplyScalar(2.6), toneMapped: false }));
-    const lm2 = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd9e6').multiplyScalar(3.4), toneMapped: false }));
+    const lm = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc9a6').multiplyScalar(1.7), toneMapped: false }));
+    const lm2 = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffe2c8').multiplyScalar(2.0), toneMapped: false }));
     const weak = lamps.filter((l) => !l[2]), strong = lamps.filter((l) => l[2]);
     const o = new THREE.Object3D();
     for (const [list, mat, hgt] of [[weak, lm, 8], [strong, lm2, 10]]) {
@@ -391,7 +394,7 @@ export function buildCity(cfg, stadium, fog) {
     }
     // poles
     const pg = new THREE.CylinderGeometry(0.12, 0.16, 1, 5);
-    const pm = keep(new THREE.MeshStandardMaterial({ color: '#2a2b30' }));
+    const pm = keep(new THREE.MeshLambertMaterial({ color: '#2a2b30' }));
     const poles = new THREE.InstancedMesh(pg, pm, lamps.length);
     lamps.forEach(([x, z, s], i) => { const h = s ? 10 : 8; o.position.set(x, h / 2, z); o.scale.set(1, h, 1); o.updateMatrix(); poles.setMatrixAt(i, o.matrix); });
     group.add(poles);
@@ -437,8 +440,8 @@ export function buildCity(cfg, stadium, fog) {
     for (let k = 0; k < n; k++) cars.push({ lane: l, s: R() * l.len, v: 8 + R() * 7 });
   }
   const carGeo = new THREE.BoxGeometry(1.1, 0.5, 2.6);
-  const head = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2dc').multiplyScalar(2.2), toneMapped: false }));
-  const tail = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a2a').multiplyScalar(2), toneMapped: false }));
+  const head = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#fff2dc').multiplyScalar(1.4), toneMapped: false }));
+  const tail = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff2a2a').multiplyScalar(1.3), toneMapped: false }));
   const headCars = cars.filter((c2) => c2.lane.dir > 0), tailCars = cars.filter((c2) => c2.lane.dir < 0);
   const carMeshes = [[headCars, new THREE.InstancedMesh(carGeo, head, Math.max(1, headCars.length))], [tailCars, new THREE.InstancedMesh(carGeo, tail, Math.max(1, tailCars.length))]];
   carMeshes.forEach(([, m]) => { m.frustumCulled = false; group.add(m); });
@@ -466,7 +469,7 @@ export function buildCity(cfg, stadium, fog) {
 
   // ---------- distant city lights (Athens / Thessaloniki sprawl)
   {
-    const n = 9000;
+    const n = 4000;
     const p = new Float32Array(n * 3), cl = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       let x, z;

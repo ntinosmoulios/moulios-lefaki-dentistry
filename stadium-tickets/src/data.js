@@ -28,8 +28,30 @@ export const STADIUMS = [
       { d0: 0, y0: 1.0, rows: 24, depth: 0.78, riser: 0.4, name: 'Κάτω διάζωμα' },
       { d0: 15.5, y0: 14.8, rows: 15, depth: 0.82, riser: 0.6, name: 'Άνω διάζωμα' },
     ],
+    // Orientation from published sources: main stand with boxes (VIP) on the
+    // east side, toward the Alsos; Gate 21 behind the goal on the Alsos side;
+    // gate numbering starts on the Kappadokias Street side; away fans in the
+    // north-west corner. Model axes: S = east stand, N = west stand,
+    // W = south end (Gate 21), E = north end.
     sides: {
-      S: 'Κεντρική Κερκίδα', N: 'Ανατολική Κερκίδα', E: 'Νότιο Πέταλο', W: 'Θύρα 21',
+      S: 'Ανατολική κερκίδα · VIP', N: 'Δυτική κερκίδα · οδός Καππαδοκίας', W: 'Νότιο πέταλο · Άλσος', E: 'Βόρειο πέταλο',
+    },
+    corners: { SE: 'Γωνία ΒΑ', NE: 'Γωνία ΒΔ', NW: 'Γωνία ΝΔ', SW: 'Γωνία ΝΑ' },
+    sectionWord: 'Θύρα',
+    ultrasLabel: 'Θύρα 21',
+    // 48 gates over two tiers. Lower tier = odd numbers, upper = even
+    // (e.g. 19, 21, 23, 25 lower and 20, 22, 28 upper per the EPO decision);
+    // there are no gates 4, 7 and 13. 24 positions per tier, numbered round
+    // the ground starting on the Kappadokias (west) side.
+    gates: {
+      startSeg: 4,
+      perSeg: { N: 5, NW: 2, W: 3, SW: 2, S: 5, SE: 2, E: 3, NE: 2 },
+      tiers: [
+        [1, 3, 5, 9, 11, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51],
+        [2, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50],
+      ],
+      names: { 1: 'Χαλκηδόνα', 3: 'Ηράκλεια', 5: 'Αργυρούπολις', 8: 'Κερασούντα', 9: 'Σπάρτη Πισιδίας', 10: 'Αϊβαλί', 11: 'Καρβάλη', 12: 'Νίκαια', 14: 'Αμάσεια', 15: 'Καισαρεία' },
+      away: [46, 47, 48],
     },
     ultras: 'W',
     seat: { base: '#f2bd00', vary: 0.05 },
@@ -37,13 +59,13 @@ export const STADIUMS = [
       { side: 'N', tier: 0, text: 'ΑΕΚ', color: '#141414', scale: 0.82, spacing: 0.22 },
     ],
     roof: { inner: 8, height: 26.6, rise: 3.0, overhang: 1.2, style: 'membrane', color: '#8f8a80', dome: 1.1, across: 3, over: 0.55, ribOver: 0.6 },
-    screens: 'hanging',
+    screens: 'ends-hanging',
     requirement: 'Για την αγορά εισιτηρίου η ΑΕΚ ζητά ενεργή Κάρτα Φίλου της σεζόν. Τα εισιτήρια είναι ονομαστικά.',
     pylons: { height: 41 },
     cores: { every: 40 },
     facade: { style: 'gold', color: '#c9a352' },
     env: { type: 'park', plaza: 14, ring: 0, gridAngle: 0.21, parking: false, seed: 11, terracotta: 0.5, mountains: true, plazaTrees: false },
-    prices: { base: [35, 50], side: { S: 1.6, N: 1.25, E: 0.85, W: 0.7 }, corner: 0.9 },
+    prices: { base: [30, 45], side: { S: 1.7, N: 1.3, E: 0.8, W: 0.7 }, corner: 0.9 },
   },
   {
     // Red triangular trusses standing on a white roof, pale facade with red

@@ -20,14 +20,17 @@ const UP = new THREE.Vector3(0, 1, 0);
 // Resolution is what costs the most here (bloom + MSAA on a retina screen),
 // so it starts modest and adapts to the frame rate the device really gets.
 const canvas = $('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+// Phones skip post-processing entirely: one pass straight to the screen with
+// native antialiasing. Desktops keep a light half-resolution bloom.
+const usePost = !isMobile;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !usePost, powerPreference: 'high-performance' });
 const DPR_MAX = Math.min(window.devicePixelRatio, isMobile ? 1.3 : 1.5);
 const DPR_MIN = isMobile ? 0.7 : 0.85;
 let dpr = DPR_MAX;
 renderer.setPixelRatio(dpr);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false; // the stadium never moves: render shadows once
@@ -40,11 +43,11 @@ scene.background = new THREE.Color('#0a0b11');
 
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 1.5, 9000);
 
-const rt = new THREE.WebGLRenderTarget(innerWidth * dpr, innerHeight * dpr, { type: THREE.HalfFloatType, samples: isMobile ? 2 : 4 });
+const rt = new THREE.WebGLRenderTarget(usePost ? innerWidth * dpr : 1, usePost ? innerHeight * dpr : 1, { type: THREE.HalfFloatType, samples: 4 });
 const composer = new EffectComposer(renderer, rt);
 composer.setPixelRatio(dpr);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.7, 0.55, 0.9);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.45, 0.5, 0.95);
 const bloomSetSize = bloom.setSize.bind(bloom);
 bloom.setSize = (w, h) => bloomSetSize(Math.ceil(w / 2), Math.ceil(h / 2)); // bloom at half resolution
 composer.addPass(bloom);
@@ -53,13 +56,12 @@ composer.addPass(new OutputPass());
 function applyDpr(v) {
   dpr = v;
   renderer.setPixelRatio(dpr);
-  composer.setPixelRatio(dpr);
-  composer.setSize(innerWidth, innerHeight);
+  if (usePost) { composer.setPixelRatio(dpr); composer.setSize(innerWidth, innerHeight); }
 }
 
 // ---------------------------------------------------------------- lights
-scene.add(new THREE.HemisphereLight('#a9b8ff', '#2b1f1c', 0.55));
-const key = new THREE.DirectionalLight('#fff4e6', 2.4);
+scene.add(new THREE.HemisphereLight('#9fb0e6', '#2a211c', 0.5));
+const key = new THREE.DirectionalLight('#fff1df', 1.9);
 key.position.set(40, 220, 70);
 key.castShadow = true;
 key.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
@@ -67,7 +69,7 @@ key.shadow.bias = -0.0005;
 key.shadow.normalBias = 0.05;
 scene.add(key, key.target);
 for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
-  const l = new THREE.DirectionalLight('#fff1e0', 0.75);
+  const l = new THREE.DirectionalLight('#ffeedd', 0.5);
   l.position.set(-x * 80, 60, -z * 80);
   l.target.position.set(x * 60, 0, z * 60);
   scene.add(l, l.target);
@@ -127,7 +129,7 @@ function setTheme(cfg) {
   $('hBar').style.background = cfg.match.homeColor;
   $('aBar').style.background = cfg.match.awayColor;
   $('when').textContent = `${cfg.match.date} · ${cfg.match.time} · Super League, ${cfg.match.round}η αγωνιστική`;
-  $('ultrasPref').textContent = cfg.sides[cfg.ultras];
+  $('ultrasPref').textContent = cfg.ultrasLabel || cfg.sides[cfg.ultras];
   $('reqNote').textContent = cfg.requirement || '';
   document.title = `Εισιτήρια · ${cfg.club} – ${cfg.venueGreek} (concept)`;
   placePill();
@@ -445,14 +447,16 @@ function buildList() {
       total += s.free;
       const b = document.createElement('button');
       b.className = 'it' + (s.free ? '' : ' sold');
+      const sub = s.away ? 'Φιλοξενούμενοι' : `${s.free} διαθέσιμες από ${s.seats.length}`;
       const pct = Math.round((s.free / Math.max(1, s.seats.length)) * 100);
-      b.innerHTML = `<b>${s.id}</b><span>${s.tierName}<small>${s.free} διαθέσιμες από ${s.seats.length}</small><span class="bar"><i style="width:${Math.max(3, pct)}%"></i></span></span><span class="p">€${s.minPrice}</span>`;
+      b.innerHTML = `<b>${s.id}</b><span>${s.tierName}<small>${s.gateName ? '«' + s.gateName + '» · ' : ''}${sub}</small><span class="bar"><i style="width:${Math.max(3, pct)}%"></i></span></span><span class="p">€${s.minPrice}</span>`;
       b.onmouseenter = () => { S.listHover = s; };
       b.onmouseleave = () => { if (S.listHover === s) S.listHover = null; };
       b.onclick = () => { if (s.free && !flight) { if (isMobile) toggleDrawer(false); enterSection(s); } };
       list.appendChild(b);
     }
   }
+  $('drawerTitle').textContent = S.cfg.sectionWord ? 'Θύρες' : 'Διαθέσιμα τμήματα';
   $('drawerCount').textContent = `${total.toLocaleString('el-GR')} θέσεις`;
 }
 function toggleDrawer(v = !S.drawer) {
@@ -487,7 +491,7 @@ async function runFinder() {
     const b = document.createElement('button');
     b.className = 'pick';
     const nums = r.seats.length > 1 ? `${r.seats[0].num}–${r.seats[r.seats.length - 1].num}` : r.seats[0].num;
-    b.innerHTML = `<span class="rank">${i + 1}</span><span class="pm"><b>Τμήμα ${r.section.id} · Σειρά ${r.row}</b><small>${r.section.stand} · ${r.section.tierName} · θέσεις ${nums}</small></span><span class="pp">€${r.price}<small>/θέση</small></span>`;
+    b.innerHTML = `<span class="rank">${i + 1}</span><span class="pm"><b>${word()} ${r.section.id} · Σειρά ${r.row}</b><small>${r.section.stand} · ${r.section.tierName} · θέσεις ${nums}</small></span><span class="pp">€${r.price}<small>/θέση</small></span>`;
     b.onmouseenter = () => { S.listHover = r.section; };
     b.onmouseleave = () => { if (S.listHover === r.section) S.listHover = null; };
     b.onclick = () => { if (flight) return; toggleFinder(false); S.listHover = null; enterSeat(r.seats[0], r.seats); };
@@ -524,7 +528,10 @@ function setHeadline(num, stand, sub) {
     el.classList.remove('out');
   }, 140);
 }
-const freeLine = (s) => (s.free ? `${s.free} θέσεις διαθέσιμες από €${s.minPrice}` : 'Εξαντλήθηκε');
+const freeLine = (s) => (s.away ? 'Θύρα φιλοξενούμενων · όχι προς πώληση' : s.free ? `${s.free} θέσεις διαθέσιμες από €${s.minPrice}` : 'Εξαντλήθηκε');
+const word = () => S.cfg.sectionWord || 'Τμήμα';
+const standLine = (s) => `${s.stand}${s.gateName ? ` <em>·</em> «${s.gateName}»` : ''} <em>·</em> ${s.tierName}`;
+const tagExtra = (s) => (s.away ? 'Φιλοξενούμενοι' : s.free ? `${s.free} θέσεις από <strong>€${s.minPrice}</strong>` : 'Εξαντλήθηκε');
 
 function seatFacts(st) {
   const D = Math.hypot(st.x, st.z);
@@ -537,7 +544,7 @@ function seatFacts(st) {
     `${Math.round(D)} μ από τη σέντρα`,
     `Κλίση θέας ${ang}°`,
     covered ? 'Κάτω από στέγαστρο' : 'Ανοιχτή θέση',
-    `Είσοδος: ${g.name}`,
+    S.cfg.gates ? `Είσοδος από Θύρα ${st.section.id}` : `Είσοδος: ${g.name}`,
   ];
 }
 
@@ -553,25 +560,25 @@ function renderUI() {
     const free = S.stadium.sections.reduce((a, s) => a + s.free, 0);
     const minP = Math.min(...S.stadium.sections.filter((s) => s.free).map((s) => s.minPrice));
     const h = S.hover;
-    if (h) setHeadline(h.id, `${h.stand} <em>·</em> ${h.tierName}`, freeLine(h));
+    if (h) setHeadline(h.id, standLine(h), freeLine(h));
     else setHeadline(cfg.capacity.toLocaleString('el-GR'), `${cfg.venueGreek} <em>·</em> χωρητικότητα`, `${free.toLocaleString('el-GR')} διαθέσιμες θέσεις · από €${minP}`);
     $('hint').textContent = isMobile ? '' : 'Διάλεξε τμήμα στο γήπεδο, ή άφησέ μας να βρούμε τις καλύτερες θέσεις.';
     $('viewNote').textContent = '';
   } else if (m === 'section') {
     const s = S.section;
-    crumb('Όλα τα τμήματα', () => enterOverview());
+    crumb(S.cfg.sectionWord ? 'Όλες οι θύρες' : 'Όλα τα τμήματα', () => enterOverview());
     const hs = S.hoverSeat;
-    if (hs) setHeadline(s.id, `${s.stand} <em>·</em> ${s.tierName}`, `Σειρά ${hs.row} · Θέση ${hs.num} · ${hs.free ? '€' + hs.price : 'μη διαθέσιμη'}`);
-    else setHeadline(s.id, `${s.stand} <em>·</em> ${s.tierName}`, freeLine(s));
+    if (hs) setHeadline(s.id, standLine(s), `Σειρά ${hs.row} · Θέση ${hs.num} · ${hs.free ? '€' + hs.price : 'μη διαθέσιμη'}`);
+    else setHeadline(s.id, standLine(s), freeLine(s));
     $('hint').textContent = isMobile ? '' : 'Οι φωτεινές θέσεις είναι διαθέσιμες. Πάτα σε μία για να δεις τη θέα από εκεί.';
     $('viewNote').textContent = '';
   } else if (m === 'seat') {
     const s = S.section, st = S.seat;
-    crumb('Όλα τα τμήματα', () => enterOverview());
-    crumb(`Τμήμα ${s.id}`, () => enterSection(s));
+    crumb(S.cfg.sectionWord ? 'Όλες οι θύρες' : 'Όλα τα τμήματα', () => enterOverview());
+    crumb(`${word()} ${s.id}`, () => enterSection(s));
     const g = S.group;
     const seatsTxt = g && g.length > 1 ? `Θέσεις ${g[0].num}–${g[g.length - 1].num}` : `Θέση ${st.num}`;
-    setHeadline(s.id, `Σειρά ${st.row} <em>·</em> ${seatsTxt}`, `${s.stand} · ${s.tierName}`);
+    setHeadline(s.id, `Σειρά ${st.row} <em>·</em> ${seatsTxt}`, `${s.gateName ? '«' + s.gateName + '» · ' : ''}${s.stand} · ${s.tierName}`);
     $('hint').textContent = isMobile ? '' : 'Σύρε για να κοιτάξεις γύρω · ← → επόμενη διαθέσιμη θέση';
     $('viewNote').textContent = `Θέα από σειρά ${st.row}, θέση ${st.num}`;
     const total = g && g.length > 1 ? g.reduce((a, x) => a + x.price, 0) : st.price;
@@ -830,7 +837,7 @@ function frame(now) {
   if (S.stadium) {
     // roof: x-ray from above, solid once we're settled inside the bowl
     const inside = (S.mode === 'section' || S.mode === 'seat') && (!flight || flight.kind === 'path');
-    bloom.strength = damp(bloom.strength, inside ? 0.42 : 0.7, 3, dt);
+    bloom.strength = damp(bloom.strength, inside ? 0.25 : 0.45, 3, dt);
     for (const rm of S.stadium.roofMats) {
       const target = inside ? rm.userData.inside : rm.userData.over;
       rm.opacity = damp(rm.opacity, target, 5, dt);
@@ -847,23 +854,24 @@ function frame(now) {
       if (s.hover === 0 && tgt === 0) continue;
       s.hover = Math.abs(s.hover - tgt) < 0.002 ? tgt : damp(s.hover, tgt, 14, dt);
       s.mesh.material.opacity = s.hover;
+      s.mesh.visible = s.hover > 0.003;
     }
     S.stadium.update(dt, now / 1000);
     S.city.update(dt);
 
     if (!flight && S.mode === 'overview' && (S.hover || S.listHover)) {
       const s = S.hover || S.listHover;
-      showTag(s.top, String(s.id), `${s.stand} · ${s.tierName}`, s.free ? `${s.free} θέσεις από <strong>€${s.minPrice}</strong>` : 'Εξαντλήθηκε');
+      showTag(s.top, `${word()} ${s.id}`, `${s.stand} · ${s.tierName}`, tagExtra(s));
     } else if (!flight && S.mode === 'section' && S.hoverSeat) {
       const st = S.hoverSeat;
       showTag(_hv.set(st.x, st.y + 1.2, st.z), `€${st.price}`, `Σειρά ${st.row} · Θέση ${st.num}`, st.free ? 'Πάτα για θέα από τη θέση' : 'Μη διαθέσιμη');
     } else if (!flight && S.mode === 'section' && S.hover && S.hover !== S.section) {
       const s = S.hover;
-      showTag(s.top, String(s.id), `${s.stand} · ${s.tierName}`, s.free ? `${s.free} θέσεις από <strong>€${s.minPrice}</strong>` : 'Εξαντλήθηκε');
+      showTag(s.top, `${word()} ${s.id}`, `${s.stand} · ${s.tierName}`, tagExtra(s));
     } else tag.classList.remove('show');
   }
 
-  composer.render(dt);
+  if (usePost) composer.render(dt); else renderer.render(scene, camera);
 
   // adaptive resolution: measured on frames that actually render
   if (!idle) {
@@ -880,7 +888,7 @@ const _hv = new THREE.Vector3();
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  renderer.setSize(innerWidth, innerHeight); if (usePost) composer.setSize(innerWidth, innerHeight);
   placePill();
 });
 

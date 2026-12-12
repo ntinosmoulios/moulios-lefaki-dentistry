@@ -27,7 +27,7 @@ const roofY = (c, d) => c.H + c.rise * THREE.MathUtils.clamp((d - c.dIn) / (c.dO
 // AEK: four slender pylons at the middle of each side, stays down to the roof
 export function midPylons(c) {
   const { cfg, bowl, group, keep } = c;
-  const mat = keep(new THREE.MeshStandardMaterial({ color: '#cfccc5', roughness: 0.6, metalness: 0.15 }));
+  const mat = keep(new THREE.MeshLambertMaterial({ color: '#c4c1ba' }));
   const cable = keep(new THREE.LineBasicMaterial({ color: '#a9a69e', transparent: true, opacity: 0.85 }));
   const h = cfg.pylons.height;
   const pts = [];
@@ -60,8 +60,8 @@ export function midPylons(c) {
 // AEK: grey stair/entrance cores breaking up the gold facade
 export function facadeCores(c) {
   const { cfg, bowl, group, keep } = c;
-  const mat = keep(new THREE.MeshStandardMaterial({ color: '#c8c6c1', roughness: 0.85 }));
-  const glow = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd7a0').multiplyScalar(1.6), toneMapped: false }));
+  const mat = keep(new THREE.MeshLambertMaterial({ color: '#c8c6c1' }));
+  const glow = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffd7a0').multiplyScalar(0.95), toneMapped: false }));
   const mats = [], gl = [];
   for (const i of [0, 2, 4, 6, 1, 3, 5, 7]) {
     const L = bowl.len(i, c.dFacade);
